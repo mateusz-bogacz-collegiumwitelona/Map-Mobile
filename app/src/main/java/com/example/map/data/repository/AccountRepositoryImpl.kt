@@ -1,5 +1,6 @@
 package com.example.map.data.repository
 
+import com.example.map.data.helpers.executeUnitApiCall
 import com.example.map.data.remote.dto.common.ApiEnvelope
 import com.example.map.data.remote.dto.request.ChangeEmailRequest
 import com.example.map.data.remote.dto.request.ConfirmEmailChangeRequest
@@ -8,15 +9,35 @@ import com.example.map.domain.model.account.AccountDeletionError
 import com.example.map.domain.model.account.AccountDeletionResult
 import com.example.map.domain.model.account.EmailChangeError
 import com.example.map.domain.model.account.EmailChangeResult
+import com.example.map.domain.model.user.UserProfile
 import com.example.map.domain.repository.AccountRepository
 import kotlinx.serialization.json.Json
 import retrofit2.Response
+import java.io.IOException
 import javax.inject.Inject
 
 class AccountRepositoryImpl @Inject constructor(
     private val userApiService: UserApiService,
     private val json: Json
 ) : AccountRepository {
+
+    override suspend fun getCurrentUserProfile(): UserProfile {
+        val response = userApiService.getProfile()
+        val body = response.body()
+        val profile = body?.data
+
+        if (!response.isSuccessful || body?.isSuccess != true || profile == null) {
+            throw IOException(
+                body?.message ?: "Nie udało się pobrać danych profilu."
+            )
+        }
+
+        return UserProfile(
+            firstName = profile.firstName.orEmpty(),
+            lastName = profile.lastName.orEmpty(),
+            isPublic = profile.isPublic ?: false
+        )
+    }
 
     override suspend fun requestEmailChange(newEmail: String): EmailChangeResult =
         executeEmailChange {
@@ -44,6 +65,7 @@ class AccountRepositoryImpl @Inject constructor(
                 )
             }
         )
+
 
     private suspend fun executeEmailChange(
         request: suspend () -> Response<ApiEnvelope<Unit>>

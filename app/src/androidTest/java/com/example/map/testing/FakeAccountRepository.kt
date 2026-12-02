@@ -1,65 +1,56 @@
 package com.example.map.testing
 
-import com.example.map.domain.model.common.PagedData
-import com.example.map.domain.model.trip.TripSortBy
-import com.example.map.domain.model.trip.TripsResult
-import com.example.map.domain.repository.TripRepository
-import kotlinx.coroutines.CancellationException
+import com.example.map.domain.model.account.AccountDeletionResult
+import com.example.map.domain.model.account.EmailChangeResult
+import com.example.map.domain.model.user.UserProfile
+import com.example.map.domain.repository.AccountRepository
 import kotlinx.coroutines.CompletableDeferred
 
-data class RecordedTripsCall(
-    val pageNumber: Int?,
-    val pageSize: Int?,
-    val sortBy: TripSortBy?,
-    val sortDescending: Boolean,
-    val searchTerm: String?
-)
+class FakeAccountRepository : AccountRepository {
 
-class FakeTripRepository : TripRepository {
+    var requestResult: EmailChangeResult = EmailChangeResult.Success
+    var confirmResult: EmailChangeResult = EmailChangeResult.Success
+    var deletionResult: AccountDeletionResult = AccountDeletionResult.Success
 
-    val calls = mutableListOf<RecordedTripsCall>()
-    var cancelledCallsCount = 0
+    var requestGate: CompletableDeferred<Unit>? = null
+    var confirmGate: CompletableDeferred<Unit>? = null
+    var deletionGate: CompletableDeferred<Unit>? = null
 
-    var getTripsGate: CompletableDeferred<Unit>? = null
-    var resultProvider: (pageNumber: Int) -> TripsResult = { page ->
-        TripsResult.Success(
-            PagedData(
-                items = emptyList(),
-                pageNumber = page,
-                pageSize = 10,
-                totalCount = 30,
-                totalPages = 3,
-                hasPreviousPage = page > 1,
-                hasNextPage = page < 3
-            )
-        )
+    var requestCalls = 0
+    var confirmCalls = 0
+    var deletionCalls = 0
+
+    var lastRequestedEmail: String? = null
+    var lastConfirmedCode: String? = null
+
+    override suspend fun requestEmailChange(newEmail: String): EmailChangeResult {
+        requestCalls++
+        lastRequestedEmail = newEmail
+        requestGate?.await()
+        return requestResult
     }
 
-    override suspend fun getUserTrips(
-        pageNumber: Int?,
-        pageSize: Int?,
-        sortBy: TripSortBy?,
-        sortDescending: Boolean,
-        searchTerm: String?
-    ): TripsResult {
-        calls += RecordedTripsCall(
-            pageNumber = pageNumber,
-            pageSize = pageSize,
-            sortBy = sortBy,
-            sortDescending = sortDescending,
-            searchTerm = searchTerm
-        )
-
-        val gate = getTripsGate
-        if (gate != null) {
-            try {
-                gate.await()
-            } catch (e: CancellationException) {
-                cancelledCallsCount++
-                throw e
-            }
-        }
-
-        return resultProvider(pageNumber ?: 1)
+    override suspend fun confirmEmailChange(code: String): EmailChangeResult {
+        confirmCalls++
+        lastConfirmedCode = code
+        confirmGate?.await()
+        return confirmResult
     }
+
+    override suspend fun deleteAccount(): AccountDeletionResult {
+        deletionCalls++
+        deletionGate?.await()
+        return deletionResult
+    }
+
+    override suspend fun getCurrentUserProfile(): UserProfile {
+        currentUserProfileError?.let { throw it }
+        return currentUserProfile
+    }
+
+    var currentUserProfile = UserProfile(
+        firstName = "Jan",
+        lastName = "Kowalski"
+    )
+    var currentUserProfileError: Exception? = null
 }

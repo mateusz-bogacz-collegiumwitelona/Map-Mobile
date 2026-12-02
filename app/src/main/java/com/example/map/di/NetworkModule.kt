@@ -21,6 +21,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+
     @Provides
     @Singleton
     fun provideJson(): Json =
@@ -81,6 +82,6 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideTripApiService(retrofit: Retrofit): TripApiService =
+    fun provideTripApi(retrofit: Retrofit): TripApiService =
         retrofit.create(TripApiService::class.java)
 }

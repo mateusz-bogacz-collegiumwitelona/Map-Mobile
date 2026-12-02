@@ -40,4 +40,6 @@ abstract class RepositoryModule {
     abstract fun bindTripRepository(
         implementation: TripRepositoryImpl
     ): TripRepository
+
+
 }

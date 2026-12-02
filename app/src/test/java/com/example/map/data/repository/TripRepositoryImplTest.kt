@@ -232,4 +232,31 @@ private class FakeTripApiService : TripApiService {
         exception?.let { throw it }
         return response
     }
+
+    override suspend fun searchPlaces(query: String): Response<ApiEnvelope<List<com.example.map.data.remote.dto.PlaceSearchDto>>> =
+        throw NotImplementedError()
+
+    override suspend fun getTrips(
+        pageNumber: Int,
+        pageSize: Int,
+        sortBy: String?,
+        sortDescending: Boolean,
+        searchTerm: String?
+    ): Response<ApiEnvelope<com.example.map.data.remote.dto.TripPageDto>> =
+        throw NotImplementedError()
+
+    override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<com.example.map.data.remote.dto.TripDetailsDto>> =
+        throw NotImplementedError()
+
+    override suspend fun createTrip(request: com.example.map.data.remote.dto.UpsertTripRequestDto): Response<ApiEnvelope<kotlinx.serialization.json.JsonObject>> =
+        throw NotImplementedError()
+
+    override suspend fun updateTrip(
+        tripId: String,
+        request: com.example.map.data.remote.dto.UpsertTripRequestDto
+    ): Response<ApiEnvelope<kotlinx.serialization.json.JsonObject>> =
+        throw NotImplementedError()
+
+    override suspend fun deleteTrip(tripId: String): Response<ApiEnvelope<Unit>> =
+        throw NotImplementedError()
 }

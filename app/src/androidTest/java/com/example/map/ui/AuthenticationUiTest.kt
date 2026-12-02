@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.ui.screens.HomeScreen
 import com.example.map.ui.screens.LoginScreen
 import com.example.map.ui.viewmodels.AuthUiState
+import com.example.map.ui.viewmodels.HomeUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -121,10 +122,13 @@ class AuthenticationUiTest {
 
         composeRule.setContent {
             HomeScreen(
-                profileName = "Jan Kowalski",
-                profileInitials = "JK",
                 onProfileClick = {},
-                onLogoutClick = { logoutCalled = true }
+                onLogoutClick = { logoutCalled = true },
+                uiState = HomeUiState(
+                    firstName = "Jan",
+                    lastName = "Kowalski",
+                    isLoading = false
+                )
             )
         }
 

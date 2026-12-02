@@ -1,4 +1,4 @@
-package com.example.map.data.repository
+package com.example.map.data.helpers
 
 import com.example.map.data.remote.dto.common.ApiEnvelope
 import kotlinx.coroutines.CancellationException

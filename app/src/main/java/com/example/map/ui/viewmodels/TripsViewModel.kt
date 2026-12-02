@@ -105,7 +105,7 @@ class TripsViewModel @Inject constructor(
                 searchTerm = state.searchTerm
             )) {
                 is TripsResult.Success -> {
-                    val existingIds = _uiState.value.items.mapTo(HashSet()) {it.id}
+                    val existingIds = _uiState.value.items.mapTo(HashSet()) { it.id }
                     val newItems = result.data.items.filterNot { it.id in existingIds }
 
                     _uiState.update {
@@ -146,7 +146,7 @@ class TripsViewModel @Inject constructor(
                 )
             }
 
-            when(val result = tripRepository.getUserTrips(
+            when (val result = tripRepository.getUserTrips(
                 pageNumber = 1,
                 pageSize = PAGE_SIZE,
                 sortBy = state.sortBy,

@@ -113,4 +113,7 @@ class AccountSession(
         profileStorage.saveProfile(normalized)
         _profile.value = normalized
     }
+
+    suspend fun getCurrentUserProfile(): UserProfile =
+        accountRepository.getCurrentUserProfile()
 }

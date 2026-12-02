@@ -1,11 +1,16 @@
 package com.example.map.testing
 
+import com.example.map.domain.model.PlaceOption
+import com.example.map.domain.model.TripDetails
+import com.example.map.domain.model.TripDraft
+import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.repository.TripRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import java.io.IOException
 
 data class RecordedTripsCall(
     val pageNumber: Int?,
@@ -33,6 +38,72 @@ class FakeTripRepository : TripRepository {
                 hasNextPage = page < 3
             )
         )
+    }
+
+    var places: List<PlaceOption> = emptyList()
+    var tripSummaries: MutableList<TripSummary> = mutableListOf()
+    val tripDetails = mutableMapOf<String, TripDetails>()
+
+    val createdTrips = mutableListOf<TripDraft>()
+    val updatedTrips = mutableListOf<Pair<String, TripDraft>>()
+    val deletedTripIds = mutableListOf<String>()
+
+    var searchPlacesError: Exception? = null
+    var getTripsError: Exception? = null
+    var getTripDetailsError: Exception? = null
+    var createTripError: Exception? = null
+    var updateTripError: Exception? = null
+    var deleteError: Exception? = null
+
+    var lastTripsSearchTerm: String? = null
+    var lastTripsSortBy: String? = null
+    var lastTripsSortDescending: Boolean? = null
+
+    override suspend fun searchPlaces(query: String): List<PlaceOption> {
+        searchPlacesError?.let { throw it }
+        return places.filter {
+            it.name.contains(query, ignoreCase = true) ||
+                    it.countryName.contains(query, ignoreCase = true)
+        }
+    }
+
+    override suspend fun getTrips(
+        searchTerm: String?,
+        sortBy: String,
+        sortDescending: Boolean
+    ): List<TripSummary> {
+        lastTripsSearchTerm = searchTerm
+        lastTripsSortBy = sortBy
+        lastTripsSortDescending = sortDescending
+        getTripsError?.let { throw it }
+
+        val filtered = if (searchTerm.isNullOrBlank()) {
+            tripSummaries.toList()
+        } else {
+            tripSummaries.filter { it.title.contains(searchTerm, ignoreCase = true) }
+        }
+        return filtered
+    }
+
+    override suspend fun getTripDetails(tripId: String): TripDetails {
+        getTripDetailsError?.let { throw it }
+        return tripDetails[tripId] ?: throw IOException("Nie znaleziono podróży.")
+    }
+
+    override suspend fun createTrip(trip: TripDraft) {
+        createTripError?.let { throw it }
+        createdTrips += trip
+    }
+
+    override suspend fun updateTrip(tripId: String, trip: TripDraft) {
+        updateTripError?.let { throw it }
+        updatedTrips += tripId to trip
+    }
+
+    override suspend fun deleteTrip(tripId: String) {
+        deleteError?.let { throw it }
+        deletedTripIds += tripId
+        tripSummaries.removeAll { it.id == tripId }
     }
 
     override suspend fun getUserTrips(

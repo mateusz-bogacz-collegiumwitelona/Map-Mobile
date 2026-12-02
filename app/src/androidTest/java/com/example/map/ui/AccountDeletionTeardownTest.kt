@@ -24,6 +24,7 @@ import com.example.map.testing.FakeUserProfileRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.AuthViewModel
 import com.example.map.ui.viewmodels.ChangeEmailViewModel
+import com.example.map.ui.viewmodels.HomeViewModel
 import com.example.map.ui.viewmodels.SettingsViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,6 +49,10 @@ class AccountDeletionTeardownTest {
     private lateinit var accountSession: AccountSession
     private lateinit var authViewModel: AuthViewModel
     private lateinit var settingsViewModel: SettingsViewModel
+    private lateinit var changeEmailViewModel: ChangeEmailViewModel
+    private lateinit var homeViewModel: HomeViewModel
+
+
 
     @Before
     fun setUp() {
@@ -73,12 +78,15 @@ class AccountDeletionTeardownTest {
             accountSession = accountSession
         )
         settingsViewModel = SettingsViewModel(accountSession)
+        changeEmailViewModel = ChangeEmailViewModel(accountSession)
+        homeViewModel = HomeViewModel(accountSession)
 
         composeRule.setContent {
             AppNavigation(
                 viewModel = authViewModel,
                 settingsViewModelFactory = { settingsViewModel },
-                changeEmailViewModelFactory = { ChangeEmailViewModel(accountSession) }
+                changeEmailViewModelFactory = { changeEmailViewModel },
+                homeViewModelFactory = { homeViewModel }
             )
         }
     }
