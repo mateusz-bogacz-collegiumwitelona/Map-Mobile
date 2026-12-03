@@ -8,6 +8,7 @@ import com.example.map.domain.model.auth.RegistrationResult
 import com.example.map.domain.repository.AuthRepository
 import com.example.map.domain.repository.TokenStorage
 import com.example.map.domain.session.AuthSession
+import com.example.map.ui.viewmodels.auth.ConfirmEmailViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

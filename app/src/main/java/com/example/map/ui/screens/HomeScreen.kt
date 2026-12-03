@@ -40,7 +40,7 @@ import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.ErrorRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
-import com.example.map.ui.viewmodels.HomeUiState
+import com.example.map.ui.viewmodels.home.HomeUiState
 
 @Composable
 fun HomeScreen(

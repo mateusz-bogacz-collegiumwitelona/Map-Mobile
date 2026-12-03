@@ -3,6 +3,7 @@ package com.example.map.ui.viewmodels
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.session.TripSession
 import com.example.map.testing.FakeTripRepository
+import com.example.map.ui.viewmodels.trip.TripListViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

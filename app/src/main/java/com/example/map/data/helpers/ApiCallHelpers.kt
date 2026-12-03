@@ -8,11 +8,11 @@ import java.io.IOException
 
 fun Response<*>.parseErrorEnvelope(json: Json): ApiEnvelope<Unit>? {
     val rawBody = errorBody()?.string()
-    if (rawBody.isNullOrBlank()) return null;
+    if (rawBody.isNullOrBlank()) return null
 
     return runCatching {
         json.decodeFromString<ApiEnvelope<Unit>>(rawBody)
-    }.getOrNull();
+    }.getOrNull()
 }
 
 suspend fun <R> executeUnitApiCall(
@@ -63,7 +63,7 @@ suspend fun <T, R> executeDataApiCall(
         }
     } catch (cex: CancellationException) {
         throw cex
-    } catch (_: okio.IOException) {
+    } catch (_: IOException) {
         onNetworkError()
     } catch (ex: Exception) {
         onUnknownError(ex.message)

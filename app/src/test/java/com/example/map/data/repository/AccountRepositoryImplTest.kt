@@ -1,10 +1,10 @@
 package com.example.map.data.repository
 
 import com.example.map.data.remote.dto.common.ApiEnvelope
-import com.example.map.data.remote.dto.request.ChangeEmailRequest
-import com.example.map.data.remote.dto.request.ConfirmEmailChangeRequest
-import com.example.map.data.remote.dto.request.EditUserNamesRequest
-import com.example.map.data.remote.dto.response.UserProfileDataResponse
+import com.example.map.data.remote.dto.request.profile.ChangeEmailRequest
+import com.example.map.data.remote.dto.request.auth.ConfirmEmailChangeRequest
+import com.example.map.data.remote.dto.request.profile.EditUserNamesRequest
+import com.example.map.data.remote.dto.response.profile.UserProfileDataResponse
 import com.example.map.data.remote.service.UserApiService
 import com.example.map.domain.model.account.AccountDeletionError
 import com.example.map.domain.model.account.AccountDeletionResult

@@ -2,7 +2,11 @@ package com.example.map.data.repository
 
 import com.example.map.data.remote.dto.common.ApiEnvelope
 import com.example.map.data.remote.dto.common.PagedResponse
-import com.example.map.data.remote.dto.response.TripSummaryResponse
+import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
+import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
+import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
+import com.example.map.data.remote.dto.response.trip.TripPageResponse
+import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
 import com.example.map.data.remote.service.TripApiService
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TransportType
@@ -233,7 +237,7 @@ private class FakeTripApiService : TripApiService {
         return response
     }
 
-    override suspend fun searchPlaces(query: String): Response<ApiEnvelope<List<com.example.map.data.remote.dto.PlaceSearchDto>>> =
+    override suspend fun searchPlaces(query: String): Response<ApiEnvelope<List<PlaceSearchResponse>>> =
         throw NotImplementedError()
 
     override suspend fun getTrips(
@@ -242,18 +246,18 @@ private class FakeTripApiService : TripApiService {
         sortBy: String?,
         sortDescending: Boolean,
         searchTerm: String?
-    ): Response<ApiEnvelope<com.example.map.data.remote.dto.TripPageDto>> =
+    ): Response<ApiEnvelope<TripPageResponse>> =
         throw NotImplementedError()
 
-    override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<com.example.map.data.remote.dto.TripDetailsDto>> =
+    override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<TripDetailsResponse>> =
         throw NotImplementedError()
 
-    override suspend fun createTrip(request: com.example.map.data.remote.dto.UpsertTripRequestDto): Response<ApiEnvelope<kotlinx.serialization.json.JsonObject>> =
+    override suspend fun createTrip(request: UpsertTripRequest): Response<ApiEnvelope<kotlinx.serialization.json.JsonObject>> =
         throw NotImplementedError()
 
     override suspend fun updateTrip(
         tripId: String,
-        request: com.example.map.data.remote.dto.UpsertTripRequestDto
+        request: UpsertTripRequest
     ): Response<ApiEnvelope<kotlinx.serialization.json.JsonObject>> =
         throw NotImplementedError()
 

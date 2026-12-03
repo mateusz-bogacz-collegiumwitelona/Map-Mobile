@@ -30,6 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -57,7 +58,7 @@ import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.ErrorRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
-import com.example.map.ui.viewmodels.TripsUiState
+import com.example.map.ui.viewmodels.trip.TripsUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import java.util.Locale
@@ -131,49 +132,63 @@ fun TripListSection(
             }
 
             else -> {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("trips_list"),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp)
-                ) {
-                    if (uiState.error != null) {
-                        item(key = "error_banner") {
-                            TripsErrorBanner(
-                                error = uiState.error,
-                                backendMessage = uiState.errorMessage,
-                                onRetry = onRetry
-                            )
-                        }
-                    }
-
-                    items(items = uiState.items, key = { it.id }) { trip ->
-                        TripCard(
-                            trip = trip,
-                            isReadOnly = isReadOnly,
-                            onViewOnMapClick = { onViewOnMapClick(trip.id) },
-                            onEditClick = { onEditTripClick(trip.id) },
-                            onDeleteClick = { onDeleteTripClick(trip.id) }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (uiState.isLoading) {
+                        LinearProgressIndicator(
+                            color = ButtonLight,
+                            trackColor = SurfaceGray,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
+                                .testTag("trips_loading_bar")
                         )
                     }
 
-                    if (uiState.isLoadingMore) {
-                        item(key = "loading_more") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(
-                                    color = ButtonLight,
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .testTag("trips_loading_more"),
-                                    strokeWidth = 2.5.dp
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .testTag("trips_list"),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 16.dp)
+                    ) {
+                        if (uiState.error != null) {
+                            item(key = "error_banner") {
+                                TripsErrorBanner(
+                                    error = uiState.error,
+                                    backendMessage = uiState.errorMessage,
+                                    onRetry = onRetry
                                 )
+                            }
+                        }
+
+                        items(items = uiState.items, key = { it.id }) { trip ->
+                            TripCard(
+                                trip = trip,
+                                isReadOnly = isReadOnly,
+                                onViewOnMapClick = { onViewOnMapClick(trip.id) },
+                                onEditClick = { onEditTripClick(trip.id) },
+                                onDeleteClick = { onDeleteTripClick(trip.id) }
+                            )
+                        }
+
+                        if (uiState.isLoadingMore) {
+                            item(key = "loading_more") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = ButtonLight,
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .testTag("trips_loading_more"),
+                                        strokeWidth = 2.5.dp
+                                    )
+                                }
                             }
                         }
                     }

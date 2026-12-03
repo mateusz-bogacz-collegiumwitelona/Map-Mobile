@@ -3,19 +3,21 @@ package com.example.map.data.repository
 import com.example.map.data.helpers.executeUnitApiCall
 import com.example.map.data.helpers.parseErrorEnvelope
 import com.example.map.data.remote.dto.common.ApiEnvelope
-import com.example.map.data.remote.dto.request.ConfirmEmailRequest
-import com.example.map.data.remote.dto.request.LoginRequest
-import com.example.map.data.remote.dto.request.LogoutRequest
-import com.example.map.data.remote.dto.request.RefreshTokenRequest
-import com.example.map.data.remote.dto.request.RegisterRequest
-import com.example.map.data.remote.dto.request.ResendVerificationCodeRequest
-import com.example.map.data.remote.dto.response.AuthResponse
+import com.example.map.data.remote.dto.request.auth.ConfirmEmailRequest
+import com.example.map.data.remote.dto.request.auth.LoginRequest
+import com.example.map.data.remote.dto.request.auth.LogoutRequest
+import com.example.map.data.remote.dto.request.auth.RefreshTokenRequest
+import com.example.map.data.remote.dto.request.auth.RegisterRequest
+import com.example.map.data.remote.dto.request.auth.ResendVerificationCodeRequest
+import com.example.map.data.remote.mapper.mapAuthException
+import com.example.map.data.remote.mapper.mapEmailVerificationError
+import com.example.map.data.remote.mapper.mapRegistrationError
+import com.example.map.data.remote.mapper.toDomain
 import com.example.map.data.remote.service.AuthApiService
 import com.example.map.domain.model.account.EmailVerificationError
 import com.example.map.domain.model.account.EmailVerificationResult
 import com.example.map.domain.model.auth.AuthException
 import com.example.map.domain.model.auth.AuthFailure
-import com.example.map.domain.model.auth.AuthTokens
 import com.example.map.domain.model.auth.AuthenticatedAccount
 import com.example.map.domain.model.auth.RegistrationError
 import com.example.map.domain.model.auth.RegistrationResult
@@ -58,7 +60,7 @@ class AuthRepositoryImpl @Inject constructor(
         }
 
         if (!response.isSuccessful) {
-            throw failure(
+            throw mapAuthException(
                 errorCode = response.parseErrorEnvelope(json)?.errorCode,
                 statusCode = response.code()
             )
@@ -68,7 +70,7 @@ class AuthRepositoryImpl @Inject constructor(
             ?: throw AuthException(AuthFailure.INVALID_RESPONSE)
 
         if (!envelope.isSuccess) {
-            throw failure(
+            throw mapAuthException(
                 errorCode = envelope.errorCode,
                 statusCode = envelope.statusCode ?: response.code()
             )
@@ -98,7 +100,7 @@ class AuthRepositoryImpl @Inject constructor(
                 throw AuthException(AuthFailure.INVALID_SESSION)
             }
 
-            throw failure(
+            throw mapAuthException(
                 errorCode = errorCode,
                 statusCode = response.code()
             )
@@ -200,64 +202,4 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         )
-
-
-    private fun mapEmailVerificationError(
-        statusCode: Int,
-        errorCode: String?
-    ): EmailVerificationError =
-        when (errorCode) {
-            "COMMON_005" -> EmailVerificationError.RATE_LIMITED
-            else -> when (statusCode) {
-                429 -> EmailVerificationError.RATE_LIMITED
-                400 -> EmailVerificationError.INVALID_CODE
-                else -> EmailVerificationError.UNKNOWN
-            }
-        }
-
-    private fun AuthResponse.toDomain() = AuthenticatedAccount(
-        tokens = AuthTokens(
-            accessToken = accessToken,
-            refreshToken = refreshToken
-        ),
-        roles = roles
-    )
-
-    private fun failure(errorCode: String?, statusCode: Int): AuthException {
-        val reason = when (errorCode) {
-            "AUTH_001" -> AuthFailure.INVALID_CREDENTIALS
-            "AUTH_002" -> AuthFailure.EMAIL_NOT_CONFIRMED
-            "AUTH_003" -> AuthFailure.INVALID_SESSION
-            "AUTH_004" -> AuthFailure.ACCOUNT_LOCKED
-            "AUTH_005" -> AuthFailure.ACCOUNT_BANNED
-            "COMMON_005" -> AuthFailure.TOO_MANY_ATTEMPTS
-            else -> when (statusCode) {
-                401 -> AuthFailure.INVALID_CREDENTIALS
-                423 -> AuthFailure.ACCOUNT_LOCKED
-                403 -> AuthFailure.ACCOUNT_BANNED
-                429 -> AuthFailure.TOO_MANY_ATTEMPTS
-                else -> AuthFailure.SERVER_ERROR
-            }
-        }
-
-        return AuthException(reason)
-    }
-
-    private fun mapRegistrationError(
-        statusCode: Int,
-        errorCode: String?
-    ): RegistrationError =
-        when (errorCode) {
-            "USR_001" -> RegistrationError.FIRST_NAME_INVALID
-            "USR_002" -> RegistrationError.LAST_NAME_INVALID
-            "USR_003" -> RegistrationError.BIO_INVALID
-            "USR_004" -> RegistrationError.EMAIL_INVALID
-            "VAL_001" -> RegistrationError.VALIDATION_ERROR
-            "COMMON_005" -> RegistrationError.RATE_LIMITED
-            else -> when (statusCode) {
-                429 -> RegistrationError.RATE_LIMITED
-                else -> RegistrationError.UNKNOWN
-            }
-        }
-
 }

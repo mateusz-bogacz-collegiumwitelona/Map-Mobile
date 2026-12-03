@@ -2,8 +2,9 @@ package com.example.map.data.repository
 
 import com.example.map.data.helpers.executeUnitApiCall
 import com.example.map.data.remote.dto.common.ApiEnvelope
-import com.example.map.data.remote.dto.request.EditUserNamesRequest
-import com.example.map.data.remote.dto.response.UserProfileDataResponse
+import com.example.map.data.remote.dto.request.profile.EditUserNamesRequest
+import com.example.map.data.remote.mapper.mapProfileError
+import com.example.map.data.remote.mapper.toDomain
 import com.example.map.data.remote.service.UserApiService
 import com.example.map.domain.model.user.ProfileUpdateError
 import com.example.map.domain.model.user.ProfileUpdateResult
@@ -62,30 +63,11 @@ class ProfileRepositoryImpl @Inject constructor(
             request = request,
             onSuccess = { ProfileUpdateResult.Success },
             onApiError = { status, code, msg ->
-                ProfileUpdateResult.Failure(mapError(status, code), msg)
+                ProfileUpdateResult.Failure(mapProfileError(status, code), msg)
             },
             onNetworkError = { ProfileUpdateResult.Failure(ProfileUpdateError.NETWORK) },
             onUnknownError = { msg -> ProfileUpdateResult.Failure(ProfileUpdateError.UNKNOWN, msg) }
         )
 
-    private fun UserProfileDataResponse.toDomain(): UserProfile =
-        UserProfile(
-            firstName = firstName.orEmpty(),
-            lastName = lastName.orEmpty(),
-            isPublic = isPublic ?: false
-        )
 
-    private fun mapError(statusCode: Int, errorCode: String?): ProfileUpdateError =
-        when (errorCode) {
-            "USR_001" -> ProfileUpdateError.FIRST_NAME_INVALID
-            "USR_002" -> ProfileUpdateError.LAST_NAME_INVALID
-            "COMMON_002" -> ProfileUpdateError.NOT_FOUND
-            "COMMON_005" -> ProfileUpdateError.RATE_LIMITED
-            else -> when (statusCode) {
-                401, 403 -> ProfileUpdateError.UNAUTHORIZED
-                404 -> ProfileUpdateError.NOT_FOUND
-                429 -> ProfileUpdateError.RATE_LIMITED
-                else -> ProfileUpdateError.UNKNOWN
-            }
-        }
 }
