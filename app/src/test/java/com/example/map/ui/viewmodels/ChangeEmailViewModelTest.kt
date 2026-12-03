@@ -1,11 +1,13 @@
 package com.example.map.ui.viewmodels
 
-import com.example.map.domain.model.EmailChangeError
-import com.example.map.domain.model.EmailChangeResult
+import com.example.map.domain.model.account.EmailChangeError
+import com.example.map.domain.model.account.EmailChangeResult
 import com.example.map.domain.session.AccountSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.ui.viewmodels.auth.ChangeEmailStep
+import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

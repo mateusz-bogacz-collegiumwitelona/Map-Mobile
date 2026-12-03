@@ -1,6 +1,6 @@
 package com.example.map.testing
 
-import com.example.map.domain.model.AuthTokens
+import com.example.map.domain.model.auth.AuthTokens
 import com.example.map.domain.repository.TokenStorage
 
 class FakeTokenStorage(initialTokens: AuthTokens? = null) : TokenStorage {

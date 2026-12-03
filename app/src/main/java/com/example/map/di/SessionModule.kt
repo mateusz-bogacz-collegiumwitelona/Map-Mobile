@@ -5,8 +5,10 @@ import com.example.map.domain.repository.AuthRepository
 import com.example.map.domain.repository.ProfileRepository
 import com.example.map.domain.repository.ProfileStorage
 import com.example.map.domain.repository.TokenStorage
+import com.example.map.domain.repository.TripRepository
 import com.example.map.domain.session.AccountSession
 import com.example.map.domain.session.AuthSession
+import com.example.map.domain.session.TripSession
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -38,12 +40,7 @@ object SessionModule {
 
     @Provides
     @Singleton
-    fun provideHomeAccountSession(
-        accountRepository: AccountRepository,
-        profileStorage: ProfileStorage
-    ): com.example.map.domain.usecase.AccountSession =
-        com.example.map.domain.usecase.AccountSession(
-            accountRepository = accountRepository,
-            profileStorage = profileStorage
-        )
+    fun provideTripSession(
+        repository: TripRepository
+    ): TripSession = TripSession(repository)
 }
