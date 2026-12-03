@@ -225,7 +225,8 @@ private fun TripsSortBar(
                 label = "Początek",
                 selected = selectedSort == TripSortBy.START_DATE,
                 onClick = {
-                    val nextDesc = if (selectedSort == TripSortBy.START_DATE) !sortDescending else true
+                    val nextDesc =
+                        if (selectedSort == TripSortBy.START_DATE) !sortDescending else true
                     onSortChange(TripSortBy.START_DATE, nextDesc)
                 }
             )
@@ -233,7 +234,8 @@ private fun TripsSortBar(
                 label = "Koniec",
                 selected = selectedSort == TripSortBy.END_DATE,
                 onClick = {
-                    val nextDesc = if (selectedSort == TripSortBy.END_DATE) !sortDescending else true
+                    val nextDesc =
+                        if (selectedSort == TripSortBy.END_DATE) !sortDescending else true
                     onSortChange(TripSortBy.END_DATE, nextDesc)
                 }
             )

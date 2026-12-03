@@ -2,10 +2,10 @@ package com.example.map.ui.viewmodels.trip
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDraft
-import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.session.TripSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException

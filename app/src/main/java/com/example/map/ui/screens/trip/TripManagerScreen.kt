@@ -59,9 +59,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripSegmentDraft
-import com.example.map.domain.model.TripTransportType
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.PrimaryButton
 import com.example.map.ui.theme.BackgroundDark

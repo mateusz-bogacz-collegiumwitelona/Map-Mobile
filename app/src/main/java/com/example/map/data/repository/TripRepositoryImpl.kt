@@ -6,10 +6,10 @@ import com.example.map.data.remote.mapper.mapTripsError
 import com.example.map.data.remote.mapper.toDomain
 import com.example.map.data.remote.mapper.toRequest
 import com.example.map.data.remote.service.TripApiService
+import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
-import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsError
 import com.example.map.domain.model.trip.TripsResult
@@ -43,7 +43,12 @@ class TripRepositoryImpl @Inject constructor(
                 )
             },
             onSuccess = { paged -> TripsResult.Success(paged.toDomain()) },
-            onApiError = { status, code, msg -> TripsResult.Failure(mapTripsError(status, code), msg) },
+            onApiError = { status, code, msg ->
+                TripsResult.Failure(
+                    mapTripsError(status, code),
+                    msg
+                )
+            },
             onNetworkError = { TripsResult.Failure(TripsError.NETWORK) },
             onUnknownError = { msg -> TripsResult.Failure(TripsError.UNKNOWN, msg) }
         )

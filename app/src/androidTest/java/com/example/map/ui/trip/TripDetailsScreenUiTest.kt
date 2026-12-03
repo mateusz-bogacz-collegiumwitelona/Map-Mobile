@@ -6,10 +6,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDetails
-import com.example.map.domain.model.TripTransportType
 import com.example.map.ui.screens.trip.TripDetailsScreen
 import com.example.map.ui.viewmodels.trip.TripDetailsUiState
 import org.junit.Assert.assertTrue

@@ -37,7 +37,7 @@ fun mapEmailError(statusCode: Int, errorCode: String?): EmailChangeError =
         }
     }
 
-fun UserProfileDataResponse.toDomain() : UserProfile =
+fun UserProfileDataResponse.toDomain(): UserProfile =
     UserProfile(
         firstName = firstName.orEmpty(),
         lastName = lastName.orEmpty(),

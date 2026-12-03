@@ -53,7 +53,6 @@ class AccountDeletionTeardownTest {
     private lateinit var homeViewModel: HomeViewModel
 
 
-
     @Before
     fun setUp() {
         repository = FakeAccountRepository()

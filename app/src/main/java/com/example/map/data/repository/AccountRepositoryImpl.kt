@@ -2,8 +2,8 @@ package com.example.map.data.repository
 
 import com.example.map.data.helpers.executeUnitApiCall
 import com.example.map.data.remote.dto.common.ApiEnvelope
-import com.example.map.data.remote.dto.request.profile.ChangeEmailRequest
 import com.example.map.data.remote.dto.request.auth.ConfirmEmailChangeRequest
+import com.example.map.data.remote.dto.request.profile.ChangeEmailRequest
 import com.example.map.data.remote.mapper.mapDeletionError
 import com.example.map.data.remote.mapper.mapEmailError
 import com.example.map.data.remote.mapper.toDomain

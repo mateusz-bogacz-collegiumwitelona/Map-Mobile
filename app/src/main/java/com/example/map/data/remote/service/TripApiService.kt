@@ -1,11 +1,11 @@
 package com.example.map.data.remote.service
 
+import com.example.map.data.remote.dto.common.ApiEnvelope
+import com.example.map.data.remote.dto.common.PagedResponse
+import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
-import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
-import com.example.map.data.remote.dto.common.ApiEnvelope
-import com.example.map.data.remote.dto.common.PagedResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
 import kotlinx.serialization.json.JsonObject
 import retrofit2.Response

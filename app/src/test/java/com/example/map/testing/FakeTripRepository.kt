@@ -1,10 +1,10 @@
 package com.example.map.testing
 
+import com.example.map.domain.model.TripSummary
+import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
-import com.example.map.domain.model.TripSummary
-import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.repository.TripRepository

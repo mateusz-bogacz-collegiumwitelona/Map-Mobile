@@ -16,12 +16,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.map.domain.model.user.UserProfile
+import com.example.map.ui.screens.HomeScreen
 import com.example.map.ui.screens.auth.ChangeEmailScreen
 import com.example.map.ui.screens.auth.ConfirmEmailScreen
-import com.example.map.ui.screens.HomeScreen
 import com.example.map.ui.screens.auth.LoginScreen
-import com.example.map.ui.screens.settings.ProfilePrivacySettingsScreen
 import com.example.map.ui.screens.auth.RegisterScreen
+import com.example.map.ui.screens.settings.ProfilePrivacySettingsScreen
 import com.example.map.ui.screens.settings.SettingsScreen
 import com.example.map.ui.screens.trip.TripDetailsScreen
 import com.example.map.ui.screens.trip.TripListScreen
@@ -29,9 +29,9 @@ import com.example.map.ui.screens.trip.TripManagerScreen
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
 import com.example.map.ui.viewmodels.auth.ConfirmEmailViewModel
+import com.example.map.ui.viewmodels.auth.RegisterViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
 import com.example.map.ui.viewmodels.settings.ProfilePrivacySettingsViewModel
-import com.example.map.ui.viewmodels.auth.RegisterViewModel
 import com.example.map.ui.viewmodels.settings.SettingsViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
 import com.example.map.ui.viewmodels.trip.TripListViewModel

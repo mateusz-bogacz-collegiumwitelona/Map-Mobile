@@ -1,8 +1,8 @@
 package com.example.map.data.remote.service
 
 import com.example.map.data.remote.dto.common.ApiEnvelope
-import com.example.map.data.remote.dto.request.profile.ChangeEmailRequest
 import com.example.map.data.remote.dto.request.auth.ConfirmEmailChangeRequest
+import com.example.map.data.remote.dto.request.profile.ChangeEmailRequest
 import com.example.map.data.remote.dto.request.profile.EditUserNamesRequest
 import com.example.map.data.remote.dto.response.profile.UserProfileDataResponse
 import retrofit2.Response
