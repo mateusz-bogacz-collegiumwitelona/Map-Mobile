@@ -5,6 +5,7 @@ import com.example.map.data.remote.AuthInterceptor
 import com.example.map.data.remote.service.AuthApiService
 import com.example.map.data.remote.service.TripApiService
 import com.example.map.data.remote.service.UserApiService
+import com.example.map.data.remote.service.UserDiscoveryApiService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -84,4 +85,9 @@ object NetworkModule {
     @Singleton
     fun provideTripApi(retrofit: Retrofit): TripApiService =
         retrofit.create(TripApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideUserDiscoveryApiService(retrofit: Retrofit): UserDiscoveryApiService =
+        retrofit.create(UserDiscoveryApiService::class.java)
 }

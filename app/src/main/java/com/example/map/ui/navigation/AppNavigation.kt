@@ -1,5 +1,6 @@
 package com.example.map.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -26,6 +27,8 @@ import com.example.map.ui.screens.settings.SettingsScreen
 import com.example.map.ui.screens.trip.TripDetailsScreen
 import com.example.map.ui.screens.trip.TripListScreen
 import com.example.map.ui.screens.trip.TripManagerScreen
+import com.example.map.ui.screens.user.PublicProfileScreen
+import com.example.map.ui.screens.user.UserDiscoveryScreen
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
 import com.example.map.ui.viewmodels.auth.ConfirmEmailViewModel
@@ -36,6 +39,7 @@ import com.example.map.ui.viewmodels.settings.SettingsViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
 import com.example.map.ui.viewmodels.trip.TripListViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
+import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
 import kotlinx.coroutines.delay
 
 private const val LOGIN_ROUTE = "login"
@@ -48,6 +52,8 @@ private const val CONFIRM_EMAIL_ROUTE = "confirm_email"
 private const val TRIP_LIST_ROUTE = "trip_list"
 private const val TRIP_MANAGER_ROUTE = "trip_manager"
 private const val TRIP_DETAILS_ROUTE = "trip_details"
+private const val USER_DISCOVERY_ROUTE = "user_discovery"
+private const val PUBLIC_PROFILE_ROUTE = "public_profile"
 
 @Composable
 fun AppNavigation(
@@ -59,6 +65,7 @@ fun AppNavigation(
     tripListViewModelFactory: @Composable () -> TripListViewModel = { hiltViewModel() },
     tripManagerViewModelFactory: @Composable () -> TripManagerViewModel = { hiltViewModel() },
     tripDetailsViewModelFactory: @Composable () -> TripDetailsViewModel = { hiltViewModel() },
+    userDiscoveryViewModelFactory: @Composable () -> UserDiscoveryViewModel = { hiltViewModel() },
     profileViewModelFactory: @Composable () -> ProfilePrivacySettingsViewModel = {
         hiltViewModel()
     },
@@ -176,7 +183,68 @@ fun AppNavigation(
                     onNewTripClick = {
                         navController.navigate(TRIP_MANAGER_ROUTE)
                     },
+                    onDiscoverUsersClick = {
+                        navController.navigate(USER_DISCOVERY_ROUTE)
+                    },
                     onRetryProfileClick = homeViewModel::loadProfile
+                )
+            }
+
+            composable(USER_DISCOVERY_ROUTE) {
+                val userDiscoveryViewModel = userDiscoveryViewModelFactory()
+                val userDiscoveryState by userDiscoveryViewModel.uiState.collectAsState()
+
+                UserDiscoveryScreen(
+                    uiState = userDiscoveryState,
+                    onSearchTermChange =
+                        userDiscoveryViewModel::onSearchTermChange,
+                    onClearSearch = userDiscoveryViewModel::clearSearch,
+                    onLoadMore = userDiscoveryViewModel::loadNextPage,
+                    onRetry = userDiscoveryViewModel::retry,
+                    onUserClick = { user ->
+                        navController.navigate(
+                            "$PUBLIC_PROFILE_ROUTE/${Uri.encode(user.id)}" +
+                                "?displayName=${Uri.encode(user.displayName)}"
+                        )
+                    },
+                    onBackClick = { navController.popBackStack() },
+                    onProfileClick = {
+                        navController.navigate(PROFILE_PRIVACY_ROUTE)
+                    },
+                    onSettingsClick = {
+                        navController.navigate(SETTINGS_ROUTE)
+                    },
+                    onLogoutClick = viewModel::logout
+                )
+            }
+
+            composable(
+                route = "$PUBLIC_PROFILE_ROUTE/{userId}?displayName={displayName}",
+                arguments = listOf(
+                    navArgument("userId") {
+                        type = NavType.StringType
+                    },
+                    navArgument("displayName") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+            ) { backStackEntry ->
+                val userId = backStackEntry.arguments
+                    ?.getString("userId")
+                    .orEmpty()
+                val displayName = backStackEntry.arguments
+                    ?.getString("displayName")
+                    .orEmpty()
+
+                PublicProfileScreen(
+                    userId = userId,
+                    displayName = displayName,
+                    onBackClick = { navController.popBackStack() },
+                    onSettingsClick = {
+                        navController.navigate(SETTINGS_ROUTE)
+                    },
+                    onLogoutClick = viewModel::logout
                 )
             }
 
