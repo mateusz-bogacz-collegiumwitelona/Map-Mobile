@@ -1,7 +1,7 @@
 package com.example.map.data.remote.service
 
-import com.example.map.data.remote.dto.PlaceResponseDto
-import com.example.map.data.remote.dto.ResolvePlaceRequestDto
+import com.example.map.data.remote.dto.request.trip.ResolvePlaceRequestDto
+import com.example.map.data.remote.dto.response.trip.PlaceResponseDto
 import com.example.map.data.remote.dto.common.ApiEnvelope
 import retrofit2.Response
 import retrofit2.http.Body

@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.theme.MapTheme
-import com.example.map.ui.viewmodels.AuthViewModel
+import com.example.map.ui.viewmodels.auth.AuthViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint

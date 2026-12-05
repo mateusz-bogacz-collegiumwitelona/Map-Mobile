@@ -1,10 +1,11 @@
 package com.example.map.ui.viewmodels
 
-import com.example.map.domain.model.UserProfile
-import com.example.map.domain.usecase.AccountSession
+import com.example.map.domain.model.user.UserProfile
+import com.example.map.domain.session.AccountSession
 import com.example.map.testing.FakeAccountRepository
+import com.example.map.testing.FakeProfileRepository
 import com.example.map.testing.FakeProfileStorage
-import java.io.IOException
+import com.example.map.ui.viewmodels.home.HomeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -17,6 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -42,8 +44,9 @@ class HomeViewModelTest {
             )
         }
         val accountSession = AccountSession(
-            repository,
-            FakeProfileStorage()
+            accountRepository = repository,
+            profileRepository = FakeProfileRepository(),
+            profileStorage = FakeProfileStorage()
         )
         val viewModel = HomeViewModel(accountSession)
 
@@ -63,8 +66,9 @@ class HomeViewModelTest {
             currentUserProfileError = IOException("Offline")
         }
         val accountSession = AccountSession(
-            repository,
-            FakeProfileStorage()
+            accountRepository = repository,
+            profileRepository = FakeProfileRepository(),
+            profileStorage = FakeProfileStorage()
         )
         val viewModel = HomeViewModel(accountSession)
 

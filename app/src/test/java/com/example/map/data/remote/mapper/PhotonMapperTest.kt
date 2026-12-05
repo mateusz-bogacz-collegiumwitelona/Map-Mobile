@@ -1,9 +1,9 @@
 package com.example.map.data.remote.mapper
 
-import com.example.map.data.remote.dto.PhotonFeatureDto
-import com.example.map.data.remote.dto.PhotonGeometryDto
-import com.example.map.data.remote.dto.PhotonPropertiesDto
-import com.example.map.data.remote.dto.PhotonSearchResponseDto
+import com.example.map.data.remote.dto.response.trip.PhotonFeatureDto
+import com.example.map.data.remote.dto.response.trip.PhotonGeometryDto
+import com.example.map.data.remote.dto.response.trip.PhotonPropertiesDto
+import com.example.map.data.remote.dto.response.trip.PhotonSearchResponseDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

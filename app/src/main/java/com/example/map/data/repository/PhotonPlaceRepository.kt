@@ -1,14 +1,14 @@
 package com.example.map.data.repository
 
-import com.example.map.data.remote.dto.PlaceResponseDto
-import com.example.map.data.remote.dto.ResolvePlaceRequestDto
+import com.example.map.data.remote.dto.request.trip.ResolvePlaceRequestDto
+import com.example.map.data.remote.dto.response.trip.PlaceResponseDto
 import com.example.map.data.remote.mapper.PhotonMapper
 import com.example.map.data.remote.service.PhotonApi
 import com.example.map.data.remote.service.PlaceApi
-import com.example.map.domain.model.PlaceOption
-import com.example.map.domain.model.PlaceResolutionResult
-import com.example.map.domain.model.PlaceSearchError
-import com.example.map.domain.model.PlaceSearchResult
+import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.PlaceResolutionResult
+import com.example.map.domain.model.trip.PlaceSearchError
+import com.example.map.domain.model.trip.PlaceSearchResult
 import com.example.map.domain.repository.PlaceSearchRepository
 import com.example.map.domain.validation.PlaceValidation
 import java.io.IOException

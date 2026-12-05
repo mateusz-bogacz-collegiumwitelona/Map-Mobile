@@ -1,15 +1,16 @@
 package com.example.map.ui.viewmodels
 
-import com.example.map.domain.model.PlaceOption
-import com.example.map.domain.model.PlaceResolutionResult
-import com.example.map.domain.model.PlaceSearchError
-import com.example.map.domain.model.PlaceSearchResult
-import com.example.map.domain.model.TripDetails
-import com.example.map.domain.model.TripDraft
-import com.example.map.domain.model.TripSegmentDraft
-import com.example.map.domain.usecase.TripSession
+import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.PlaceResolutionResult
+import com.example.map.domain.model.trip.PlaceSearchError
+import com.example.map.domain.model.trip.PlaceSearchResult
+import com.example.map.domain.model.trip.TripDetails
+import com.example.map.domain.model.trip.TripDraft
+import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.domain.session.TripSession
 import com.example.map.testing.FakePlaceSearchRepository
 import com.example.map.testing.FakeTripRepository
+import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay

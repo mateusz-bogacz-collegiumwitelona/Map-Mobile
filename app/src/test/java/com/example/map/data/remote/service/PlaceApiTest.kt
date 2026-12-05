@@ -1,6 +1,6 @@
 package com.example.map.data.remote.service
 
-import com.example.map.data.remote.dto.ResolvePlaceRequestDto
+import com.example.map.data.remote.dto.request.trip.ResolvePlaceRequestDto
 import com.example.map.di.NetworkModule
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType

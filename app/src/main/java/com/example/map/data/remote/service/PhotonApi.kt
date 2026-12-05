@@ -1,6 +1,6 @@
 package com.example.map.data.remote.service
 
-import com.example.map.data.remote.dto.PhotonSearchResponseDto
+import com.example.map.data.remote.dto.response.trip.PhotonSearchResponseDto
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Query

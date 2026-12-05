@@ -1,13 +1,13 @@
 package com.example.map.data.remote.service
 
 import com.example.map.data.remote.dto.common.ApiEnvelope
-import com.example.map.data.remote.dto.request.ConfirmEmailRequest
-import com.example.map.data.remote.dto.request.LoginRequest
-import com.example.map.data.remote.dto.request.LogoutRequest
-import com.example.map.data.remote.dto.request.RefreshTokenRequest
-import com.example.map.data.remote.dto.request.RegisterRequest
-import com.example.map.data.remote.dto.request.ResendVerificationCodeRequest
-import com.example.map.data.remote.dto.response.AuthResponse
+import com.example.map.data.remote.dto.request.auth.ConfirmEmailRequest
+import com.example.map.data.remote.dto.request.auth.LoginRequest
+import com.example.map.data.remote.dto.request.auth.LogoutRequest
+import com.example.map.data.remote.dto.request.auth.RefreshTokenRequest
+import com.example.map.data.remote.dto.request.auth.RegisterRequest
+import com.example.map.data.remote.dto.request.auth.ResendVerificationCodeRequest
+import com.example.map.data.remote.dto.response.auth.AuthResponse
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body

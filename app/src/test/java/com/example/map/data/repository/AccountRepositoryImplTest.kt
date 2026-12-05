@@ -1,15 +1,16 @@
 package com.example.map.data.repository
 
 import com.example.map.data.remote.dto.common.ApiEnvelope
-import com.example.map.data.remote.dto.request.ChangeEmailRequest
-import com.example.map.data.remote.dto.request.ConfirmEmailChangeRequest
-import com.example.map.data.remote.dto.request.EditUserNamesRequest
-import com.example.map.data.remote.dto.response.UserProfileDataResponse
+import com.example.map.data.remote.dto.request.auth.ConfirmEmailChangeRequest
+import com.example.map.data.remote.dto.request.profile.ChangeEmailRequest
+import com.example.map.data.remote.dto.request.profile.EditUserNamesRequest
+import com.example.map.data.remote.dto.response.profile.UserProfileDataResponse
 import com.example.map.data.remote.service.UserApiService
-import com.example.map.domain.model.AccountDeletionError
-import com.example.map.domain.model.AccountDeletionResult
-import com.example.map.domain.model.EmailChangeError
-import com.example.map.domain.model.EmailChangeResult
+import com.example.map.domain.model.account.AccountDeletionError
+import com.example.map.domain.model.account.AccountDeletionResult
+import com.example.map.domain.model.account.EmailChangeError
+import com.example.map.domain.model.account.EmailChangeResult
+import com.example.map.domain.model.user.UserProfile
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -18,7 +19,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import retrofit2.Response
 import java.io.IOException
-import com.example.map.domain.model.UserProfile
 
 class RemoteAccountRepositoryTest {
 
