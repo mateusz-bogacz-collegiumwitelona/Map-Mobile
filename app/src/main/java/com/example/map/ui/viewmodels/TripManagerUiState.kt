@@ -1,6 +1,7 @@
 package com.example.map.ui.viewmodels
 
 import com.example.map.domain.model.PlaceOption
+import com.example.map.domain.model.PlaceSearchError
 import com.example.map.domain.model.TripSegmentDraft
 
 data class TripManagerUiState(
@@ -20,7 +21,8 @@ data class TripManagerUiState(
     val placeQuery: String = "",
     val placeResults: List<PlaceOption> = emptyList(),
     val isSearchingPlaces: Boolean = false,
-    val placeSearchError: String? = null
+    val isResolvingPlace: Boolean = false,
+    val placeSearchError: PlaceSearchError? = null
 ) {
     val validationError: String?
         get() {

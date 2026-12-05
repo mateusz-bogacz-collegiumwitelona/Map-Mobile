@@ -3,6 +3,8 @@ package com.example.map.di
 import com.example.map.BuildConfig
 import com.example.map.data.remote.AuthInterceptor
 import com.example.map.data.remote.service.AuthApiService
+import com.example.map.data.remote.service.PhotonApi
+import com.example.map.data.remote.service.PlaceApi
 import com.example.map.data.remote.service.TripApi
 import com.example.map.data.remote.service.UserApiService
 import dagger.Module
@@ -84,4 +86,52 @@ object NetworkModule {
     @Singleton
     fun provideTripApi(retrofit: Retrofit): TripApi =
         retrofit.create(TripApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providePlaceApi(retrofit: Retrofit): PlaceApi =
+        retrofit.create(PlaceApi::class.java)
+
+    @Provides
+    @Singleton
+    @PhotonClient
+    fun providePhotonOkHttpClient(): OkHttpClient =
+        OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                chain.proceed(
+                    chain.request()
+                        .newBuilder()
+                        .header("User-Agent", PHOTON_USER_AGENT)
+                        .header("Accept", "application/json")
+                        .build()
+                )
+            }
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .callTimeout(20, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+
+    @Provides
+    @Singleton
+    @PhotonClient
+    fun providePhotonRetrofit(
+        json: Json,
+        @PhotonClient okHttpClient: OkHttpClient
+    ): Retrofit {
+        val contentType = "application/json; charset=utf-8".toMediaType()
+
+        return Retrofit.Builder()
+            .baseUrl(BuildConfig.PHOTON_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun providePhotonApi(@PhotonClient retrofit: Retrofit): PhotonApi =
+        retrofit.create(PhotonApi::class.java)
+
+    private const val PHOTON_USER_AGENT = "MapMobile/1.0 (Android)"
 }

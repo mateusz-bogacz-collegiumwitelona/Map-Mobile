@@ -1,6 +1,5 @@
 package com.example.map.testing
 
-import com.example.map.domain.model.PlaceOption
 import com.example.map.domain.model.TripDetails
 import com.example.map.domain.model.TripDraft
 import com.example.map.domain.model.TripSummary
@@ -14,7 +13,6 @@ class FakeTripRepository : TripRepository {
     val tripSummaries = mutableListOf<TripSummary>()
     val tripDetails = mutableMapOf<String, TripDetails>()
 
-    var places: List<PlaceOption> = emptyList()
     var createError: Exception? = null
     var updateError: Exception? = null
     var deleteError: Exception? = null
@@ -22,9 +20,6 @@ class FakeTripRepository : TripRepository {
     var lastTripsSearchTerm: String? = null
     var lastTripsSortBy: String? = null
     var lastTripsSortDescending: Boolean? = null
-
-    override suspend fun searchPlaces(query: String): List<PlaceOption> =
-        places.filter { it.name.contains(query, ignoreCase = true) }
 
     override suspend fun getTrips(
         searchTerm: String?,

@@ -1,6 +1,5 @@
 package com.example.map.data.remote.service
 
-import com.example.map.data.remote.dto.PlaceSearchDto
 import com.example.map.data.remote.dto.TripDetailsDto
 import com.example.map.data.remote.dto.TripPageDto
 import com.example.map.data.remote.dto.UpsertTripRequestDto
@@ -16,11 +15,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface TripApi {
-    @GET("api/place/search")
-    suspend fun searchPlaces(
-        @Query("query") query: String
-    ): Response<ApiEnvelope<List<PlaceSearchDto>>>
-
     @GET("api/trip")
     suspend fun getTrips(
         @Query("pageNumber") pageNumber: Int = 1,

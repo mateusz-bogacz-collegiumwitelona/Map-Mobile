@@ -1,12 +1,10 @@
 package com.example.map.domain.repository
 
-import com.example.map.domain.model.PlaceOption
 import com.example.map.domain.model.TripDetails
 import com.example.map.domain.model.TripDraft
 import com.example.map.domain.model.TripSummary
 
 interface TripRepository {
-    suspend fun searchPlaces(query: String): List<PlaceOption>
     suspend fun getTrips(
         searchTerm: String? = null,
         sortBy: String = "startDate",

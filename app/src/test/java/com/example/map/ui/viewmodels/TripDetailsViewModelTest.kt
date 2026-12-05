@@ -5,6 +5,7 @@ import com.example.map.domain.model.TripDraft
 import com.example.map.domain.model.TripSegmentDetails
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.usecase.TripSession
+import com.example.map.testing.FakePlaceSearchRepository
 import com.example.map.testing.FakeTripRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,7 +32,9 @@ class TripDetailsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         repository = FakeTripRepository()
-        viewModel = TripDetailsViewModel(TripSession(repository))
+        viewModel = TripDetailsViewModel(
+            TripSession(repository, FakePlaceSearchRepository())
+        )
     }
 
     @After

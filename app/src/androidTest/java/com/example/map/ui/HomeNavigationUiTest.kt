@@ -17,6 +17,7 @@ import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.testing.NoOpPlaceSearchRepository
 import com.example.map.testing.NoOpTripRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.AuthViewModel
@@ -70,12 +71,18 @@ class HomeNavigationUiTest {
                 homeViewModelFactory = { homeViewModel },
                 tripListViewModelFactory = {
                     TripListViewModel(
-                        TripSession(NoOpTripRepository())
+                        TripSession(
+                            NoOpTripRepository(),
+                            NoOpPlaceSearchRepository()
+                        )
                     )
                 },
                 tripManagerViewModelFactory = {
                     TripManagerViewModel(
-                        TripSession(NoOpTripRepository())
+                        TripSession(
+                            NoOpTripRepository(),
+                            NoOpPlaceSearchRepository()
+                        )
                     )
                 }
             )
