@@ -59,9 +59,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.PlaceSearchError
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.domain.model.TripTransportType
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.PrimaryButton
 import com.example.map.ui.theme.BackgroundDark
@@ -71,11 +72,11 @@ import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
 import com.example.map.ui.viewmodels.trip.TripManagerUiState
-import sh.calvin.reorderable.ReorderableColumn
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import sh.calvin.reorderable.ReorderableColumn
 
 private enum class DateField {
     START,
@@ -128,9 +129,9 @@ fun TripManagerScreen(
         ) {
             Text(
                 text = if (state.tripId == null) {
-                    "Dodawanie podróży"
+                    "Dodawanie podr├│┼╝y"
                 } else {
-                    "Edycja podróży"
+                    "Edycja podr├│┼╝y"
                 },
                 color = Color.White,
                 fontSize = 22.sp,
@@ -148,7 +149,7 @@ fun TripManagerScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Wróć",
+                    contentDescription = "Wr├│─ç",
                     tint = TextGray,
                     modifier = Modifier.padding(9.dp)
                 )
@@ -206,7 +207,7 @@ fun TripManagerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Dodaj datę zakończenia",
+                    text = "Dodaj dat─Ö zako┼äczenia",
                     color = Color.White,
                     fontSize = 14.sp
                 )
@@ -297,7 +298,7 @@ fun TripManagerScreen(
             }
 
             PrimaryButton(
-                text = "Zapisz trasę",
+                text = "Zapisz tras─Ö",
                 onClick = onSaveTrip,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -376,13 +377,13 @@ fun TripManagerScreen(
     if (state.isSaved) {
         AlertDialog(
             onDismissRequest = onTripCreated,
-            title = { Text("Podróż zapisana") },
+            title = { Text("Podr├│┼╝ zapisana") },
             text = {
                 Text(
                     if (state.tripId == null) {
-                        "Nowa podróż została dodana."
+                        "Nowa podr├│┼╝ zosta┼éa dodana."
                     } else {
-                        "Zmiany w podróży zostały zapisane."
+                        "Zmiany w podr├│┼╝y zosta┼éy zapisane."
                     }
                 )
             },
@@ -450,7 +451,7 @@ private fun TripSegmentCard(
                 listOf(it.name, it.countryName)
                     .filter { value -> value.isNotBlank() }
                     .joinToString(", ")
-            } ?: "Początek",
+            } ?: "Pocz─àtek",
             tag = "trip_segment_${segment.id}_origin",
             onClick = { onOpenPlacePicker(segment.id, true) }
         )
@@ -470,7 +471,7 @@ private fun TripSegmentCard(
         Spacer(Modifier.height(10.dp))
 
         Text(
-            text = "Wybierz środek transportu",
+            text = "Wybierz ┼¢rodek transportu",
             color = Color.White,
             fontSize = 14.sp
         )
@@ -530,7 +531,7 @@ private fun TripSegmentCard(
                 ),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text("Usuń odcinek", color = Black)
+                Text("Usu┼ä odcinek", color = Black)
             }
         }
     }
@@ -558,7 +559,7 @@ private fun PlaceButton(
         ) {
             Text(
                 text = text,
-                color = if (text == "Początek" || text == "Koniec") {
+                color = if (text == "Pocz─àtek" || text == "Koniec") {
                     TextGray
                 } else {
                     Color.White
@@ -600,7 +601,7 @@ private fun DateButton(
             )
             Icon(
                 imageVector = Icons.Default.CalendarMonth,
-                contentDescription = "Wybierz datę",
+                contentDescription = "Wybierz dat─Ö",
                 tint = ButtonLight
             )
         }
@@ -625,23 +626,21 @@ private fun PlaceSearchDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("trip_place_search_field"),
-                    placeholder = { Text("Wpisz nazwę miasta") },
+                    placeholder = { Text("Wpisz nazw─Ö miasta") },
                     singleLine = true
                 )
 
                 Spacer(Modifier.height(8.dp))
 
                 when {
-                    state.isSearchingPlaces -> Text("Wyszukiwanie…")
+                    state.isSearchingPlaces -> Text("WyszukiwanieΓÇª")
+                    state.isResolvingPlace -> Text("Wybieranie miejscaΓÇª")
                     state.placeSearchError != null ->
-                        Text(state.placeSearchError, color = DangerRed)
-
+                        Text(state.placeSearchError.message(), color = DangerRed)
                     state.placeQuery.trim().length < 2 ->
                         Text("Wpisz co najmniej 2 znaki.")
-
                     state.placeResults.isEmpty() ->
-                        Text("Brak pasujących miejsc.")
-
+                        Text("Brak pasuj─àcych miejsc.")
                     else -> {
                         Column(
                             modifier = Modifier
@@ -655,7 +654,9 @@ private fun PlaceSearchDialog(
                                     color = Color.White,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { onPlaceSelected(place) }
+                                        .clickable(enabled = !state.isResolvingPlace) {
+                                            onPlaceSelected(place)
+                                        }
                                         .padding(vertical = 12.dp)
                                         .testTag("trip_place_result_${place.id}")
                                 )
@@ -689,4 +690,21 @@ private fun formatDate(millis: Long): String {
         timeZone = TimeZone.getTimeZone("UTC")
     }
     return formatter.format(Date(millis))
+}
+
+private fun PlaceSearchError.message(): String = when (this) {
+    PlaceSearchError.TIMEOUT ->
+        "Przekroczono czas oczekiwania na odpowied┼║. Spr├│buj ponownie."
+
+    PlaceSearchError.RATE_LIMITED ->
+        "Zbyt wiele wyszukiwa┼ä. Odczekaj chwil─Ö i spr├│buj ponownie."
+
+    PlaceSearchError.NETWORK ->
+        "Brak po┼é─àczenia z internetem. Sprawd┼║ sie─ç i spr├│buj ponownie."
+
+    PlaceSearchError.INVALID_QUERY ->
+        "Wpisz maksymalnie 100 znak├│w."
+
+    PlaceSearchError.UNKNOWN ->
+        "Nie uda┼éo si─Ö wyszuka─ç miejsc."
 }

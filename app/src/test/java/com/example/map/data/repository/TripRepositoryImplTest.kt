@@ -3,7 +3,6 @@ package com.example.map.data.repository
 import com.example.map.data.remote.dto.common.ApiEnvelope
 import com.example.map.data.remote.dto.common.PagedResponse
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
-import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
@@ -236,9 +235,6 @@ private class FakeTripApiService : TripApiService {
         exception?.let { throw it }
         return response
     }
-
-    override suspend fun searchPlaces(query: String): Response<ApiEnvelope<List<PlaceSearchResponse>>> =
-        throw NotImplementedError()
 
     override suspend fun getTrips(
         pageNumber: Int,
