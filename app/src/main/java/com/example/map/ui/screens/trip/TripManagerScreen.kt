@@ -64,6 +64,9 @@ import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.PrimaryButton
+import com.example.map.ui.components.map.TripMap
+import com.example.map.ui.components.map.tripSegmentsToMapLines
+import com.example.map.ui.components.map.tripSegmentsToMapMarkers
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.Black
 import com.example.map.ui.theme.ButtonLight
@@ -224,6 +227,34 @@ fun TripManagerScreen(
                     onClick = { dateField = DateField.END }
                 )
             }
+
+            Text(
+                text = "Mapa trasy",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium
+            )
+
+            Text(
+                text = "Dotknij drogi, aby ją zaznaczyć.",
+                color = TextGray,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+            )
+
+            TripMap(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(250.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .testTag("trip_manager_map"),
+                polylines = tripSegmentsToMapLines(
+                    segments = state.segments,
+                    savedRouteSegments = state.routeSegments
+                ),
+                markers = tripSegmentsToMapMarkers(state.segments),
+                allowRoadSelection = true
+            )
 
             Spacer(Modifier.height(16.dp))
 

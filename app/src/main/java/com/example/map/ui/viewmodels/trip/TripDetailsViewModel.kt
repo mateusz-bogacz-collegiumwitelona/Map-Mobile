@@ -32,9 +32,20 @@ class TripDetailsViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 val trip = tripSession.getTripDetails(tripId)
+                val routeSegments = try {
+                    tripSession.getTripRoutes()
+                        .firstOrNull { it.tripId == tripId }
+                        ?.segments
+                        .orEmpty()
+                } catch (routeException: CancellationException) {
+                    throw routeException
+                } catch (_: Exception) {
+                    emptyList()
+                }
 
                 _uiState.value = TripDetailsUiState(
                     trip = trip,
+                    routeSegments = routeSegments,
                     totalDistanceKm = totalDistanceKm
                 )
             } catch (exception: CancellationException) {

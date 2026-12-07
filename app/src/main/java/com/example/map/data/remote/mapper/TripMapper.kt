@@ -7,13 +7,17 @@ import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPointResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.TripTransportType
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.TripDetails
+import com.example.map.domain.model.trip.TripRoute
+import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDetails
 import com.example.map.domain.model.trip.TripSegmentDraft
@@ -106,6 +110,30 @@ fun TripDetailsResponse.toDomain(): TripDetails {
         segmentDetails = segmentDetails
     )
 }
+
+fun TripRouteResponse.toDomain(): TripRoute =
+    TripRoute(
+        tripId = tripId,
+        segments = segments.sortedBy { it.orderIndex }.map { segment ->
+            TripRouteSegment(
+                segmentId = segment.segmentId,
+                orderIndex = segment.orderIndex,
+                transportType = TripTransportType.entries.firstOrNull {
+                    it.apiValue.equals(segment.transportType, ignoreCase = true)
+                } ?: TripTransportType.OTHER,
+                distanceKm = segment.distanceKm,
+                isFallbackRoute = segment.isFallbackRoute,
+                originName = segment.originName,
+                destinationName = segment.destinationName,
+                coordinates = segment.coordinates.map { coordinate ->
+                    GeoPoint(
+                        latitude = coordinate.latitude,
+                        longitude = coordinate.longitude
+                    )
+                }
+            )
+        }
+    )
 
 fun TripPointResponse.toPlaceOption(): PlaceOption =
     PlaceOption(

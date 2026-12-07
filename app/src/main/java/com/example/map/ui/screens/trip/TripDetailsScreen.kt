@@ -30,6 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.map.domain.model.trip.TripSegmentDetails
+import com.example.map.ui.components.map.TripMap
+import com.example.map.ui.components.map.tripSegmentsToMapLines
+import com.example.map.ui.components.map.tripSegmentsToMapMarkers
 import com.example.map.ui.components.Header
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
@@ -149,6 +152,28 @@ fun TripDetailsScreen(
                     InfoCard(
                         title = "Termin podróży",
                         value = dateRange
+                    )
+
+                    Text(
+                        text = "Trasa na mapie",
+                        color = Color.White,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+
+                    TripMap(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(250.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .testTag("trip_details_map"),
+                        polylines = tripSegmentsToMapLines(
+                            segments = trip.draft.segments,
+                            savedRouteSegments = state.routeSegments
+                        ),
+                        markers = tripSegmentsToMapMarkers(trip.draft.segments),
+                        allowRoadSelection = false
                     )
 
                     Text(

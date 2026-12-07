@@ -44,6 +44,16 @@ class TripManagerViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val details = tripSession.getTripDetails(tripId)
+                val routeSegments = try {
+                    tripSession.getTripRoutes()
+                        .firstOrNull { it.tripId == details.id }
+                        ?.segments
+                        .orEmpty()
+                } catch (routeException: CancellationException) {
+                    throw routeException
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 nextSegmentId = (details.draft.segments.size + 1).toLong()
 
                 _uiState.value = TripManagerUiState(
@@ -54,6 +64,7 @@ class TripManagerViewModel @Inject constructor(
                     hasEndDate = details.draft.endDateMillis != null,
                     endDateMillis = details.draft.endDateMillis,
                     segments = details.draft.segments,
+                    routeSegments = routeSegments,
                     isLoadingTrip = false
                 )
             } catch (exception: CancellationException) {
