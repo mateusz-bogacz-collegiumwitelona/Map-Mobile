@@ -8,7 +8,6 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.domain.model.TripSummary
 import com.example.map.ui.screens.trip.TripListScreen
-import com.example.map.ui.viewmodels.trip.TripListUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule

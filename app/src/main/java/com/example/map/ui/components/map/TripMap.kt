@@ -53,6 +53,7 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
+import android.view.MotionEvent
 
 private const val OPENFREEMAP_STYLE =
     "https://tiles.openfreemap.org/styles/liberty"
@@ -60,38 +61,6 @@ private const val SELECTED_ROAD_SOURCE_ID = "trip-map-selected-road-source"
 private const val SELECTED_ROAD_LAYER_ID = "trip-map-selected-road-layer"
 private const val OVERLAY_ID_PREFIX = "trip-map-overlay-"
 
-data class TripMapPolyline(
-    val id: String,
-    val points: List<GeoPoint>,
-    val color: String = "#168BFF",
-    val width: Float = 5f
-)
-
-data class TripMapMarker(
-    val id: String,
-    val point: GeoPoint,
-    val color: String = "#FFFFFF",
-    val radius: Float = 7f,
-    val strokeColor: String = "#202020"
-)
-
-data class TripMapPolygon(
-    val id: String,
-    val points: List<GeoPoint>,
-    val fillColor: String = "#3388FF",
-    val fillOpacity: Float = 0.25f,
-    val outlineColor: String = "#168BFF"
-)
-
-data class TripMapCamera(
-    val latitude: Double,
-    val longitude: Double,
-    val zoom: Double,
-    val bearing: Double = 0.0,
-    val tilt: Double = 0.0
-)
-
-/** A lifecycle-aware MapLibre map with road picking and reusable GeoJSON overlays. */
 @Composable
 fun TripMap(
     modifier: Modifier = Modifier,
@@ -262,7 +231,26 @@ private fun MapLibreSurface(
     val currentAllowRoadSelection by rememberUpdatedState(allowRoadSelection)
     val mapView = remember(context) {
         MapLibre.getInstance(context.applicationContext)
-        MapView(context).also { it.onCreate(null) }
+
+        MapView(context).also { mapView ->
+            mapView.onCreate(null)
+
+            mapView.setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN,
+                    MotionEvent.ACTION_POINTER_DOWN,
+                    MotionEvent.ACTION_MOVE -> {
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+
+                    MotionEvent.ACTION_UP,
+                    MotionEvent.ACTION_CANCEL -> {
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
+                }
+                false
+            }
+        }
     }
 
     var mapLibreMap by remember(mapView) { mutableStateOf<MapLibreMap?>(null) }

@@ -24,7 +24,7 @@ import com.example.map.ui.screens.auth.RegisterScreen
 import com.example.map.ui.screens.settings.ProfilePrivacySettingsScreen
 import com.example.map.ui.screens.settings.SettingsScreen
 import com.example.map.ui.screens.trip.TripDetailsScreen
-import com.example.map.ui.screens.trip.TripListScreen
+import com.example.map.ui.screens.trip.TripsScreen
 import com.example.map.ui.screens.trip.TripManagerScreen
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
@@ -34,7 +34,7 @@ import com.example.map.ui.viewmodels.home.HomeViewModel
 import com.example.map.ui.viewmodels.settings.ProfilePrivacySettingsViewModel
 import com.example.map.ui.viewmodels.settings.SettingsViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
-import com.example.map.ui.viewmodels.trip.TripListViewModel
+import com.example.map.ui.viewmodels.trip.TripsViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import kotlinx.coroutines.delay
 
@@ -56,7 +56,7 @@ fun AppNavigation(
     homeViewModelFactory: @Composable () -> HomeViewModel = { hiltViewModel() },
     settingsViewModelFactory: @Composable () -> SettingsViewModel = { hiltViewModel() },
     changeEmailViewModelFactory: @Composable () -> ChangeEmailViewModel = { hiltViewModel() },
-    tripListViewModelFactory: @Composable () -> TripListViewModel = { hiltViewModel() },
+    tripsViewModelFactory: @Composable () -> TripsViewModel = { hiltViewModel() },
     tripManagerViewModelFactory: @Composable () -> TripManagerViewModel = { hiltViewModel() },
     tripDetailsViewModelFactory: @Composable () -> TripDetailsViewModel = { hiltViewModel() },
     profileViewModelFactory: @Composable () -> ProfilePrivacySettingsViewModel = {
@@ -181,41 +181,45 @@ fun AppNavigation(
             }
 
             composable(TRIP_LIST_ROUTE) {
-                val tripListViewModel = tripListViewModelFactory()
-                val tripListState by tripListViewModel.uiState.collectAsState()
+                val tripsViewModel = tripsViewModelFactory()
+                val tripsState by tripsViewModel.uiState.collectAsState()
 
                 LaunchedEffect(currentBackStackEntry) {
-                    if (
-                        currentBackStackEntry?.destination?.route ==
-                        TRIP_LIST_ROUTE
-                    ) {
-                        tripListViewModel.loadTrips()
+                    if (currentBackStackEntry?.destination?.route == TRIP_LIST_ROUTE) {
+                        tripsViewModel.refresh()
                     }
                 }
 
-                TripListScreen(
-                    state = tripListState,
+                TripsScreen(
+                    uiState = tripsState,
+                    onSearchChanged = tripsViewModel::onSearchChange,
+                    onSortChange = tripsViewModel::onSortChange,
+                    onRefresh = tripsViewModel::refresh,
+                    onLoadMore = tripsViewModel::loadNextPage,
+                    onRetry = tripsViewModel::retry,
+                    onViewOnMapClick = { tripId ->
+                        tripsState.items
+                            .firstOrNull { it.id == tripId }
+                            ?.let { trip ->
+                                navController.navigate(
+                                    "$TRIP_DETAILS_ROUTE/${trip.id}?totalDistanceKm=${trip.totalDistance}"
+                                )
+                            }
+                    },
                     onBackClick = { navController.popBackStack() },
+                    onProfileClick = {
+                        navController.navigate(PROFILE_PRIVACY_ROUTE)
+                    },
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
                     },
                     onLogoutClick = viewModel::logout,
-                    onRetryClick = tripListViewModel::loadTrips,
-                    onProfileClick = {
-                        navController.navigate(PROFILE_PRIVACY_ROUTE)
+                    onEditTripClick = { tripId ->
+                        navController.navigate("$TRIP_MANAGER_ROUTE?tripId=$tripId")
                     },
-                    onEditTrip = { tripId ->
-                        navController.navigate(
-                            "$TRIP_MANAGER_ROUTE?tripId=$tripId"
-                        )
-                    },
-                    onDeleteTrip = tripListViewModel::deleteTrip,
-                    onSearchTermChange = tripListViewModel::onSearchTermChange,
-                    onSortChange = tripListViewModel::onSortChange,
-                    onShowTripDetails = { tripId, totalDistanceKm ->
-                        navController.navigate(
-                            "$TRIP_DETAILS_ROUTE/$tripId?totalDistanceKm=$totalDistanceKm"
-                        )
+                    onDeleteTripClick = tripsViewModel::deleteTrip,
+                    onCreateTripClick = {
+                        navController.navigate(TRIP_MANAGER_ROUTE)
                     }
                 )
             }
