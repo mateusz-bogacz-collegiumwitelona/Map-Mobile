@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.TripSummary
@@ -186,6 +187,31 @@ class TripListSectionUiTest {
         composeRule.onNodeWithTag("trips_retry").performClick()
 
         assertEquals(1, retryClicks)
+    }
+
+    @Test
+    fun scrollingToEndOfListInvokesLoadMore() {
+        var loadMoreCalls = 0
+
+        composeRule.setContent {
+            TripListSection(
+                uiState = TripsUiState(
+                    items = (1..30).map { sampleTrip(id = "trip-$it") },
+                    hasNextPage = true,
+                    isLoadingMore = false,
+                    currentPage = 1
+                ),
+                isReadOnly = false,
+                onRefresh = {},
+                onLoadMore = { loadMoreCalls++ },
+                onRetry = {},
+                onViewOnMapClick = {}
+            )
+        }
+
+        composeRule.onNodeWithTag("trips_list").performScrollToIndex(29)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { loadMoreCalls > 0 }
     }
 
     private fun sampleTrip(
