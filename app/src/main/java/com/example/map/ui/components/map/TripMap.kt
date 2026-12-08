@@ -54,6 +54,7 @@ import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import android.view.MotionEvent
+import android.util.Log
 
 private const val OPENFREEMAP_STYLE =
     "https://tiles.openfreemap.org/styles/liberty"
@@ -259,6 +260,10 @@ private fun MapLibreSurface(
     var selectedRoadSource by remember(mapView) { mutableStateOf<GeoJsonSource?>(null) }
     var hasRequestedMap by remember(mapView) { mutableStateOf(false) }
     var overlayIds by remember(mapView) { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var hasInitializedCamera by remember(mapView) { mutableStateOf(false) }
+    val latestInitialCamera by rememberUpdatedState(initialCamera)
+    val latestCameraTarget by rememberUpdatedState(cameraTarget)
+    val latestCameraZoom by rememberUpdatedState(cameraZoom)
 
     DisposableEffect(mapView, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -343,42 +348,63 @@ private fun MapLibreSurface(
                             )
                         }
                     }
-                    map.setStyle(styleUri) { style ->
-                        loadedStyle = style
-                        roadLayerIds = style.layers
-                            .filterIsInstance<LineLayer>()
-                            .filter { it.sourceLayer == "transportation" }
-                            .map { it.id }
-                            .toTypedArray()
-
-                        val source = GeoJsonSource(
-                            SELECTED_ROAD_SOURCE_ID,
-                            FeatureCollection.fromFeatures(emptyArray())
-                        )
-                        style.addSource(source)
-                        style.addLayer(
-                            LineLayer(
-                                SELECTED_ROAD_LAYER_ID,
-                                SELECTED_ROAD_SOURCE_ID
-                            ).withProperties(
-                                PropertyFactory.lineColor("#00B7FF"),
-                                PropertyFactory.lineWidth(7f),
-                                PropertyFactory.lineOpacity(0.9f),
-                                PropertyFactory.lineCap("round"),
-                                PropertyFactory.lineJoin("round")
-                            )
-                        )
-                        selectedRoadSource = source
-
-                        val startingCamera = initialCamera ?: cameraTarget?.let {
-                            TripMapCamera(it.latitude, it.longitude, cameraZoom)
-                        } ?: TripMapCamera(51.5, 19.0, 5.2)
-                        map.cameraPosition = startingCamera.toCameraPosition()
-                    }
                 }
             }
         }
     )
+
+    LaunchedEffect(mapLibreMap, styleUri) {
+        val map = mapLibreMap ?: return@LaunchedEffect
+
+        loadedStyle = null
+        roadLayerIds = emptyArray()
+        selectedRoadSource = null
+        overlayIds = emptyList()
+
+        map.setStyle(styleUri) { style ->
+            roadLayerIds = style.layers
+                .filterIsInstance<LineLayer>()
+                .filter { it.sourceLayer == "transportation" }
+                .map { it.id }
+                .toTypedArray()
+
+            val source = GeoJsonSource(
+                SELECTED_ROAD_SOURCE_ID,
+                FeatureCollection.fromFeatures(emptyArray())
+            )
+            style.addSource(source)
+            style.addLayer(
+                LineLayer(
+                    SELECTED_ROAD_LAYER_ID,
+                    SELECTED_ROAD_SOURCE_ID
+                ).withProperties(
+                    PropertyFactory.lineColor("#00B7FF"),
+                    PropertyFactory.lineWidth(7f),
+                    PropertyFactory.lineOpacity(0.9f),
+                    PropertyFactory.lineCap("round"),
+                    PropertyFactory.lineJoin("round")
+                )
+            )
+            selectedRoadSource = source
+
+            if (!hasInitializedCamera) {
+                val startingCamera = latestInitialCamera
+                    ?: latestCameraTarget?.let {
+                        TripMapCamera(
+                            it.latitude,
+                            it.longitude,
+                            latestCameraZoom
+                        )
+                    }
+                    ?: TripMapCamera(51.5, 19.0, 5.2)
+
+                map.cameraPosition = startingCamera.toCameraPosition()
+                hasInitializedCamera = true
+            }
+
+            loadedStyle = style
+        }
+    }
 
     LaunchedEffect(selectedRoad, selectedRoadSource) {
         val source = selectedRoadSource ?: return@LaunchedEffect
@@ -506,7 +532,9 @@ private fun MapLibreSurface(
                 250
             )
         } else {
-            val fitPoints = polylines.flatMap { it.points } + markers.map { it.point }
+            val fitPoints = polylines.flatMap { it.points } +
+                    markers.map { it.point } +
+                    polygons.flatMap { it.points }
             fitMapToPoints(mapView, map, fitPoints)
         }
     }
@@ -529,26 +557,61 @@ private fun fitMapToPoints(
     points: List<GeoPoint>
 ) {
     if (points.isEmpty()) return
-    if (points.size == 1) {
-        val point = points.first()
-        map.animateCamera(
-            CameraUpdateFactory.newLatLngZoom(
-                LatLng(point.latitude, point.longitude),
-                11.0
-            ),
-            350
+
+    val invalidPoint = points.firstOrNull {
+        !it.latitude.isFinite() ||
+                it.latitude !in -90.0..90.0 ||
+                !it.longitude.isFinite() ||
+                it.longitude !in -180.0..180.0
+    }
+
+    if (invalidPoint != null) {
+        Log.e(
+            "TripMap",
+            "Cannot fit the camera: invalid coordinate $invalidPoint."
         )
         return
     }
 
-    val boundsBuilder = LatLngBounds.Builder()
-    points.forEach { boundsBuilder.include(LatLng(it.latitude, it.longitude)) }
-    mapView.post {
-        runCatching {
+    val uniquePoints = points.distinct()
+
+    if (uniquePoints.size == 1) {
+        val point = uniquePoints.first()
+
+        try {
             map.animateCamera(
-                CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), 56),
+                CameraUpdateFactory.newLatLngZoom(
+                    LatLng(point.latitude, point.longitude),
+                    11.0
+                ),
                 350
             )
+        } catch (exception: RuntimeException) {
+            Log.e("TripMap", "Failed to move the camera to a point.", exception)
+        }
+
+        return
+    }
+
+    val bounds = try {
+        LatLngBounds.Builder().apply {
+            uniquePoints.forEach {
+                include(LatLng(it.latitude, it.longitude))
+            }
+        }.build()
+    } catch (exception: RuntimeException) {
+        Log.e("TripMap", "Failed to build camera bounds.", exception)
+        return
+    }
+
+    mapView.post {
+        try {
+            map.animateCamera(
+                CameraUpdateFactory.newLatLngBounds(bounds, 56),
+                350
+            )
+        } catch (exception: RuntimeException) {
+            Log.e("TripMap", "Failed to animate the camera to bounds.", exception)
         }
     }
 }
