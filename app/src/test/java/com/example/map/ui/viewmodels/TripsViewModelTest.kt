@@ -277,6 +277,51 @@ class TripsViewModelTest {
         assertTrue(viewModel.uiState.value.isEmpty)
     }
 
+    @Test
+    fun deleteTripRemovesItFromList() = runTest(dispatcher) {
+        repository.resultProvider = { page ->
+            TripsResult.Success(
+                pagedData(
+                    items = listOf(trip("trip-1")),
+                    page = page,
+                    totalPages = 1
+                )
+            )
+        }
+
+        val viewModel = TripsViewModel(TripSession(repository))
+        advanceUntilIdle()
+
+        viewModel.deleteTrip("trip-1")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.items.isEmpty())
+        assertEquals(listOf("trip-1"), repository.deletedTripIds)
+    }
+
+    @Test
+    fun deleteTripRestoresItWhenRequestFails() = runTest(dispatcher) {
+        repository.resultProvider = { page ->
+            TripsResult.Success(
+                pagedData(
+                    items = listOf(trip("trip-1")),
+                    page = page,
+                    totalPages = 1
+                )
+            )
+        }
+        repository.deleteError = IllegalStateException("Offline")
+
+        val viewModel = TripsViewModel(TripSession(repository))
+        advanceUntilIdle()
+
+        viewModel.deleteTrip("trip-1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("trip-1"), viewModel.uiState.value.items.map { it.id })
+        assertEquals("Offline", viewModel.uiState.value.errorMessage)
+    }
+
     private fun trip(id: String) = TripSummary(
         id = id,
         title = "Trip $id",

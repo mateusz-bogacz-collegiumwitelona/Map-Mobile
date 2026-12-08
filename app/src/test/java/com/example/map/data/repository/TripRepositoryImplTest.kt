@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
+import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.fail
@@ -247,6 +248,10 @@ private class FakeTripApiService : TripApiService {
         sortDescending: Boolean,
         searchTerm: String?
     ): Response<ApiEnvelope<TripPageResponse>> =
+        throw NotImplementedError()
+
+    override suspend fun getTripRoutes():
+            Response<ApiEnvelope<List<TripRouteResponse>>> =
         throw NotImplementedError()
 
     override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<TripDetailsResponse>> =
