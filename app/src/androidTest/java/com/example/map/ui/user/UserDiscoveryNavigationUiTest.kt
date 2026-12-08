@@ -8,22 +8,31 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.auth.AuthTokens
 import com.example.map.domain.model.common.PagedData
+import com.example.map.domain.model.trip.PublicTrip
+import com.example.map.domain.model.trip.PublicTripSegment
+import com.example.map.domain.model.trip.TransportType
+import com.example.map.domain.model.user.PublicTripsResult
 import com.example.map.domain.model.user.UserSearchResult
 import com.example.map.domain.model.user.UserSummary
 import com.example.map.domain.repository.UserDiscoveryRepository
 import com.example.map.domain.session.AccountSession
 import com.example.map.domain.session.AuthSession
+import com.example.map.domain.session.PublicProfileSession
 import com.example.map.domain.session.UserDiscoverySession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
+import com.example.map.testing.FakePublicProfileRepository
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeUserProfileRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
+import com.example.map.ui.viewmodels.user.PublicProfileViewModel
+import com.example.map.ui.viewmodels.user.PublicTripDetailsViewModel
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +46,51 @@ class UserDiscoveryNavigationUiTest {
 
     @Test
     fun tappingUserCardOpensPublicProfileForSelectedUser() {
+        setNavigationContent(FakePublicProfileRepository())
+
+        navigateToUserProfile()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("public_profile_trip_count")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("public_profile_user-1").assertIsDisplayed()
+        composeRule.onNodeWithTag("public_profile_screen").assertIsDisplayed()
+        composeRule.onNodeWithText("Profil publiczny").assertIsDisplayed()
+        composeRule.onNodeWithText("Jan Kowalski").assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingTripOnPublicProfileOpensReadOnlyTripDetails() {
+        setNavigationContent(
+            FakePublicProfileRepository(
+                tripsResult = PublicTripsResult.Success(listOf(sampleTrip()))
+            )
+        )
+
+        navigateToUserProfile()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("trip_card_trip-1")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("trip_map_trip-1").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("trip_details_screen")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        composeRule.onNodeWithText("Silent Disco").assertIsDisplayed()
+        composeRule.onNodeWithText("Wrocław → Warszawa").assertIsDisplayed()
+    }
+
+    private fun setNavigationContent(profileRepository: FakePublicProfileRepository) {
         val accountSession = AccountSession(
             accountRepository = FakeAccountRepository(),
             profileRepository = FakeUserProfileRepository(),
@@ -65,10 +119,18 @@ class UserDiscoveryNavigationUiTest {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
-                userDiscoveryViewModelFactory = { discoveryViewModel }
+                userDiscoveryViewModelFactory = { discoveryViewModel },
+                publicProfileViewModelFactory = {
+                    PublicProfileViewModel(PublicProfileSession(profileRepository))
+                },
+                publicTripDetailsViewModelFactory = {
+                    PublicTripDetailsViewModel(PublicProfileSession(profileRepository))
+                }
             )
         }
+    }
 
+    private fun navigateToUserProfile() {
         composeRule.onNodeWithTag("home_discover_users_button").performClick()
         composeRule.onNodeWithText("Inni użytkownicy").assertIsDisplayed()
 
@@ -80,11 +142,26 @@ class UserDiscoveryNavigationUiTest {
         }
 
         composeRule.onNodeWithTag("user_card_user-1").performClick()
-
-        composeRule.onNodeWithTag("public_profile_user-1").assertIsDisplayed()
-        composeRule.onNodeWithTag("public_profile_screen").assertIsDisplayed()
-        composeRule.onNodeWithText("Profil publiczny").assertIsDisplayed()
     }
+
+    private fun sampleTrip() = PublicTrip(
+        id = "trip-1",
+        title = "Silent Disco",
+        startDateMillis = 0L,
+        endDateMillis = null,
+        totalDistanceKm = 301.84,
+        transportTypes = listOf(TransportType.TRAIN),
+        segments = listOf(
+            PublicTripSegment(
+                orderIndex = 0,
+                originName = "Wrocław",
+                destinationName = "Warszawa",
+                transportType = TripTransportType.TRAIN,
+                distanceKm = 301.84,
+                isFallbackRoute = false
+            )
+        )
+    )
 }
 
 private class FakeDiscoveryRepository : UserDiscoveryRepository {

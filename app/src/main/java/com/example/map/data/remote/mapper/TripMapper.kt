@@ -163,7 +163,7 @@ private fun formatUtc(millis: Long): String {
     return formatter.format(Date(millis))
 }
 
-private fun parseUtc(value: String): Long {
+internal fun parseUtc(value: String): Long {
     if (!value.endsWith("Z")) {
         throw IOException("Nieprawidłowa data otrzymana z serwera.")
     }

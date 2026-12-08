@@ -1,0 +1,67 @@
+package com.example.map.ui.viewmodels.user
+
+import com.example.map.domain.model.trip.PublicTrip
+import com.example.map.domain.model.trip.TripsError
+import com.example.map.domain.model.trip.VisitedCountrySummary
+import com.example.map.domain.model.user.PublicProfileError
+import com.example.map.domain.model.user.PublicUserProfile
+import com.example.map.ui.viewmodels.trip.TripsUiState
+
+data class PublicProfileUiState(
+    val profile: PublicUserProfile? = null,
+    val trips: List<PublicTrip> = emptyList(),
+    val visitedCountries: List<VisitedCountrySummary> = emptyList(),
+    val isLoadingProfile: Boolean = false,
+    val isLoadingTrips: Boolean = false,
+    val isLoadingCountries: Boolean = false,
+    val profileError: PublicProfileError? = null,
+    val profileErrorMessage: String? = null,
+    val tripsError: PublicProfileError? = null,
+    val tripsErrorMessage: String? = null,
+    val countriesError: PublicProfileError? = null
+) {
+    val isLoading: Boolean
+        get() = isLoadingProfile || isLoadingTrips
+
+    val isUnavailable: Boolean
+        get() = profileError == PublicProfileError.UNAVAILABLE ||
+            tripsError == PublicProfileError.UNAVAILABLE
+
+    val tripCount: Int
+        get() = trips.size
+
+    val totalDistanceKm: Double
+        get() = trips.sumOf { it.totalDistanceKm }
+
+    val countryCount: Int?
+        get() = visitedCountries.size.takeIf {
+            !isLoadingCountries && countriesError == null
+        }
+
+    val tripsUiState: TripsUiState
+        get() = TripsUiState(
+            items = trips.map { it.toSummary() },
+            isLoading = isLoadingTrips,
+            error = tripsError?.toTripsError(),
+            errorMessage = tripsErrorMessage
+        )
+}
+
+fun PublicProfileError.toTripsError(): TripsError =
+    when (this) {
+        PublicProfileError.UNAUTHORIZED -> TripsError.UNAUTHORIZED
+        PublicProfileError.RATE_LIMITED -> TripsError.RATE_LIMITED
+        PublicProfileError.NETWORK -> TripsError.NETWORK
+        PublicProfileError.UNAVAILABLE,
+        PublicProfileError.UNKNOWN -> TripsError.UNKNOWN
+    }
+
+fun PublicProfileError.toUserMessage(fallback: String? = null): String =
+    when (this) {
+        PublicProfileError.UNAVAILABLE -> "Ten profil jest prywatny lub niedostępny."
+        PublicProfileError.UNAUTHORIZED -> "Sesja wygasła. Zaloguj się ponownie."
+        PublicProfileError.RATE_LIMITED -> "Zbyt wiele żądań. Odczekaj chwilę."
+        PublicProfileError.NETWORK -> "Brak połączenia z internetem."
+        PublicProfileError.UNKNOWN -> fallback?.takeIf { it.isNotBlank() }
+            ?: "Nie udało się pobrać danych profilu."
+    }

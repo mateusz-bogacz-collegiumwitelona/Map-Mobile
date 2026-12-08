@@ -6,7 +6,9 @@ import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
+import com.example.map.data.remote.dto.response.trip.VisitedCountryResponse
 import kotlinx.serialization.json.JsonObject
 import retrofit2.Response
 import retrofit2.http.Body
@@ -45,6 +47,16 @@ interface TripApiService {
     suspend fun getTripDetails(
         @Path("tripId") tripId: String
     ): Response<ApiEnvelope<TripDetailsResponse>>
+
+    @GET("api/trip/routes")
+    suspend fun getTripRoutes(
+        @Query("userId") userId: String? = null
+    ): Response<ApiEnvelope<List<TripRouteResponse>>>
+
+    @GET("api/trip/visited-countries")
+    suspend fun getVisitedCountries(
+        @Query("userId") userId: String? = null
+    ): Response<ApiEnvelope<List<VisitedCountryResponse>>>
 
     @POST("api/trip/create")
     suspend fun createTrip(

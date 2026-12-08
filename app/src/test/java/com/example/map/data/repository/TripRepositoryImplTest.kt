@@ -6,7 +6,9 @@ import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
+import com.example.map.data.remote.dto.response.trip.VisitedCountryResponse
 import com.example.map.data.remote.service.TripApiService
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TransportType
@@ -262,5 +264,15 @@ private class FakeTripApiService : TripApiService {
         throw NotImplementedError()
 
     override suspend fun deleteTrip(tripId: String): Response<ApiEnvelope<Unit>> =
+        throw NotImplementedError()
+
+    override suspend fun getTripRoutes(
+        userId: String?
+    ): Response<ApiEnvelope<List<TripRouteResponse>>> =
+        throw NotImplementedError()
+
+    override suspend fun getVisitedCountries(
+        userId: String?
+    ): Response<ApiEnvelope<List<VisitedCountryResponse>>> =
         throw NotImplementedError()
 }

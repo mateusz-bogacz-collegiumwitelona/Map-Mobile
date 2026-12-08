@@ -39,6 +39,8 @@ import com.example.map.ui.viewmodels.settings.SettingsViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
 import com.example.map.ui.viewmodels.trip.TripListViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
+import com.example.map.ui.viewmodels.user.PublicProfileViewModel
+import com.example.map.ui.viewmodels.user.PublicTripDetailsViewModel
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
 import kotlinx.coroutines.delay
 
@@ -54,6 +56,7 @@ private const val TRIP_MANAGER_ROUTE = "trip_manager"
 private const val TRIP_DETAILS_ROUTE = "trip_details"
 private const val USER_DISCOVERY_ROUTE = "user_discovery"
 private const val PUBLIC_PROFILE_ROUTE = "public_profile"
+private const val PUBLIC_TRIP_DETAILS_ROUTE = "public_trip_details"
 
 @Composable
 fun AppNavigation(
@@ -66,6 +69,10 @@ fun AppNavigation(
     tripManagerViewModelFactory: @Composable () -> TripManagerViewModel = { hiltViewModel() },
     tripDetailsViewModelFactory: @Composable () -> TripDetailsViewModel = { hiltViewModel() },
     userDiscoveryViewModelFactory: @Composable () -> UserDiscoveryViewModel = { hiltViewModel() },
+    publicProfileViewModelFactory: @Composable () -> PublicProfileViewModel = { hiltViewModel() },
+    publicTripDetailsViewModelFactory: @Composable () -> PublicTripDetailsViewModel = {
+        hiltViewModel()
+    },
     profileViewModelFactory: @Composable () -> ProfilePrivacySettingsViewModel = {
         hiltViewModel()
     },
@@ -237,14 +244,71 @@ fun AppNavigation(
                     ?.getString("displayName")
                     .orEmpty()
 
+                val publicProfileViewModel = publicProfileViewModelFactory()
+                val publicProfileState by publicProfileViewModel.uiState.collectAsState()
+
+                LaunchedEffect(userId) {
+                    publicProfileViewModel.loadProfile(userId)
+                }
+
                 PublicProfileScreen(
                     userId = userId,
-                    displayName = displayName,
+                    fallbackDisplayName = displayName,
+                    uiState = publicProfileState,
                     onBackClick = { navController.popBackStack() },
+                    onRetryClick = publicProfileViewModel::retry,
+                    onViewTripClick = { tripId ->
+                        navController.navigate(
+                            "$PUBLIC_TRIP_DETAILS_ROUTE/${Uri.encode(userId)}/" +
+                                Uri.encode(tripId)
+                        )
+                    },
+                    onProfileClick = {
+                        navController.navigate(PROFILE_PRIVACY_ROUTE)
+                    },
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
                     },
                     onLogoutClick = viewModel::logout
+                )
+            }
+
+            composable(
+                route = "$PUBLIC_TRIP_DETAILS_ROUTE/{userId}/{tripId}",
+                arguments = listOf(
+                    navArgument("userId") {
+                        type = NavType.StringType
+                    },
+                    navArgument("tripId") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { backStackEntry ->
+                val userId = backStackEntry.arguments
+                    ?.getString("userId")
+                    .orEmpty()
+                val tripId = backStackEntry.arguments
+                    ?.getString("tripId")
+                    .orEmpty()
+
+                val publicTripDetailsViewModel =
+                    publicTripDetailsViewModelFactory()
+                val publicTripDetailsState by
+                    publicTripDetailsViewModel.uiState.collectAsState()
+
+                LaunchedEffect(userId, tripId) {
+                    publicTripDetailsViewModel.loadTrip(userId, tripId)
+                }
+
+                TripDetailsScreen(
+                    state = publicTripDetailsState,
+                    onBackClick = { navController.popBackStack() },
+                    onSettingsClick = {
+                        navController.navigate(SETTINGS_ROUTE)
+                    },
+                    onLogoutClick = viewModel::logout,
+                    onRetryClick = publicTripDetailsViewModel::retry,
+                    isReadOnly = true
                 )
             }
 

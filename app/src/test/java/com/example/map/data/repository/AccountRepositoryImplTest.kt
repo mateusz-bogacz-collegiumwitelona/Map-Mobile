@@ -294,7 +294,9 @@ private class FakeUserApiService : UserApiService {
     var confirmException: Exception? = null
     var deleteException: Exception? = null
 
-    override suspend fun getProfile(): Response<ApiEnvelope<UserProfileDataResponse>> =
+    override suspend fun getProfile(
+        userId: String?
+    ): Response<ApiEnvelope<UserProfileDataResponse>> =
         profileResponse
 
     override suspend fun updateNames(

@@ -12,11 +12,14 @@ import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface UserApiService {
 
     @GET("api/user")
-    suspend fun getProfile(): Response<ApiEnvelope<UserProfileDataResponse>>
+    suspend fun getProfile(
+        @Query("userId") userId: String? = null
+    ): Response<ApiEnvelope<UserProfileDataResponse>>
 
     @PATCH("api/user")
     suspend fun updateNames(
