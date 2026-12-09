@@ -43,7 +43,7 @@ class PhotonApiTest {
             request.requestUrl?.queryParameter("q")
         )
         assertEquals("8", request.requestUrl?.queryParameter("limit"))
-        assertEquals("pl", request.requestUrl?.queryParameter("lang"))
+        assertEquals("default", request.requestUrl?.queryParameter("lang"))
         assertEquals(
             "MapMobile/1.0 (Android)",
             request.getHeader("User-Agent")

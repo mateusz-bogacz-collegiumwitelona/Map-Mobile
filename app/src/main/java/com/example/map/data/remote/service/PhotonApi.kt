@@ -10,6 +10,6 @@ interface PhotonApi {
     suspend fun search(
         @Query("q") query: String,
         @Query("limit") limit: Int = 8,
-        @Query("lang") language: String = "pl"
+        @Query("lang") language: String = "default"
     ): Response<PhotonSearchResponseDto>
 }

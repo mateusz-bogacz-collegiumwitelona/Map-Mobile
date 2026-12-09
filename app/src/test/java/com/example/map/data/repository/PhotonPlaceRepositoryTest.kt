@@ -74,13 +74,13 @@ class PhotonPlaceRepositoryTest {
     }
 
     @Test
-    fun searchMapsServerErrorToNetworkError() = runTest {
+    fun searchMapsServerErrorToUnknownError() = runTest {
         val repository = repository(
             photonResponse = { errorResponse(500) }
         )
 
         assertEquals(
-            PlaceSearchResult.Failure(PlaceSearchError.NETWORK),
+            PlaceSearchResult.Failure(PlaceSearchError.UNKNOWN),
             repository.search("War")
         )
     }
@@ -171,7 +171,7 @@ class PhotonPlaceRepositoryTest {
     }
 
     @Test
-    fun resolveMapsUnsuccessfulEnvelopeToNetworkError() = runTest {
+    fun resolveMapsUnsuccessfulEnvelopeToUnknownError() = runTest {
         val repository = repository(
             placeResponse = {
                 Response.success(ApiEnvelope(isSuccess = false, message = "error"))
@@ -179,7 +179,19 @@ class PhotonPlaceRepositoryTest {
         )
 
         assertEquals(
-            PlaceResolutionResult.Failure(PlaceSearchError.NETWORK),
+            PlaceResolutionResult.Failure(PlaceSearchError.UNKNOWN),
+            repository.resolve(warsaw)
+        )
+    }
+
+    @Test
+    fun resolveMapsServerErrorToUnknownError() = runTest {
+        val repository = repository(
+            placeResponse = { errorResponse(500) }
+        )
+
+        assertEquals(
+            PlaceResolutionResult.Failure(PlaceSearchError.UNKNOWN),
             repository.resolve(warsaw)
         )
     }

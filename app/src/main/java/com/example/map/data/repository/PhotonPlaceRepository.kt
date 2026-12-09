@@ -30,7 +30,7 @@ class PhotonPlaceRepository @Inject constructor(
                     PlaceSearchResult.Failure(PlaceSearchError.RATE_LIMITED)
 
                 !response.isSuccessful ->
-                    PlaceSearchResult.Failure(PlaceSearchError.NETWORK)
+                    PlaceSearchResult.Failure(PlaceSearchError.UNKNOWN)
 
                 else -> {
                     val places = PhotonMapper.toPlaceOptions(response.body())
@@ -63,7 +63,7 @@ class PhotonPlaceRepository @Inject constructor(
                     PlaceResolutionResult.Failure(PlaceSearchError.RATE_LIMITED)
 
                 !response.isSuccessful || body?.isSuccess != true || body.data == null ->
-                    PlaceResolutionResult.Failure(PlaceSearchError.NETWORK)
+                    PlaceResolutionResult.Failure(PlaceSearchError.UNKNOWN)
 
                 else -> {
                     val resolved = body.data.toDomain()
