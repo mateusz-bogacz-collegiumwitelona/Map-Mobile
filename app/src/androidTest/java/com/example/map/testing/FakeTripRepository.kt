@@ -92,7 +92,8 @@ class FakeTripRepository : TripRepository {
         return tripDetails[tripId] ?: throw IOException("Nie znaleziono podróży.")
     }
 
-    override suspend fun getTripRoutes(): List<TripRoute> = tripRoutes.toList()
+    override suspend fun getTripRoutes(year: Int?): List<TripRoute> =
+        tripRoutes.toList()
 
     override suspend fun createTrip(trip: TripDraft) {
         createTripError?.let { throw it }

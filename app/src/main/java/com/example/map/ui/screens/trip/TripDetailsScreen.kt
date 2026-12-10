@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +45,20 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 
 @Composable
 fun TripDetailsScreen(
@@ -55,11 +70,37 @@ fun TripDetailsScreen(
 ) {
     val trip = state.trip
 
-    Column(
+    var isMapFullscreen by rememberSaveable { mutableStateOf(false) }
+    var mapBounds by remember { mutableStateOf<Rect?>(null) }
+    var rootPositionInWindow by remember { mutableStateOf(Offset.Zero) }
+    var mapAnchorBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
+    val density = LocalDensity.current
+
+    fun updateMapBounds() {
+        val anchorBounds = mapAnchorBoundsInWindow ?: return
+
+        mapBounds = Rect(
+            left = anchorBounds.left - rootPositionInWindow.x,
+            top = anchorBounds.top - rootPositionInWindow.y,
+            right = anchorBounds.right - rootPositionInWindow.x,
+            bottom = anchorBounds.bottom - rootPositionInWindow.y
+        )
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
+            .onGloballyPositioned { coordinates ->
+                rootPositionInWindow = coordinates.positionInWindow()
+                updateMapBounds()
+            }
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BackgroundDark)
+        ) {
         Header(
             title = "Map",
             onSettingsClick = onSettingsClick,
@@ -162,18 +203,22 @@ fun TripDetailsScreen(
                         modifier = Modifier.padding(top = 4.dp)
                     )
 
-                    TripMap(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(250.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .testTag("trip_details_map"),
-                        polylines = tripSegmentsToMapLines(
-                            segments = trip.draft.segments,
-                            savedRouteSegments = state.routeSegments
-                        ),
-                        markers = tripSegmentsToMapMarkers(trip.draft.segments),
-                        allowRoadSelection = false
+                            .onGloballyPositioned { coordinates ->
+                                val position = coordinates.positionInWindow()
+                                val size = coordinates.size
+                                mapAnchorBoundsInWindow = Rect(
+                                    left = position.x,
+                                    top = position.y,
+                                    right = position.x + size.width,
+                                    bottom = position.y + size.height
+                                )
+                                updateMapBounds()
+                            }
                     )
 
                     Text(
@@ -193,6 +238,44 @@ fun TripDetailsScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
                 }
+            }
+        }
+        }
+
+        if (trip != null) {
+            mapBounds?.let { bounds ->
+                val mapModifier = if (isMapFullscreen) {
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF202020))
+                        .zIndex(2f)
+                } else {
+                    Modifier
+                        .offset {
+                            IntOffset(
+                                x = bounds.left.roundToInt(),
+                                y = bounds.top.roundToInt()
+                            )
+                        }
+                        .size(
+                            width = with(density) { bounds.width.toDp() },
+                            height = with(density) { bounds.height.toDp() }
+                        )
+                        .clip(RoundedCornerShape(10.dp))
+                        .zIndex(2f)
+                }
+
+                TripMap(
+                    modifier = mapModifier.testTag("trip_details_map"),
+                    isFullscreen = isMapFullscreen,
+                    onFullscreenChange = { isMapFullscreen = it },
+                    polylines = tripSegmentsToMapLines(
+                        segments = trip.draft.segments,
+                        savedRouteSegments = state.routeSegments
+                    ),
+                    markers = tripSegmentsToMapMarkers(trip.draft.segments),
+                    allowRoadSelection = false
+                )
             }
         }
     }

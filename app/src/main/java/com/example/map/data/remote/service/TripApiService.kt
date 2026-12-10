@@ -48,7 +48,9 @@ interface TripApiService {
     ): Response<ApiEnvelope<TripDetailsResponse>>
 
     @GET("api/trip/routes")
-    suspend fun getTripRoutes(): Response<ApiEnvelope<List<TripRouteResponse>>>
+    suspend fun getTripRoutes(
+        @Query("year") year: Int? = null
+    ): Response<ApiEnvelope<List<TripRouteResponse>>>
 
     @POST("api/trip/create")
     suspend fun createTrip(

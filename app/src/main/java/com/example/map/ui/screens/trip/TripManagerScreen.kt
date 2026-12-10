@@ -79,6 +79,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 
 private enum class DateField {
     START,
@@ -109,12 +119,37 @@ fun TripManagerScreen(
     onTripCreated: () -> Unit = {}
 ) {
     var dateField by remember { mutableStateOf<DateField?>(null) }
+    var isMapFullscreen by rememberSaveable { mutableStateOf(false) }
+    var mapBounds by remember { mutableStateOf<Rect?>(null) }
+    var rootPositionInWindow by remember { mutableStateOf(Offset.Zero) }
+    var mapAnchorBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
+    val density = LocalDensity.current
 
-    Column(
+    fun updateMapBounds() {
+        val anchorBounds = mapAnchorBoundsInWindow ?: return
+
+        mapBounds = Rect(
+            left = anchorBounds.left - rootPositionInWindow.x,
+            top = anchorBounds.top - rootPositionInWindow.y,
+            right = anchorBounds.right - rootPositionInWindow.x,
+            bottom = anchorBounds.bottom - rootPositionInWindow.y
+        )
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
+            .onGloballyPositioned { coordinates ->
+                rootPositionInWindow = coordinates.positionInWindow()
+                updateMapBounds()
+            }
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BackgroundDark)
+        ) {
         Header(
             title = "Map",
             onProfileClick = onProfileClick,
@@ -235,25 +270,22 @@ fun TripManagerScreen(
                 fontWeight = FontWeight.Medium
             )
 
-            Text(
-                text = "Dotknij drogi, aby ją zaznaczyć.",
-                color = TextGray,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
-            )
-
-            TripMap(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(250.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .testTag("trip_manager_map"),
-                polylines = tripSegmentsToMapLines(
-                    segments = state.segments,
-                    savedRouteSegments = state.routeSegments
-                ),
-                markers = tripSegmentsToMapMarkers(state.segments),
-                allowRoadSelection = true
+                    .onGloballyPositioned { coordinates ->
+                        val position = coordinates.positionInWindow()
+                        val size = coordinates.size
+                        mapAnchorBoundsInWindow = Rect(
+                            left = position.x,
+                            top = position.y,
+                            right = position.x + size.width,
+                            bottom = position.y + size.height
+                        )
+                        updateMapBounds()
+                    }
             )
 
             Spacer(Modifier.height(16.dp))
@@ -354,6 +386,41 @@ fun TripManagerScreen(
             ) {
                 Text("Anuluj")
             }
+        }
+    }
+
+        mapBounds?.let { bounds ->
+            val mapModifier = if (isMapFullscreen) {
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF202020))
+                    .zIndex(2f)
+            } else {
+                Modifier
+                    .offset {
+                        IntOffset(
+                            x = bounds.left.roundToInt(),
+                            y = bounds.top.roundToInt()
+                        )
+                    }
+                    .size(
+                        width = with(density) { bounds.width.toDp() },
+                        height = with(density) { bounds.height.toDp() }
+                    )
+                    .clip(RoundedCornerShape(10.dp))
+                    .zIndex(2f)
+            }
+
+            TripMap(
+                modifier = mapModifier.testTag("trip_manager_map"),
+                isFullscreen = isMapFullscreen,
+                onFullscreenChange = { isMapFullscreen = it },
+                polylines = tripSegmentsToMapLines(
+                    segments = state.segments,
+                    savedRouteSegments = state.routeSegments
+                ),
+                markers = tripSegmentsToMapMarkers(state.segments)
+            )
         }
     }
 

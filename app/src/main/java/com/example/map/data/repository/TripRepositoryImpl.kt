@@ -107,8 +107,8 @@ class TripRepositoryImpl @Inject constructor(
         return body.data.toDomain()
     }
 
-    override suspend fun getTripRoutes(): List<TripRoute> {
-        val response = tripApiService.getTripRoutes()
+    override suspend fun getTripRoutes(year: Int?): List<TripRoute> {
+        val response = tripApiService.getTripRoutes(year)
         val body = response.body()
 
         if (!response.isSuccessful || body?.isSuccess != true || body.data == null) {

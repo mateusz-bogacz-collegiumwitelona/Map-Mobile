@@ -14,12 +14,13 @@ fun tripSegmentsToMapLines(
     segments: List<TripSegmentDraft>,
     savedRouteSegments: List<TripRouteSegment>
 ): List<TripMapPolyline> {
-    val savedRoutesByOrder = savedRouteSegments.associateBy { it.orderIndex }
+    val savedRoutesById = savedRouteSegments.associateBy { it.segmentId }
 
     return segments.mapIndexedNotNull { index, segment ->
         val origin = segment.origin ?: return@mapIndexedNotNull null
         val destination = segment.destination ?: return@mapIndexedNotNull null
-        val savedPoints = savedRoutesByOrder[index]?.coordinates
+        val savedPoints = segment.serverSegmentId
+            ?.let { savedRoutesById[it]?.coordinates }
             ?.takeIf { it.size >= 2 }
         val points = savedPoints ?: routeGeometryCalculator.calculate(
             segment.transportType.toGeometryTransportType(),

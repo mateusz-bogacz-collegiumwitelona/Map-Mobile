@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -29,8 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -44,6 +41,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.Layer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -65,6 +63,8 @@ private const val OVERLAY_ID_PREFIX = "trip-map-overlay-"
 @Composable
 fun TripMap(
     modifier: Modifier = Modifier,
+    isFullscreen: Boolean = false,
+    onFullscreenChange: (Boolean) -> Unit = {},
     polylines: List<TripMapPolyline> = emptyList(),
     markers: List<TripMapMarker> = emptyList(),
     polygons: List<TripMapPolygon> = emptyList(),
@@ -74,12 +74,12 @@ fun TripMap(
     cameraZoom: Double = 6.0,
     styleUri: String = OPENFREEMAP_STYLE
 ) {
-    var isFullscreen by rememberSaveable { mutableStateOf(false) }
     var cameraLatitude by rememberSaveable { mutableStateOf<Double?>(null) }
     var cameraLongitude by rememberSaveable { mutableStateOf<Double?>(null) }
     var cameraZoomSnapshot by rememberSaveable { mutableStateOf(5.2) }
     var cameraBearingSnapshot by rememberSaveable { mutableStateOf(0.0) }
     var cameraTiltSnapshot by rememberSaveable { mutableStateOf(0.0) }
+
     val cameraSnapshot = if (cameraLatitude != null && cameraLongitude != null) {
         TripMapCamera(
             latitude = requireNotNull(cameraLatitude),
@@ -91,102 +91,55 @@ fun TripMap(
     } else {
         null
     }
+
     var selectedRoad by remember { mutableStateOf<Feature?>(null) }
-    var cameraRestoreKey by remember { mutableIntStateOf(0) }
     val currentOnRoadSelected by rememberUpdatedState(onRoadSelected)
 
-    Box(modifier = modifier.testTag("trip_map_container")) {
-        if (!isFullscreen) {
-            MapLibreSurface(
-                modifier = Modifier.fillMaxSize(),
-                polylines = polylines,
-                markers = markers,
-                polygons = polygons,
-                selectedRoad = selectedRoad,
-                onSelectedRoadChange = { feature, point ->
-                    selectedRoad = feature
-                    if (point != null) currentOnRoadSelected(point)
-                },
-                allowRoadSelection = allowRoadSelection,
-                cameraTarget = cameraTarget,
-                cameraZoom = cameraZoom,
-                initialCamera = cameraSnapshot,
-                preserveInitialCamera = true,
-                onCameraChanged = {
-                    cameraLatitude = it.latitude
-                    cameraLongitude = it.longitude
-                    cameraZoomSnapshot = it.zoom
-                    cameraBearingSnapshot = it.bearing
-                    cameraTiltSnapshot = it.tilt
-                },
-                cameraRestoreKey = cameraRestoreKey,
-                styleUri = styleUri
-            )
-
-            MapControlButton(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp),
-                description = "Powiększ mapę",
-                icon = Icons.Default.Fullscreen,
-                onClick = { isFullscreen = true }
-            )
-        }
-    }
-
-    if (isFullscreen) {
-        Dialog(
-            onDismissRequest = {
-                isFullscreen = false
-                cameraRestoreKey++
+    Box(
+        modifier = modifier.testTag(
+            if (isFullscreen) "trip_map_fullscreen" else "trip_map_container"
+        )
+    ) {
+        MapLibreSurface(
+            modifier = Modifier.fillMaxSize(),
+            polylines = polylines,
+            markers = markers,
+            polygons = polygons,
+            selectedRoad = selectedRoad,
+            onSelectedRoadChange = { feature, point ->
+                selectedRoad = feature
+                if (point != null) currentOnRoadSelected(point)
             },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF202020))
-                    .testTag("trip_map_fullscreen")
-            ) {
-                MapLibreSurface(
-                    modifier = Modifier.fillMaxSize(),
-                    polylines = polylines,
-                    markers = markers,
-                    polygons = polygons,
-                    selectedRoad = selectedRoad,
-                    onSelectedRoadChange = { feature, point ->
-                        selectedRoad = feature
-                        if (point != null) currentOnRoadSelected(point)
-                    },
-                    allowRoadSelection = allowRoadSelection,
-                    cameraTarget = cameraTarget,
-                    cameraZoom = cameraZoom,
-                    initialCamera = cameraSnapshot,
-                    preserveInitialCamera = true,
-                    onCameraChanged = {
-                        cameraLatitude = it.latitude
-                        cameraLongitude = it.longitude
-                        cameraZoomSnapshot = it.zoom
-                        cameraBearingSnapshot = it.bearing
-                        cameraTiltSnapshot = it.tilt
-                    },
-                    cameraRestoreKey = cameraRestoreKey,
-                    styleUri = styleUri
-                )
+            allowRoadSelection = allowRoadSelection,
+            cameraTarget = cameraTarget,
+            cameraZoom = cameraZoom,
+            initialCamera = cameraSnapshot,
+            onCameraChanged = {
+                cameraLatitude = it.latitude
+                cameraLongitude = it.longitude
+                cameraZoomSnapshot = it.zoom
+                cameraBearingSnapshot = it.bearing
+                cameraTiltSnapshot = it.tilt
+            },
+            styleUri = styleUri
+        )
 
-                MapControlButton(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp),
-                    description = "Zamknij pełny ekran",
-                    icon = Icons.Default.Close,
-                    onClick = {
-                        isFullscreen = false
-                        cameraRestoreKey++
-                    }
-                )
-            }
-        }
+        MapControlButton(
+            modifier = Modifier
+                .align(if (isFullscreen) Alignment.TopEnd else Alignment.BottomEnd)
+                .padding(if (isFullscreen) 12.dp else 10.dp),
+            description = if (isFullscreen) {
+                "Zamknij pełny ekran"
+            } else {
+                "Powiększ mapę"
+            },
+            icon = if (isFullscreen) {
+                Icons.Default.Close
+            } else {
+                Icons.Default.Fullscreen
+            },
+            onClick = { onFullscreenChange(!isFullscreen) }
+        )
     }
 }
 
@@ -220,9 +173,7 @@ private fun MapLibreSurface(
     cameraTarget: GeoPoint?,
     cameraZoom: Double,
     initialCamera: TripMapCamera?,
-    preserveInitialCamera: Boolean,
     onCameraChanged: (TripMapCamera) -> Unit,
-    cameraRestoreKey: Int,
     styleUri: String
 ) {
     val context = LocalContext.current
@@ -264,29 +215,81 @@ private fun MapLibreSurface(
     val latestInitialCamera by rememberUpdatedState(initialCamera)
     val latestCameraTarget by rememberUpdatedState(cameraTarget)
     val latestCameraZoom by rememberUpdatedState(cameraZoom)
+    val initialCameraAtMount = remember(mapView) { initialCamera }
+    var hasObservedInitialFit by remember(mapView) { mutableStateOf(false) }
+    var lastFitPoints by remember(mapView) {
+        mutableStateOf<List<GeoPoint>?>(null)
+    }
+    var appliedCameraTarget by remember(mapView) {
+        mutableStateOf(cameraTarget)
+    }
+    var appliedCameraZoom by remember(mapView) {
+        mutableStateOf(cameraZoom)
+    }
+
+    val fitPoints = remember(polylines, markers, polygons) {
+        polylines.flatMap { it.points } +
+                markers.map { it.point } +
+                polygons.flatMap { it.points }
+    }
+    var mapViewStarted by remember(mapView) { mutableStateOf(false) }
+    var mapViewResumed by remember(mapView) { mutableStateOf(false) }
 
     DisposableEffect(mapView, lifecycleOwner) {
+        val lifecycle = lifecycleOwner.lifecycle
+
+        fun startMapView() {
+            if (!mapViewStarted) {
+                mapView.onStart()
+                mapViewStarted = true
+            }
+        }
+
+        fun resumeMapView() {
+            startMapView()
+            if (!mapViewResumed) {
+                mapView.onResume()
+                mapViewResumed = true
+            }
+        }
+
+        fun pauseMapView() {
+            if (mapViewResumed) {
+                mapView.onPause()
+                mapViewResumed = false
+            }
+        }
+
+        fun stopMapView() {
+            pauseMapView()
+            if (mapViewStarted) {
+                mapView.onStop()
+                mapViewStarted = false
+            }
+        }
+
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_START -> startMapView()
+                Lifecycle.Event.ON_RESUME -> resumeMapView()
+                Lifecycle.Event.ON_PAUSE -> pauseMapView()
+                Lifecycle.Event.ON_STOP -> stopMapView()
                 else -> Unit
             }
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
 
-        val lifecycle = lifecycleOwner.lifecycle
+        lifecycle.addObserver(observer)
+
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            mapView.onStart()
+            startMapView()
         }
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            mapView.onResume()
+            resumeMapView()
         }
 
         onDispose {
             lifecycle.removeObserver(observer)
+            stopMapView()
             mapView.onDestroy()
         }
     }
@@ -355,6 +358,8 @@ private fun MapLibreSurface(
 
     LaunchedEffect(mapLibreMap, styleUri) {
         val map = mapLibreMap ?: return@LaunchedEffect
+        val cameraBeforeStyleChange = map.cameraPosition
+        val restoreCameraAfterStyleChange = hasInitializedCamera
 
         loadedStyle = null
         roadLayerIds = emptyArray()
@@ -387,7 +392,9 @@ private fun MapLibreSurface(
             )
             selectedRoadSource = source
 
-            if (!hasInitializedCamera) {
+            if (restoreCameraAfterStyleChange) {
+                map.cameraPosition = cameraBeforeStyleChange
+            } else {
                 val startingCamera = latestInitialCamera
                     ?: latestCameraTarget?.let {
                         TripMapCamera(
@@ -416,138 +423,233 @@ private fun MapLibreSurface(
         source.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
-    LaunchedEffect(
-        mapLibreMap,
-        loadedStyle,
-        polylines,
-        markers,
-        polygons,
-        cameraTarget,
-        cameraZoom,
-        preserveInitialCamera
-    ) {
+    LaunchedEffect(mapLibreMap, loadedStyle, polylines, markers, polygons) {
         val map = mapLibreMap ?: return@LaunchedEffect
         val style = loadedStyle ?: return@LaunchedEffect
 
-        overlayIds.forEach { (layerId, sourceId) ->
-            style.removeLayer(layerId)
-            style.removeSource(sourceId)
-        }
         val newOverlayIds = mutableListOf<Pair<String, String>>()
 
+        fun upsertSource(sourceId: String, data: FeatureCollection) {
+            val source = style.getSourceAs<GeoJsonSource>(sourceId)
+            if (source == null) {
+                style.addSource(GeoJsonSource(sourceId, data))
+            } else {
+                source.setGeoJson(data)
+            }
+        }
+
+        fun addLayerInOverlayOrder(layerId: String, layer: Layer) {
+            val linePrefix = OVERLAY_ID_PREFIX + "-line-layer-"
+            val markerPrefix = OVERLAY_ID_PREFIX + "-marker-layer-"
+            val belowLayerId = when {
+                layerId.startsWith(OVERLAY_ID_PREFIX + "-polygon-layer-") ->
+                    style.layers.firstOrNull {
+                        it.id.startsWith(linePrefix) || it.id.startsWith(markerPrefix)
+                    }?.id
+
+                layerId.startsWith(linePrefix) ->
+                    style.layers.firstOrNull { it.id.startsWith(markerPrefix) }?.id
+
+                else -> null
+            }
+            if (belowLayerId == null) style.addLayer(layer)
+            else style.addLayerBelow(layer, belowLayerId)
+        }
+
         polygons.forEachIndexed { index, polygon ->
+            if (
+                polygon.points.size < 3 ||
+                polygon.points.any { !it.isValidForMap() }
+            ) {
+                Log.e("TripMap", "Skipping polygon with invalid or insufficient points.")
+                return@forEachIndexed
+            }
+
             val ring = polygon.points.map { it.toMapLibrePoint() }.toMutableList()
             if (ring.size >= 3 && ring.first() != ring.last()) ring += ring.first()
             if (ring.size < 4) return@forEachIndexed
 
             val sourceId = "$OVERLAY_ID_PREFIX-polygon-source-$index"
             val layerId = "$OVERLAY_ID_PREFIX-polygon-layer-$index"
-            style.addSource(
-                GeoJsonSource(
-                    sourceId,
-                    FeatureCollection.fromFeatures(
-                        arrayOf(
-                            Feature.fromGeometry(
-                                Polygon.fromLngLats(listOf(ring))
-                            )
-                        )
-                    )
-                )
+            val data = FeatureCollection.fromFeatures(
+                arrayOf(Feature.fromGeometry(Polygon.fromLngLats(listOf(ring))))
             )
-            style.addLayer(
-                FillLayer(layerId, sourceId).withProperties(
+            upsertSource(sourceId, data)
+
+            val existingLayer = style.getLayer(layerId)
+            if (existingLayer is FillLayer) {
+                existingLayer.setProperties(
                     PropertyFactory.fillColor(polygon.fillColor),
                     PropertyFactory.fillOpacity(polygon.fillOpacity),
                     PropertyFactory.fillOutlineColor(polygon.outlineColor)
                 )
-            )
+            } else {
+                if (existingLayer != null) style.removeLayer(existingLayer)
+                addLayerInOverlayOrder(
+                    layerId,
+                    FillLayer(layerId, sourceId).withProperties(
+                        PropertyFactory.fillColor(polygon.fillColor),
+                        PropertyFactory.fillOpacity(polygon.fillOpacity),
+                        PropertyFactory.fillOutlineColor(polygon.outlineColor)
+                    )
+                )
+            }
             newOverlayIds += layerId to sourceId
         }
 
         polylines.forEachIndexed { index, line ->
+            if (
+                line.points.size < 2 ||
+                line.points.any { !it.isValidForMap() }
+            ) {
+                if (line.points.isNotEmpty()) {
+                    Log.e("TripMap", "Skipping polyline with invalid or insufficient points.")
+                }
+                return@forEachIndexed
+            }
+
             val points = line.points.map { it.toMapLibrePoint() }
             if (points.size < 2) return@forEachIndexed
 
             val sourceId = "$OVERLAY_ID_PREFIX-line-source-$index"
             val layerId = "$OVERLAY_ID_PREFIX-line-layer-$index"
-            style.addSource(
-                GeoJsonSource(
-                    sourceId,
-                    FeatureCollection.fromFeatures(
-                        arrayOf(
-                            Feature.fromGeometry(LineString.fromLngLats(points))
-                        )
-                    )
-                )
+            val data = FeatureCollection.fromFeatures(
+                arrayOf(Feature.fromGeometry(LineString.fromLngLats(points)))
             )
-            style.addLayer(
-                LineLayer(layerId, sourceId).withProperties(
+            upsertSource(sourceId, data)
+
+            val existingLayer = style.getLayer(layerId)
+            if (existingLayer is LineLayer) {
+                existingLayer.setProperties(
                     PropertyFactory.lineColor(line.color),
                     PropertyFactory.lineWidth(line.width),
                     PropertyFactory.lineCap("round"),
                     PropertyFactory.lineJoin("round")
                 )
-            )
+            } else {
+                if (existingLayer != null) style.removeLayer(existingLayer)
+                addLayerInOverlayOrder(
+                    layerId,
+                    LineLayer(layerId, sourceId).withProperties(
+                        PropertyFactory.lineColor(line.color),
+                        PropertyFactory.lineWidth(line.width),
+                        PropertyFactory.lineCap("round"),
+                        PropertyFactory.lineJoin("round")
+                    )
+                )
+            }
             newOverlayIds += layerId to sourceId
         }
 
         markers.forEachIndexed { index, marker ->
+            if (!marker.point.isValidForMap()) {
+                Log.e("TripMap", "Skipping marker with an invalid coordinate.")
+                return@forEachIndexed
+            }
+
             val sourceId = "$OVERLAY_ID_PREFIX-marker-source-$index"
             val layerId = "$OVERLAY_ID_PREFIX-marker-layer-$index"
-            style.addSource(
-                GeoJsonSource(
-                    sourceId,
-                    FeatureCollection.fromFeatures(
-                        arrayOf(Feature.fromGeometry(marker.point.toMapLibrePoint()))
-                    )
-                )
+            val data = FeatureCollection.fromFeatures(
+                arrayOf(Feature.fromGeometry(marker.point.toMapLibrePoint()))
             )
-            style.addLayer(
-                CircleLayer(layerId, sourceId).withProperties(
+            upsertSource(sourceId, data)
+
+            val existingLayer = style.getLayer(layerId)
+            if (existingLayer is CircleLayer) {
+                existingLayer.setProperties(
                     PropertyFactory.circleColor(marker.color),
                     PropertyFactory.circleRadius(marker.radius),
                     PropertyFactory.circleStrokeColor(marker.strokeColor),
                     PropertyFactory.circleStrokeWidth(2f)
                 )
-            )
+            } else {
+                if (existingLayer != null) style.removeLayer(existingLayer)
+                addLayerInOverlayOrder(
+                    layerId,
+                    CircleLayer(layerId, sourceId).withProperties(
+                        PropertyFactory.circleColor(marker.color),
+                        PropertyFactory.circleRadius(marker.radius),
+                        PropertyFactory.circleStrokeColor(marker.strokeColor),
+                        PropertyFactory.circleStrokeWidth(2f)
+                    )
+                )
+            }
             newOverlayIds += layerId to sourceId
         }
+        overlayIds.filterNot { it in newOverlayIds }.forEach { (layerId, sourceId) ->
+            if (style.getLayer(layerId) != null) style.removeLayer(layerId)
+            if (style.getSource(sourceId) != null) style.removeSource(sourceId)
+        }
         overlayIds = newOverlayIds
+    }
 
-        if (cameraTarget != null) {
-            map.animateCamera(
-                CameraUpdateFactory.newCameraPosition(
-                    CameraPosition.Builder()
-                        .target(LatLng(cameraTarget.latitude, cameraTarget.longitude))
-                        .zoom(cameraZoom)
-                        .build()
-                ),
-                450
-            )
-        } else if (preserveInitialCamera && initialCamera != null) {
-            map.animateCamera(
-                CameraUpdateFactory.newCameraPosition(
-                    initialCamera.toCameraPosition()
-                ),
-                250
-            )
-        } else {
-            val fitPoints = polylines.flatMap { it.points } +
-                    markers.map { it.point } +
-                    polygons.flatMap { it.points }
+    LaunchedEffect(mapLibreMap, loadedStyle, fitPoints, cameraTarget) {
+        val map = mapLibreMap ?: return@LaunchedEffect
+        if (loadedStyle == null) return@LaunchedEffect
+
+        val pointsChanged = lastFitPoints != fitPoints
+
+        if (!hasObservedInitialFit) {
+            hasObservedInitialFit = true
+            lastFitPoints = fitPoints
+
+            if (initialCameraAtMount == null && cameraTarget == null) {
+                fitMapToPoints(mapView, map, fitPoints)
+            }
+
+            return@LaunchedEffect
+        }
+
+        if (!pointsChanged) return@LaunchedEffect
+
+        lastFitPoints = fitPoints
+
+        if (cameraTarget == null) {
             fitMapToPoints(mapView, map, fitPoints)
         }
     }
 
-    LaunchedEffect(cameraRestoreKey, mapLibreMap) {
-        if (cameraRestoreKey == 0) return@LaunchedEffect
+    LaunchedEffect(mapLibreMap, loadedStyle, cameraTarget, cameraZoom) {
         val map = mapLibreMap ?: return@LaunchedEffect
-        initialCamera?.let { snapshot ->
-            map.animateCamera(
-                CameraUpdateFactory.newCameraPosition(snapshot.toCameraPosition()),
-                350
-            )
+        if (loadedStyle == null) return@LaunchedEffect
+
+        val target = cameraTarget
+
+        if (target == null) {
+            appliedCameraTarget = null
+            appliedCameraZoom = cameraZoom
+            return@LaunchedEffect
         }
+
+        if (
+            appliedCameraTarget == target &&
+            appliedCameraZoom == cameraZoom
+        ) {
+            return@LaunchedEffect
+        }
+
+        if (
+            !target.latitude.isFinite() ||
+            target.latitude !in -90.0..90.0 ||
+            !target.longitude.isFinite() ||
+            target.longitude !in -180.0..180.0
+        ) {
+            Log.e("TripMap", "Cannot move the camera to invalid target $target.")
+            return@LaunchedEffect
+        }
+
+        appliedCameraTarget = target
+        appliedCameraZoom = cameraZoom
+
+        map.animateCamera(
+            CameraUpdateFactory.newCameraPosition(
+                CameraPosition.Builder()
+                    .target(LatLng(target.latitude, target.longitude))
+                    .zoom(cameraZoom)
+                    .build()
+            ),
+            450
+        )
     }
 }
 
@@ -618,6 +720,12 @@ private fun fitMapToPoints(
 
 private fun GeoPoint.toMapLibrePoint(): Point =
     Point.fromLngLat(longitude, latitude)
+
+private fun GeoPoint.isValidForMap(): Boolean =
+    latitude.isFinite() &&
+            latitude in -90.0..90.0 &&
+            longitude.isFinite() &&
+            longitude in -180.0..180.0
 
 private fun TripMapCamera.toCameraPosition(): CameraPosition =
     CameraPosition.Builder()

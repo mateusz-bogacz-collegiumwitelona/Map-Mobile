@@ -280,9 +280,15 @@ class TripsViewModelTest {
     @Test
     fun deleteTripRemovesItFromList() = runTest(dispatcher) {
         repository.resultProvider = { page ->
+            val items = if ("trip-1" in repository.deletedTripIds) {
+                emptyList()
+            } else {
+                listOf(trip("trip-1"))
+            }
+
             TripsResult.Success(
                 pagedData(
-                    items = listOf(trip("trip-1")),
+                    items = items,
                     page = page,
                     totalPages = 1
                 )
@@ -297,6 +303,11 @@ class TripsViewModelTest {
 
         assertTrue(viewModel.uiState.value.items.isEmpty())
         assertEquals(listOf("trip-1"), repository.deletedTripIds)
+
+        assertEquals(
+            listOf(1, 1),
+            repository.calls.map { it.pageNumber }
+        )
     }
 
     @Test

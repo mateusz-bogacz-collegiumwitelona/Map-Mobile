@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import java.time.Instant
+import java.time.ZoneOffset
 
 @HiltViewModel
 class TripDetailsViewModel @Inject constructor(
@@ -33,7 +35,11 @@ class TripDetailsViewModel @Inject constructor(
             try {
                 val trip = tripSession.getTripDetails(tripId)
                 val routeSegments = try {
-                    tripSession.getTripRoutes()
+                    tripSession.getTripRoutes(
+                        year = Instant.ofEpochMilli(trip.draft.startDateMillis)
+                            .atZone(ZoneOffset.UTC)
+                            .year
+                    )
                         .firstOrNull { it.tripId == tripId }
                         ?.segments
                         .orEmpty()

@@ -125,39 +125,41 @@ fun TripsScreen(
                         tint = TextGray
                     )
                 }
+            }
 
-                tripPendingDeletion?.let { trip ->
-                    AlertDialog(
-                        onDismissRequest = {
-                            tripPendingDeletion = null
-                        },
-                        title = {
-                            Text("Usunąć podróż?")
-                        },
-                        text = {
-                            Text("Czy na pewno chcesz usunąć podróż „${trip.title}”?")
-                        },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    tripPendingDeletion = null
-                                    onDeleteTripClick(trip.id)
-                                }
-                            ) {
-                                Text("Usuń", color = Color.Red)
+            tripPendingDeletion?.let { trip ->
+                AlertDialog(
+                    onDismissRequest = {
+                        tripPendingDeletion = null
+                    },
+                    title = {
+                        Text("Usunąć podróż?")
+                    },
+                    text = {
+                        Text("Czy na pewno chcesz usunąć podróż „${trip.title}”?")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            modifier = Modifier.testTag("trip_delete_confirm"),
+                            onClick = {
+                                tripPendingDeletion = null
+                                onDeleteTripClick(trip.id)
                             }
-                        },
-                        dismissButton = {
-                            TextButton(
-                                onClick = {
-                                    tripPendingDeletion = null
-                                }
-                            ) {
-                                Text("Anuluj")
-                            }
+                        ) {
+                            Text("Usuń", color = Color.Red)
                         }
-                    )
-                }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            modifier = Modifier.testTag("trip_delete_cancel"),
+                            onClick = {
+                                tripPendingDeletion = null
+                            }
+                        ) {
+                            Text("Anuluj")
+                        }
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))

@@ -82,6 +82,7 @@ fun TripDetailsResponse.toDomain(): TripDetails {
         segments = orderedSegments.mapIndexed { index, segment ->
             TripSegmentDraft(
                 id = (index + 1).toLong(),
+                serverSegmentId = segment.segmentId,
                 origin = segment.origin.toPlaceOption(),
                 destination = segment.destination.toPlaceOption(),
                 transportType = TripTransportType.entries.firstOrNull {

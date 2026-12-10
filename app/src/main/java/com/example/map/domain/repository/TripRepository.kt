@@ -17,7 +17,7 @@ interface TripRepository {
     ): List<TripSummary>
 
     suspend fun getTripDetails(tripId: String): TripDetails
-    suspend fun getTripRoutes(): List<TripRoute>
+    suspend fun getTripRoutes(year: Int? = null): List<TripRoute>
     suspend fun createTrip(trip: TripDraft)
     suspend fun updateTrip(tripId: String, trip: TripDraft)
     suspend fun deleteTrip(tripId: String)

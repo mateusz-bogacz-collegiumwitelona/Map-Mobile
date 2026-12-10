@@ -250,8 +250,9 @@ private class FakeTripApiService : TripApiService {
     ): Response<ApiEnvelope<TripPageResponse>> =
         throw NotImplementedError()
 
-    override suspend fun getTripRoutes():
-            Response<ApiEnvelope<List<TripRouteResponse>>> =
+    override suspend fun getTripRoutes(
+        year: Int?
+    ): Response<ApiEnvelope<List<TripRouteResponse>>> =
         throw NotImplementedError()
 
     override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<TripDetailsResponse>> =

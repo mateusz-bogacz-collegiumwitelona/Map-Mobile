@@ -52,6 +52,7 @@ class TripsViewModel @Inject constructor(
     private var searchDebounceJob: Job? = null
     private var lastFetchedSearchTerm: String = ""
     private var lastFailedLoad: FailedLoadType? = null
+    private val deletingTripIds = mutableSetOf<String>()
 
     init {
         loadFirstPage(isRefresh = false)
@@ -150,8 +151,11 @@ class TripsViewModel @Inject constructor(
     }
 
     fun deleteTrip(tripId: String) {
+        if (tripId in deletingTripIds) return
+
         val currentItems = _uiState.value.items
         val tripToRestore = currentItems.firstOrNull { it.id == tripId } ?: return
+        deletingTripIds += tripId
         val originalIndex = currentItems.indexOf(tripToRestore)
 
         _uiState.update { state ->
@@ -165,6 +169,7 @@ class TripsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 tripSession.deleteTrip(tripId)
+                refresh()
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -185,6 +190,8 @@ class TripsViewModel @Inject constructor(
                             ?: "Nie udało się usunąć podróży."
                     )
                 }
+            } finally {
+                deletingTripIds -= tripId
             }
         }
     }

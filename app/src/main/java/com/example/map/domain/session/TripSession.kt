@@ -25,8 +25,8 @@ class TripSession(
     suspend fun getTripDetails(tripId: String): TripDetails =
         tripRepository.getTripDetails(tripId)
 
-    suspend fun getTripRoutes(): List<TripRoute> =
-        tripRepository.getTripRoutes()
+    suspend fun getTripRoutes(year: Int? = null): List<TripRoute> =
+        tripRepository.getTripRoutes(year)
 
     suspend fun createTrip(trip: TripDraft) {
         tripRepository.createTrip(trip)
