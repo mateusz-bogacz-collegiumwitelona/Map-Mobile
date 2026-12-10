@@ -4,7 +4,7 @@ import com.example.map.data.remote.dto.response.trip.PhotonFeatureDto
 import com.example.map.data.remote.dto.response.trip.PhotonGeometryDto
 import com.example.map.data.remote.dto.response.trip.PhotonPropertiesDto
 import com.example.map.data.remote.dto.response.trip.PhotonSearchResponseDto
-import com.example.map.data.remote.dto.response.trip.PlaceResponseDto
+import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.request.trip.ResolvePlaceRequestDto
 import com.example.map.data.remote.dto.common.ApiEnvelope
 import com.example.map.data.remote.service.PhotonApi
@@ -131,7 +131,7 @@ class PhotonPlaceRepositoryTest {
                 Response.success(
                     ApiEnvelope(
                         isSuccess = true,
-                        data = PlaceResponseDto(
+                        data = PlaceSearchResponse(
                             id = resolvedId,
                             name = request.name,
                             countryName = "Polska",
@@ -197,13 +197,48 @@ class PhotonPlaceRepositoryTest {
     }
 
     @Test
+    fun resolveMapsTimeoutToTimeoutError() = runTest {
+        val repository = repository(
+            placeResponse = { throw SocketTimeoutException("timeout") }
+        )
+
+        assertEquals(
+            PlaceResolutionResult.Failure(PlaceSearchError.TIMEOUT),
+            repository.resolve(warsaw)
+        )
+    }
+
+    @Test
+    fun resolveMapsIoFailureToNetworkError() = runTest {
+        val repository = repository(
+            placeResponse = { throw IOException("offline") }
+        )
+
+        assertEquals(
+            PlaceResolutionResult.Failure(PlaceSearchError.NETWORK),
+            repository.resolve(warsaw)
+        )
+    }
+
+    @Test
+    fun resolveRethrowsCancellation() {
+        val repository = repository(
+            placeResponse = { throw CancellationException("cancelled") }
+        )
+
+        assertThrows(CancellationException::class.java) {
+            runBlocking { repository.resolve(warsaw) }
+        }
+    }
+
+    @Test
     fun resolveRejectsInvalidBackendCoordinates() = runTest {
         val repository = repository(
             placeResponse = {
                 Response.success(
                     ApiEnvelope(
                         isSuccess = true,
-                        data = PlaceResponseDto(
+                        data = PlaceSearchResponse(
                             id = "id",
                             name = "Warszawa",
                             countryName = "Polska",
@@ -224,7 +259,7 @@ class PhotonPlaceRepositoryTest {
 
     private fun repository(
         photonResponse: (suspend (String) -> Response<PhotonSearchResponseDto>)? = null,
-        placeResponse: (suspend (ResolvePlaceRequestDto) -> Response<ApiEnvelope<PlaceResponseDto>>)? = null
+        placeResponse: (suspend (ResolvePlaceRequestDto) -> Response<ApiEnvelope<PlaceSearchResponse>>)? = null
     ) = PhotonPlaceRepository(
         photonApi = StubPhotonApi(photonResponse ?: { errorResponse(500) }),
         placeApi = StubPlaceApi(placeResponse ?: { errorResponse(500) })
@@ -264,10 +299,10 @@ class PhotonPlaceRepositoryTest {
     }
 
     private class StubPlaceApi(
-        private val handler: suspend (ResolvePlaceRequestDto) -> Response<ApiEnvelope<PlaceResponseDto>>
+        private val handler: suspend (ResolvePlaceRequestDto) -> Response<ApiEnvelope<PlaceSearchResponse>>
     ) : PlaceApi {
         override suspend fun resolvePlace(
             request: ResolvePlaceRequestDto
-        ): Response<ApiEnvelope<PlaceResponseDto>> = handler(request)
+        ): Response<ApiEnvelope<PlaceSearchResponse>> = handler(request)
     }
 }

@@ -1,7 +1,7 @@
 package com.example.map.data.repository
 
 import com.example.map.data.remote.dto.request.trip.ResolvePlaceRequestDto
-import com.example.map.data.remote.dto.response.trip.PlaceResponseDto
+import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.mapper.PhotonMapper
 import com.example.map.data.remote.service.PhotonApi
 import com.example.map.data.remote.service.PlaceApi
@@ -42,14 +42,8 @@ class PhotonPlaceRepository @Inject constructor(
                     }
                 }
             }
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (_: InterruptedIOException) {
-            PlaceSearchResult.Failure(PlaceSearchError.TIMEOUT)
-        } catch (_: IOException) {
-            PlaceSearchResult.Failure(PlaceSearchError.NETWORK)
-        } catch (_: Exception) {
-            PlaceSearchResult.Failure(PlaceSearchError.UNKNOWN)
+        } catch (exception: Exception) {
+            PlaceSearchResult.Failure(exception.toPlaceSearchErrorOrRethrow())
         }
     }
 
@@ -74,15 +68,16 @@ class PhotonPlaceRepository @Inject constructor(
                     }
                 }
             }
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (_: InterruptedIOException) {
-            PlaceResolutionResult.Failure(PlaceSearchError.TIMEOUT)
-        } catch (_: IOException) {
-            PlaceResolutionResult.Failure(PlaceSearchError.NETWORK)
-        } catch (_: Exception) {
-            PlaceResolutionResult.Failure(PlaceSearchError.UNKNOWN)
+        } catch (exception: Exception) {
+            PlaceResolutionResult.Failure(exception.toPlaceSearchErrorOrRethrow())
         }
+    }
+
+    private fun Exception.toPlaceSearchErrorOrRethrow(): PlaceSearchError = when (this) {
+        is CancellationException -> throw this
+        is InterruptedIOException -> PlaceSearchError.TIMEOUT
+        is IOException -> PlaceSearchError.NETWORK
+        else -> PlaceSearchError.UNKNOWN
     }
 
     private fun PlaceOption.toRequest() = ResolvePlaceRequestDto(
@@ -93,7 +88,7 @@ class PhotonPlaceRepository @Inject constructor(
         countryCode = countryCode
     )
 
-    private fun PlaceResponseDto.toDomain(): PlaceOption? {
+    private fun PlaceSearchResponse.toDomain(): PlaceOption? {
         val displayName = name.trim().takeIf { it.isNotEmpty() } ?: return null
         val normalizedCountryCode =
             PlaceValidation.normalizeCountryCode(countryCode) ?: return null
