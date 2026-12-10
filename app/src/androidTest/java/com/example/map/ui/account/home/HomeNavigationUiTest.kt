@@ -17,6 +17,7 @@ import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTripRepository
 import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.testing.NoOpPlaceSearchRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
@@ -59,10 +60,10 @@ class HomeNavigationUiTest {
         )
 
         val tripListViewModel = TripListViewModel(
-            TripSession(FakeTripRepository())
+            TripSession(FakeTripRepository(), NoOpPlaceSearchRepository())
         )
         val tripManagerViewModel = TripManagerViewModel(
-            TripSession(FakeTripRepository())
+            TripSession(FakeTripRepository(), NoOpPlaceSearchRepository())
         )
 
         composeRule.setContent {

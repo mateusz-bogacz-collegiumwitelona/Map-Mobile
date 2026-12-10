@@ -4,7 +4,6 @@ import com.example.map.data.remote.dto.common.PagedResponse
 import com.example.map.data.remote.dto.request.trip.TripPointRequest
 import com.example.map.data.remote.dto.request.trip.TripSegmentRequest
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
-import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPointResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
@@ -55,16 +54,6 @@ fun TripSummaryResponse.toDomain(): TripSummary =
         startDateMillis = parseUtc(startDate),
         endDateMillis = endDate?.let(::parseUtc),
         totalDistanceKm = totalDistance
-    )
-
-fun PlaceSearchResponse.toDomain(): PlaceOption =
-    PlaceOption(
-        id = id,
-        name = name,
-        countryName = countryName,
-        countryCode = countryCode,
-        latitude = latitude,
-        longitude = longitude
     )
 
 fun TripDetailsResponse.toDomain(): TripDetails {

@@ -6,6 +6,7 @@ import com.example.map.domain.model.trip.TripSummary
 import com.example.map.domain.model.trip.TripsError
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.session.TripSession
+import com.example.map.testing.FakePlaceSearchRepository
 import com.example.map.testing.FakeTripRepository
 import com.example.map.ui.viewmodels.trip.TripsViewModel
 import kotlinx.coroutines.CompletableDeferred
@@ -56,7 +57,7 @@ class TripsViewModelTest {
             )
         }
 
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -80,7 +81,7 @@ class TripsViewModelTest {
             TripsResult.Success(pagedData(items = items, page = page, totalPages = 2))
         }
 
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         advanceUntilIdle()
 
         viewModel.loadNextPage()
@@ -102,7 +103,7 @@ class TripsViewModelTest {
             )
         }
 
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         advanceUntilIdle()
 
         val gate = CompletableDeferred<Unit>()
@@ -133,7 +134,7 @@ class TripsViewModelTest {
             )
         }
 
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         advanceUntilIdle()
         viewModel.loadNextPage()
         advanceUntilIdle()
@@ -164,7 +165,7 @@ class TripsViewModelTest {
 
     @Test
     fun debouncesSearchAndResetsToFirstPage() = runTest(dispatcher) {
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         advanceUntilIdle()
 
         viewModel.loadNextPage()
@@ -190,7 +191,7 @@ class TripsViewModelTest {
         val gate = CompletableDeferred<Unit>()
         repository.getTripsGate = gate
 
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         runCurrent()
 
         assertEquals(1, repository.calls.size)
@@ -213,7 +214,7 @@ class TripsViewModelTest {
             TripsResult.Failure(TripsError.NETWORK, "Brak internetu")
         }
 
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         advanceUntilIdle()
 
         val errorState = viewModel.uiState.value
@@ -243,7 +244,7 @@ class TripsViewModelTest {
             }
         }
 
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         advanceUntilIdle()
 
         viewModel.loadNextPage()
@@ -271,7 +272,7 @@ class TripsViewModelTest {
             TripsResult.Success(pagedData(items = emptyList(), page = 1, totalPages = 0))
         }
 
-        val viewModel = TripsViewModel(TripSession(repository))
+        val viewModel = TripsViewModel(TripSession(repository, FakePlaceSearchRepository()))
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.isEmpty)

@@ -1,17 +1,24 @@
 package com.example.map.ui.viewmodels
 
 import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.PlaceResolutionResult
+import com.example.map.domain.model.trip.PlaceSearchError
+import com.example.map.domain.model.trip.PlaceSearchResult
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.domain.session.TripSession
+import com.example.map.testing.FakePlaceSearchRepository
 import com.example.map.testing.FakeTripRepository
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -28,9 +35,11 @@ class TripManagerViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: FakeTripRepository
+    private lateinit var placeSearchRepository: FakePlaceSearchRepository
     private lateinit var viewModel: TripManagerViewModel
+
     private val warsaw = PlaceOption(
-        id = "1",
+        id = "N:1",
         name = "Warszawa",
         countryName = "Polska",
         countryCode = "PL",
@@ -38,21 +47,32 @@ class TripManagerViewModelTest {
         longitude = 21.0122
     )
     private val wroclaw = PlaceOption(
-        id = "2",
+        id = "N:2",
         name = "Wrocław",
         countryName = "Polska",
         countryCode = "PL",
         latitude = 51.1079,
         longitude = 17.0385
     )
+    private val places = listOf(warsaw, wroclaw)
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        repository = FakeTripRepository().apply {
-            places = listOf(warsaw, wroclaw)
+        repository = FakeTripRepository()
+        placeSearchRepository = FakePlaceSearchRepository().apply {
+            searchHandler = { query ->
+                val matches = places.filter { it.name.contains(query, ignoreCase = true) }
+                if (matches.isEmpty()) {
+                    PlaceSearchResult.Empty
+                } else {
+                    PlaceSearchResult.Success(matches)
+                }
+            }
         }
-        viewModel = TripManagerViewModel(TripSession(repository))
+        viewModel = TripManagerViewModel(
+            TripSession(repository, placeSearchRepository)
+        )
     }
 
     @After
@@ -75,11 +95,13 @@ class TripManagerViewModelTest {
         viewModel.onPlaceQueryChange("War")
         advanceUntilIdle()
         viewModel.selectPlace(warsaw)
+        advanceUntilIdle()
 
         viewModel.openPlacePicker(1, isOrigin = false)
         viewModel.onPlaceQueryChange("Wro")
         advanceUntilIdle()
         viewModel.selectPlace(wroclaw)
+        advanceUntilIdle()
 
         viewModel.addSegment()
 
@@ -116,11 +138,13 @@ class TripManagerViewModelTest {
         viewModel.onPlaceQueryChange("War")
         advanceUntilIdle()
         viewModel.selectPlace(warsaw)
+        advanceUntilIdle()
 
         viewModel.openPlacePicker(1, isOrigin = false)
         viewModel.onPlaceQueryChange("Wro")
         advanceUntilIdle()
         viewModel.selectPlace(wroclaw)
+        advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.validationError)
 
@@ -198,5 +222,239 @@ class TripManagerViewModelTest {
             repository.updatedTrips.single().second.title
         )
         assertTrue(viewModel.uiState.value.isSaved)
+    }
+
+    @Test
+    fun debouncesRapidTypingIntoASingleRequest() = runTest(dispatcher) {
+        viewModel.openPlacePicker(1, isOrigin = true)
+
+        viewModel.onPlaceQueryChange("W")
+        advanceTimeBy(100)
+        viewModel.onPlaceQueryChange("Wa")
+        advanceTimeBy(100)
+        viewModel.onPlaceQueryChange("War")
+
+        advanceTimeBy(299)
+        runCurrent()
+        assertTrue(placeSearchRepository.queries.isEmpty())
+
+        advanceTimeBy(1)
+        runCurrent()
+
+        assertEquals(listOf("War"), placeSearchRepository.queries)
+        assertEquals(
+            listOf(warsaw),
+            viewModel.uiState.value.placeResults
+        )
+        assertFalse(viewModel.uiState.value.isSearchingPlaces)
+    }
+
+    @Test
+    fun doesNotSearchQueriesShorterThanTwoCharacters() = runTest(dispatcher) {
+        viewModel.openPlacePicker(1, isOrigin = true)
+
+        viewModel.onPlaceQueryChange("W")
+        advanceUntilIdle()
+
+        assertTrue(placeSearchRepository.queries.isEmpty())
+        assertTrue(viewModel.uiState.value.placeResults.isEmpty())
+        assertFalse(viewModel.uiState.value.isSearchingPlaces)
+        assertNull(viewModel.uiState.value.placeSearchError)
+    }
+
+    @Test
+    fun clearsResultsImmediatelyWhenTheQueryChanges() = runTest(dispatcher) {
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.onPlaceQueryChange("War")
+        advanceUntilIdle()
+        assertEquals(listOf(warsaw), viewModel.uiState.value.placeResults)
+
+        viewModel.onPlaceQueryChange("Wro")
+
+        assertTrue(viewModel.uiState.value.placeResults.isEmpty())
+        assertFalse(viewModel.uiState.value.isSearchingPlaces)
+    }
+
+    @Test
+    fun cancelsTheInFlightRequestWhenANewerQueryStarts() = runTest(dispatcher) {
+        placeSearchRepository.searchHandler = { query ->
+            when (query) {
+                "War" -> {
+                    delay(5_000)
+                    PlaceSearchResult.Success(listOf(warsaw))
+                }
+
+                else -> PlaceSearchResult.Success(listOf(wroclaw))
+            }
+        }
+
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.onPlaceQueryChange("War")
+        advanceTimeBy(300)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isSearchingPlaces)
+
+        viewModel.onPlaceQueryChange("Wro")
+        advanceTimeBy(300)
+        runCurrent()
+        advanceUntilIdle()
+
+        assertEquals(listOf("War", "Wro"), placeSearchRepository.queries)
+        assertEquals(listOf(wroclaw), viewModel.uiState.value.placeResults)
+        assertFalse(viewModel.uiState.value.isSearchingPlaces)
+    }
+
+    @Test
+    fun ignoresStaleResponseThatCompletesBeforeTheNextDebounce() = runTest(dispatcher) {
+        placeSearchRepository.searchHandler = { query ->
+            when (query) {
+                "War" -> {
+                    delay(200)
+                    PlaceSearchResult.Success(listOf(warsaw))
+                }
+
+                else -> PlaceSearchResult.Success(listOf(wroclaw))
+            }
+        }
+
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.onPlaceQueryChange("War")
+        advanceTimeBy(300)
+        runCurrent()
+
+        viewModel.onPlaceQueryChange("Wro")
+        advanceTimeBy(200)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.placeResults.isEmpty())
+
+        advanceUntilIdle()
+
+        assertEquals(listOf(wroclaw), viewModel.uiState.value.placeResults)
+    }
+
+    @Test
+    fun showsTimeoutErrorAndRecoversOnTheNextSearch() = runTest(dispatcher) {
+        placeSearchRepository.searchHandler = {
+            PlaceSearchResult.Failure(PlaceSearchError.TIMEOUT)
+        }
+
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.onPlaceQueryChange("War")
+        advanceUntilIdle()
+
+        assertEquals(
+            PlaceSearchError.TIMEOUT,
+            viewModel.uiState.value.placeSearchError
+        )
+        assertFalse(viewModel.uiState.value.isSearchingPlaces)
+
+        placeSearchRepository.searchHandler = {
+            PlaceSearchResult.Success(listOf(warsaw))
+        }
+        viewModel.onPlaceQueryChange("Wro")
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.placeSearchError)
+        assertEquals(listOf(warsaw), viewModel.uiState.value.placeResults)
+    }
+
+    @Test
+    fun showsRateLimitError() = runTest(dispatcher) {
+        placeSearchRepository.searchHandler = {
+            PlaceSearchResult.Failure(PlaceSearchError.RATE_LIMITED)
+        }
+
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.onPlaceQueryChange("War")
+        advanceUntilIdle()
+
+        assertEquals(
+            PlaceSearchError.RATE_LIMITED,
+            viewModel.uiState.value.placeSearchError
+        )
+        assertFalse(viewModel.uiState.value.isSearchingPlaces)
+    }
+
+    @Test
+    fun showsEmptyStateWhenProviderHasNoMatches() = runTest(dispatcher) {
+        placeSearchRepository.searchHandler = {
+            PlaceSearchResult.Empty
+        }
+
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.onPlaceQueryChange("Xyz")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.placeResults.isEmpty())
+        assertNull(viewModel.uiState.value.placeSearchError)
+        assertFalse(viewModel.uiState.value.isSearchingPlaces)
+    }
+
+    @Test
+    fun rejectsQueriesLongerThanOneHundredCharacters() = runTest(dispatcher) {
+        viewModel.openPlacePicker(1, isOrigin = true)
+
+        viewModel.onPlaceQueryChange("a".repeat(101))
+        advanceUntilIdle()
+
+        assertEquals(
+            PlaceSearchError.INVALID_QUERY,
+            viewModel.uiState.value.placeSearchError
+        )
+        assertTrue(placeSearchRepository.queries.isEmpty())
+    }
+
+    @Test
+    fun resolvesSelectedPlaceIntoBackendIdentifier() = runTest(dispatcher) {
+        val resolved = warsaw.copy(id = "6c1c6a9e-1b4a-4f4e-9a43-1f6f2b0e5a11")
+        placeSearchRepository.resolveHandler = {
+            PlaceResolutionResult.Success(resolved)
+        }
+
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.selectPlace(warsaw)
+        advanceUntilIdle()
+
+        assertEquals(
+            resolved,
+            viewModel.uiState.value.segments.single().origin
+        )
+        assertNull(viewModel.uiState.value.activePlaceSegmentId)
+        assertFalse(viewModel.uiState.value.isResolvingPlace)
+    }
+
+    @Test
+    fun keepsPickerOpenWhenResolutionFails() = runTest(dispatcher) {
+        placeSearchRepository.resolveHandler = {
+            PlaceResolutionResult.Failure(PlaceSearchError.NETWORK)
+        }
+
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.selectPlace(warsaw)
+        advanceUntilIdle()
+
+        assertEquals(
+            PlaceSearchError.NETWORK,
+            viewModel.uiState.value.placeSearchError
+        )
+        assertEquals(1L, viewModel.uiState.value.activePlaceSegmentId)
+        assertNull(viewModel.uiState.value.segments.single().origin)
+        assertFalse(viewModel.uiState.value.isResolvingPlace)
+    }
+
+    @Test
+    fun ignoresRepeatedSelectionWhileResolutionIsInProgress() = runTest(dispatcher) {
+        placeSearchRepository.resolveHandler = {
+            delay(1_000)
+            PlaceResolutionResult.Success(it)
+        }
+
+        viewModel.openPlacePicker(1, isOrigin = true)
+        viewModel.selectPlace(warsaw)
+        viewModel.selectPlace(warsaw)
+        advanceUntilIdle()
+
+        assertEquals(1, placeSearchRepository.resolveCalls)
     }
 }

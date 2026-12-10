@@ -59,9 +59,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.PlaceSearchError
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.domain.model.TripTransportType
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.PrimaryButton
 import com.example.map.ui.theme.BackgroundDark
@@ -71,11 +72,11 @@ import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
 import com.example.map.ui.viewmodels.trip.TripManagerUiState
-import sh.calvin.reorderable.ReorderableColumn
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import sh.calvin.reorderable.ReorderableColumn
 
 private enum class DateField {
     START,
@@ -633,15 +634,13 @@ private fun PlaceSearchDialog(
 
                 when {
                     state.isSearchingPlaces -> Text("Wyszukiwanie…")
+                    state.isResolvingPlace -> Text("Wybieranie miejsca…")
                     state.placeSearchError != null ->
-                        Text(state.placeSearchError, color = DangerRed)
-
+                        Text(state.placeSearchError.message(), color = DangerRed)
                     state.placeQuery.trim().length < 2 ->
                         Text("Wpisz co najmniej 2 znaki.")
-
                     state.placeResults.isEmpty() ->
                         Text("Brak pasujących miejsc.")
-
                     else -> {
                         Column(
                             modifier = Modifier
@@ -655,7 +654,9 @@ private fun PlaceSearchDialog(
                                     color = Color.White,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { onPlaceSelected(place) }
+                                        .clickable(enabled = !state.isResolvingPlace) {
+                                            onPlaceSelected(place)
+                                        }
                                         .padding(vertical = 12.dp)
                                         .testTag("trip_place_result_${place.id}")
                                 )
@@ -689,4 +690,21 @@ private fun formatDate(millis: Long): String {
         timeZone = TimeZone.getTimeZone("UTC")
     }
     return formatter.format(Date(millis))
+}
+
+private fun PlaceSearchError.message(): String = when (this) {
+    PlaceSearchError.TIMEOUT ->
+        "Przekroczono czas oczekiwania na odpowiedź. Spróbuj ponownie."
+
+    PlaceSearchError.RATE_LIMITED ->
+        "Zbyt wiele wyszukiwań. Odczekaj chwilę i spróbuj ponownie."
+
+    PlaceSearchError.NETWORK ->
+        "Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie."
+
+    PlaceSearchError.INVALID_QUERY ->
+        "Wpisz maksymalnie 100 znaków."
+
+    PlaceSearchError.UNKNOWN ->
+        "Nie udało się wyszukać miejsc."
 }

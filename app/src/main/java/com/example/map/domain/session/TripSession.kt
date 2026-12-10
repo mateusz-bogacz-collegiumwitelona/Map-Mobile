@@ -2,17 +2,24 @@ package com.example.map.domain.session
 
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.PlaceResolutionResult
+import com.example.map.domain.model.trip.PlaceSearchResult
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
+import com.example.map.domain.repository.PlaceSearchRepository
 import com.example.map.domain.repository.TripRepository
 
 class TripSession(
-    private val tripRepository: TripRepository
+    private val tripRepository: TripRepository,
+    private val placeSearchRepository: PlaceSearchRepository
 ) {
-    suspend fun searchPlaces(query: String): List<PlaceOption> =
-        tripRepository.searchPlaces(query)
+    suspend fun searchPlaces(query: String): PlaceSearchResult =
+        placeSearchRepository.search(query)
+
+    suspend fun resolvePlace(place: PlaceOption): PlaceResolutionResult =
+        placeSearchRepository.resolve(place)
 
     suspend fun getTrips(
         searchTerm: String? = null,
