@@ -14,6 +14,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import com.example.map.domain.model.TripTransportType
+import com.example.map.domain.model.geo.GeoPoint
+import com.example.map.domain.model.trip.TripRoute
+import com.example.map.domain.model.trip.TripRouteSegment
+import java.io.IOException
+import java.time.Instant
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -199,4 +205,144 @@ class TripManagerViewModelTest {
         )
         assertTrue(viewModel.uiState.value.isSaved)
     }
+
+    @Test
+    fun loadsSavedRoutesAndRequestsTheTripYear() = runTest(dispatcher) {
+        val tripId = "trip-1"
+        val savedSegment = routeSegmentForTest("server-segment-1")
+        repository.tripDetails[tripId] = TripDetails(
+            id = tripId,
+            draft = TripDraft(
+                title = "Wyjazd",
+                description = null,
+                startDateMillis = Instant.parse("2026-05-01T00:00:00Z").toEpochMilli(),
+                endDateMillis = null,
+                segments = listOf(
+                    TripSegmentDraft(
+                        id = 1L,
+                        serverSegmentId = "server-segment-1",
+                        origin = wroclaw,
+                        destination = warsaw
+                    )
+                )
+            )
+        )
+        repository.tripRoutes += TripRoute(tripId, listOf(savedSegment))
+
+        viewModel.loadTrip(tripId)
+        advanceUntilIdle()
+
+        assertEquals(listOf(savedSegment), viewModel.uiState.value.routeSegments)
+        assertEquals(listOf(2026), repository.requestedRouteYears)
+        assertFalse(viewModel.uiState.value.isLoadingTrip)
+    }
+
+    @Test
+    fun editingSegmentDropsOnlyItsStaleSavedRoute() = runTest(dispatcher) {
+        val tripId = "trip-1"
+        val berlin = PlaceOption(
+            id = "berlin",
+            name = "Berlin",
+            countryName = "Niemcy",
+            countryCode = "DE",
+            latitude = 52.52,
+            longitude = 13.405
+        )
+        val paris = PlaceOption(
+            id = "paris",
+            name = "Paryż",
+            countryName = "Francja",
+            countryCode = "FR",
+            latitude = 48.8566,
+            longitude = 2.3522
+        )
+        val firstRoute = routeSegmentForTest("server-segment-1", orderIndex = 0)
+        val secondRoute = routeSegmentForTest("server-segment-2", orderIndex = 1)
+
+        repository.tripDetails[tripId] = TripDetails(
+            id = tripId,
+            draft = TripDraft(
+                title = "Wyjazd",
+                description = null,
+                startDateMillis = Instant.parse("2026-05-01T00:00:00Z").toEpochMilli(),
+                endDateMillis = null,
+                segments = listOf(
+                    TripSegmentDraft(
+                        id = 1L,
+                        serverSegmentId = "server-segment-1",
+                        origin = wroclaw,
+                        destination = warsaw
+                    ),
+                    TripSegmentDraft(
+                        id = 2L,
+                        serverSegmentId = "server-segment-2",
+                        origin = warsaw,
+                        destination = berlin
+                    )
+                )
+            )
+        )
+        repository.tripRoutes += TripRoute(tripId, listOf(firstRoute, secondRoute))
+
+        viewModel.loadTrip(tripId)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(firstRoute, secondRoute),
+            viewModel.uiState.value.routeSegments
+        )
+
+        viewModel.openPlacePicker(segmentId = 2L, isOrigin = false)
+        viewModel.selectPlace(paris)
+
+        assertEquals(listOf(firstRoute), viewModel.uiState.value.routeSegments)
+    }
+
+    @Test
+    fun keepsEditorLoadedWhenSavedRouteFetchFails() = runTest(dispatcher) {
+        val tripId = "trip-1"
+        repository.tripDetails[tripId] = TripDetails(
+            id = tripId,
+            draft = TripDraft(
+                title = "Wyjazd",
+                description = null,
+                startDateMillis = Instant.parse("2026-05-01T00:00:00Z").toEpochMilli(),
+                endDateMillis = null,
+                segments = listOf(
+                    TripSegmentDraft(
+                        id = 1L,
+                        serverSegmentId = "server-segment-1",
+                        origin = wroclaw,
+                        destination = warsaw
+                    )
+                )
+            )
+        )
+        repository.getTripRoutesError = IOException("route fetch failed")
+
+        viewModel.loadTrip(tripId)
+        advanceUntilIdle()
+
+        assertEquals(tripId, viewModel.uiState.value.tripId)
+        assertTrue(viewModel.uiState.value.routeSegments.isEmpty())
+        assertNull(viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.uiState.value.isLoadingTrip)
+    }
+
+    private fun routeSegmentForTest(
+        segmentId: String,
+        orderIndex: Int = 0
+    ) = TripRouteSegment(
+        segmentId = segmentId,
+        orderIndex = orderIndex,
+        transportType = TripTransportType.CAR,
+        distanceKm = 100.0,
+        isFallbackRoute = true,
+        originName = "Wrocław",
+        destinationName = "Warszawa",
+        coordinates = listOf(
+            GeoPoint(51.1079, 17.0385),
+            GeoPoint(52.2297, 21.0122)
+        )
+    )
 }

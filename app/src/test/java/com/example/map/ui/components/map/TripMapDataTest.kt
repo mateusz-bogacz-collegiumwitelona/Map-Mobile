@@ -6,6 +6,7 @@ import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripSegmentDraft
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TripMapDataTest {
@@ -75,6 +76,142 @@ class TripMapDataTest {
                 GeoPoint(52.52, 13.40)
             ),
             lines.single().points
+        )
+    }
+
+    @Test
+    fun skipsSegmentsWithInvalidCoordinates() {
+        val valid = place("valid", "Wrocław", 51.1079, 17.0385)
+        val invalid = place("invalid", "Błędne miejsce", 91.0, 181.0)
+        val segment = TripSegmentDraft(
+            id = 1L,
+            origin = valid,
+            destination = invalid
+        )
+
+        assertTrue(
+            tripSegmentsToMapLines(
+                segments = listOf(segment),
+                savedRouteSegments = emptyList()
+            ).isEmpty()
+        )
+        assertEquals(
+            listOf(GeoPoint(51.1079, 17.0385)),
+            tripSegmentsToMapMarkers(listOf(segment)).map { it.point }
+        )
+    }
+
+    @Test
+    fun fallsBackWhenSavedRouteHasEmptyOrSingleCoordinate() {
+        val warsaw = place("warsaw", "Warszawa", 52.23, 21.01)
+        val berlin = place("berlin", "Berlin", 52.52, 13.40)
+        val segment = TripSegmentDraft(
+            id = 1L,
+            serverSegmentId = "segment-a",
+            origin = warsaw,
+            destination = berlin
+        )
+
+        val staleRoutes = listOf(
+            route("segment-a", 0, emptyList()),
+            route("segment-a", 0, listOf(GeoPoint(52.23, 21.01)))
+        )
+
+        staleRoutes.forEach { staleRoute ->
+            val line = tripSegmentsToMapLines(
+                segments = listOf(segment),
+                savedRouteSegments = listOf(staleRoute)
+            ).single()
+
+            assertEquals(
+                listOf(GeoPoint(52.23, 21.01), GeoPoint(52.52, 13.40)),
+                line.points
+            )
+        }
+    }
+
+    @Test
+    fun ignoresSavedRoutesWhenSegmentIdIsDuplicated() {
+        val warsaw = place("warsaw", "Warszawa", 52.23, 21.01)
+        val berlin = place("berlin", "Berlin", 52.52, 13.40)
+        val segment = TripSegmentDraft(
+            id = 1L,
+            serverSegmentId = "segment-a",
+            origin = warsaw,
+            destination = berlin
+        )
+
+        val savedRoutes = listOf(
+            route(
+                "segment-a",
+                0,
+                listOf(
+                    GeoPoint(52.23, 21.01),
+                    GeoPoint(51.0, 20.0),
+                    GeoPoint(52.52, 13.40)
+                )
+            ),
+            route(
+                "segment-a",
+                0,
+                listOf(
+                    GeoPoint(52.23, 21.01),
+                    GeoPoint(50.0, 18.0),
+                    GeoPoint(52.52, 13.40)
+                )
+            )
+        )
+
+        val line = tripSegmentsToMapLines(
+            segments = listOf(segment),
+            savedRouteSegments = savedRoutes
+        ).single()
+
+        assertEquals(
+            listOf(GeoPoint(52.23, 21.01), GeoPoint(52.52, 13.40)),
+            line.points
+        )
+    }
+
+    @Test
+    fun usesFreshRouteAndFallsBackForPartiallyStaleRoutes() {
+        val wroclaw = place("wroclaw", "Wrocław", 51.1079, 17.0385)
+        val warsaw = place("warsaw", "Warszawa", 52.2297, 21.0122)
+        val berlin = place("berlin", "Berlin", 52.52, 13.40)
+
+        val segments = listOf(
+            TripSegmentDraft(
+                id = 1L,
+                serverSegmentId = "segment-a",
+                origin = wroclaw,
+                destination = warsaw
+            ),
+            TripSegmentDraft(
+                id = 2L,
+                serverSegmentId = "segment-b",
+                origin = warsaw,
+                destination = berlin
+            )
+        )
+
+        val freshRoute = listOf(
+            GeoPoint(51.1079, 17.0385),
+            GeoPoint(51.8, 19.0),
+            GeoPoint(52.2297, 21.0122)
+        )
+
+        val lines = tripSegmentsToMapLines(
+            segments = segments,
+            savedRouteSegments = listOf(
+                route("segment-a", 0, freshRoute),
+                route("segment-b", 1, listOf(GeoPoint(52.2297, 21.0122)))
+            )
+        )
+
+        assertEquals(freshRoute, lines[0].points)
+        assertEquals(
+            listOf(GeoPoint(52.2297, 21.0122), GeoPoint(52.52, 13.40)),
+            lines[1].points
         )
     }
 

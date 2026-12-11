@@ -7,6 +7,12 @@ import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteCoordinateResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteSegmentResponse
+import com.example.map.domain.model.geo.GeoPoint
+import com.example.map.domain.model.trip.TripRoute
+import com.example.map.domain.model.trip.TripRouteSegment
+import com.example.map.domain.model.TripTransportType
 import com.example.map.data.remote.service.TripApiService
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TransportType
@@ -182,10 +188,111 @@ class TripRepositoryImplTest {
             repository.getUserTrips()
             fail("Expected CancellationException to be rethrown")
         } catch (_: CancellationException) {
-            // OK - musi przelecieć dalej, żeby Retrofit anulował request HTTP
         }
     }
 
+    @Test
+    fun getTripRoutesMapsResponseAndForwardsRequestedYear() = runTest {
+        service.routesResponse = Response.success(
+            ApiEnvelope(
+                isSuccess = true,
+                data = listOf(
+                    TripRouteResponse(
+                        tripId = "trip-1",
+                        title = "Wyjazd",
+                        startDate = "2026-05-01T00:00:00Z",
+                        segments = listOf(
+                            TripRouteSegmentResponse(
+                                segmentId = "segment-1",
+                                orderIndex = 0,
+                                transportType = "CAR",
+                                distanceKm = 300.0,
+                                isFallbackRoute = true,
+                                originName = "Wrocław",
+                                destinationName = "Warszawa",
+                                coordinates = listOf(
+                                    TripRouteCoordinateResponse(51.1079, 17.0385),
+                                    TripRouteCoordinateResponse(52.2297, 21.0122)
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+
+        val result = repository.getTripRoutes(year = 2026)
+
+        assertEquals(2026, service.lastRequestedYear)
+        assertEquals(
+            listOf(
+                TripRoute(
+                    tripId = "trip-1",
+                    segments = listOf(
+                        TripRouteSegment(
+                            segmentId = "segment-1",
+                            orderIndex = 0,
+                            transportType = TripTransportType.CAR,
+                            distanceKm = 300.0,
+                            isFallbackRoute = true,
+                            originName = "Wrocław",
+                            destinationName = "Warszawa",
+                            coordinates = listOf(
+                                GeoPoint(51.1079, 17.0385),
+                                GeoPoint(52.2297, 21.0122)
+                            )
+                        )
+                    )
+                )
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun getTripRoutesReturnsEmptyListForSuccessfulEmptyResponse() = runTest {
+        service.routesResponse = Response.success(
+            ApiEnvelope(
+                isSuccess = true,
+                data = emptyList()
+            )
+        )
+
+        assertEquals(emptyList<TripRoute>(), repository.getTripRoutes(year = 2026))
+        assertEquals(2026, service.lastRequestedYear)
+    }
+
+    @Test
+    fun getTripRoutesThrowsIOExceptionForApiError() = runTest {
+        service.routesResponse = routeErrorResponse(
+            status = 503,
+            message = "Nie udało się pobrać tras."
+        )
+
+        try {
+            repository.getTripRoutes(year = 2026)
+            fail("Expected IOException")
+        } catch (exception: IOException) {
+            assertEquals("Nie udało się pobrać tras.", exception.message)
+        }
+    }
+
+    private fun routeErrorResponse(
+        status: Int,
+        message: String
+    ): Response<ApiEnvelope<List<TripRouteResponse>>> {
+        val body = json.encodeToString(
+            ApiEnvelope<List<TripRouteResponse>>(
+                isSuccess = false,
+                message = message
+            )
+        )
+
+        return Response.error(
+            status,
+            body.toResponseBody("application/json".toMediaType())
+        )
+    }
     private fun errorResponse(
         status: Int,
         errorCode: String? = null,
@@ -216,6 +323,15 @@ private class FakeTripApiService : TripApiService {
         )
     var exception: Exception? = null
 
+    var routesResponse: Response<ApiEnvelope<List<TripRouteResponse>>> =
+        Response.success(
+            ApiEnvelope(
+                isSuccess = true,
+                data = emptyList()
+            )
+        )
+    var routesException: Exception? = null
+    var lastRequestedYear: Int? = null
     var lastPageNumber: Int? = null
     var lastPageSize: Int? = null
     var lastSortBy: String? = null
@@ -252,8 +368,11 @@ private class FakeTripApiService : TripApiService {
 
     override suspend fun getTripRoutes(
         year: Int?
-    ): Response<ApiEnvelope<List<TripRouteResponse>>> =
-        throw NotImplementedError()
+    ): Response<ApiEnvelope<List<TripRouteResponse>>> {
+        lastRequestedYear = year
+        routesException?.let { throw it }
+        return routesResponse
+    }
 
     override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<TripDetailsResponse>> =
         throw NotImplementedError()

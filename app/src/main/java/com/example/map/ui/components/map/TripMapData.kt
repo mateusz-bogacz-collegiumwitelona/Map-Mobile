@@ -14,18 +14,26 @@ fun tripSegmentsToMapLines(
     segments: List<TripSegmentDraft>,
     savedRouteSegments: List<TripRouteSegment>
 ): List<TripMapPolyline> {
-    val savedRoutesById = savedRouteSegments.associateBy { it.segmentId }
+    val savedRoutesById = savedRouteSegments
+        .groupBy { it.segmentId }
+        .filterValues { it.size == 1 }
+        .mapValues { (_, routes) -> routes.single() }
 
-    return segments.mapIndexedNotNull { index, segment ->
-        val origin = segment.origin ?: return@mapIndexedNotNull null
-        val destination = segment.destination ?: return@mapIndexedNotNull null
+    return segments.mapNotNull { segment ->
+        val origin = segment.origin ?: return@mapNotNull null
+        val destination = segment.destination ?: return@mapNotNull null
+        val originPoint = origin.toValidGeoPointOrNull() ?: return@mapNotNull null
+        val destinationPoint =
+            destination.toValidGeoPointOrNull() ?: return@mapNotNull null
+
         val savedPoints = segment.serverSegmentId
             ?.let { savedRoutesById[it]?.coordinates }
             ?.takeIf { it.size >= 2 }
+
         val points = savedPoints ?: routeGeometryCalculator.calculate(
             segment.transportType.toGeometryTransportType(),
-            GeoPoint(origin.latitude, origin.longitude),
-            GeoPoint(destination.latitude, destination.longitude)
+            originPoint,
+            destinationPoint
         ).points
 
         TripMapPolyline(
@@ -51,12 +59,19 @@ fun tripSegmentsToMapMarkers(
             }
         }
     }.distinctBy { (place, _) -> place.id }
+        .filter { (place, _) -> place.toValidGeoPointOrNull() != null }
 
     return places.mapIndexed { index, (place, color) ->
         place.toMapMarker(index, color)
     }
 }
 
+private fun PlaceOption.toValidGeoPointOrNull(): GeoPoint? {
+    if (!latitude.isFinite() || !longitude.isFinite()) return null
+    if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
+
+    return GeoPoint(latitude, longitude)
+}
 private fun PlaceOption.toMapMarker(index: Int, color: String): TripMapMarker =
     TripMapMarker(
         id = "place-$index-$id",
