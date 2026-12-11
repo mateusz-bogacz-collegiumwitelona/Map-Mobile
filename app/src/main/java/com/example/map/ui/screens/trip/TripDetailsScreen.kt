@@ -59,6 +59,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.draw.clipToBounds
 
 @Composable
 fun TripDetailsScreen(
@@ -91,6 +93,7 @@ fun TripDetailsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
+            .clipToBounds()
             .onGloballyPositioned { coordinates ->
                 rootPositionInWindow = coordinates.positionInWindow()
                 updateMapBounds()
@@ -101,145 +104,110 @@ fun TripDetailsScreen(
                 .fillMaxSize()
                 .background(BackgroundDark)
         ) {
-        Header(
-            title = "Map",
-            onSettingsClick = onSettingsClick,
-            onLogoutClick = onLogoutClick
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = trip?.draft?.title ?: "Szczegóły podróży",
-                color = TextGray,
-                fontSize = 26.sp,
-                modifier = Modifier.weight(1f)
-            )
-
-            Surface(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .testTag("trip_details_back_button"),
-                onClick = onBackClick,
-                color = ButtonLight,
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Wróć",
-                    tint = TextGray,
-                    modifier = Modifier.padding(9.dp)
-                )
-            }
-        }
-
-        when {
-            state.isLoading -> {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(24.dp),
-                    color = ButtonLight
-                )
-            }
-
-            state.errorMessage != null -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = state.errorMessage,
-                        color = DangerRed
+            Spacer(modifier = Modifier.height(64.dp))
+            Spacer(modifier = Modifier.height(66.dp))
+            when {
+                state.isLoading -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .padding(24.dp),
+                        color = ButtonLight
                     )
-                    TextButton(onClick = onRetryClick) {
-                        Text("Spróbuj ponownie")
-                    }
                 }
-            }
 
-            trip != null -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = trip.draft.description
-                            ?.takeIf(String::isNotBlank)
-                            ?: "Brak opisu podróży.",
-                        color = TextGray,
-                        fontSize = 16.sp
-                    )
-
-                    InfoCard(
-                        title = "Całkowity dystans",
-                        value = formatDistance(state.totalDistanceKm)
-                    )
-
-                    val dateRange =
-                        "${formatDate(trip.draft.startDateMillis)} – " +
-                                (trip.draft.endDateMillis?.let(::formatDate) ?: "Trwa")
-
-                    InfoCard(
-                        title = "Termin podróży",
-                        value = dateRange
-                    )
-
-                    Text(
-                        text = "Trasa na mapie",
-                        color = Color.White,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-
-                    Box(
+                state.errorMessage != null -> {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(250.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .onGloballyPositioned { coordinates ->
-                                val position = coordinates.positionInWindow()
-                                val size = coordinates.size
-                                mapAnchorBoundsInWindow = Rect(
-                                    left = position.x,
-                                    top = position.y,
-                                    right = position.x + size.width,
-                                    bottom = position.y + size.height
-                                )
-                                updateMapBounds()
-                            }
-                    )
-
-                    Text(
-                        text = "Odcinki trasy",
-                        color = Color.White,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-
-                    trip.segmentDetails.forEachIndexed { index, segment ->
-                        SegmentDetailsCard(
-                            number = index + 1,
-                            segment = segment
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = state.errorMessage,
+                            color = DangerRed
                         )
+                        TextButton(onClick = onRetryClick) {
+                            Text("Spróbuj ponownie")
+                        }
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                trip != null -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = trip.draft.description
+                                ?.takeIf(String::isNotBlank)
+                                ?: "Brak opisu podróży.",
+                            color = TextGray,
+                            fontSize = 16.sp
+                        )
+
+                        InfoCard(
+                            title = "Całkowity dystans",
+                            value = formatDistance(state.totalDistanceKm)
+                        )
+
+                        val dateRange =
+                            "${formatDate(trip.draft.startDateMillis)} – " +
+                                    (trip.draft.endDateMillis?.let(::formatDate) ?: "Trwa")
+
+                        InfoCard(
+                            title = "Termin podróży",
+                            value = dateRange
+                        )
+
+                        Text(
+                            text = "Trasa na mapie",
+                            color = Color.White,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(250.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .onGloballyPositioned { coordinates ->
+                                    val position = coordinates.positionInWindow()
+                                    val size = coordinates.size
+                                    mapAnchorBoundsInWindow = Rect(
+                                        left = position.x,
+                                        top = position.y,
+                                        right = position.x + size.width,
+                                        bottom = position.y + size.height
+                                    )
+                                    updateMapBounds()
+                                }
+                        )
+
+                        Text(
+                            text = "Odcinki trasy",
+                            color = Color.White,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+
+                        trip.segmentDetails.forEachIndexed { index, segment ->
+                            SegmentDetailsCard(
+                                number = index + 1,
+                                segment = segment
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                 }
             }
-        }
         }
 
         if (trip != null) {
@@ -276,6 +244,51 @@ fun TripDetailsScreen(
                     markers = tripSegmentsToMapMarkers(trip.draft.segments),
                     allowRoadSelection = false
                 )
+            }
+            if (!isMapFullscreen) {
+                Header(
+                    title = "Map",
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .zIndex(3f),
+                    onSettingsClick = onSettingsClick,
+                    onLogoutClick = onLogoutClick
+                )
+
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .zIndex(3f)
+                        .padding(top = 64.dp)
+                        .fillMaxWidth()
+                        .background(BackgroundDark)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = trip?.draft?.title ?: "Szczegóły podróży",
+                        color = TextGray,
+                        fontSize = 26.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .testTag("trip_details_back_button"),
+                        onClick = onBackClick,
+                        color = ButtonLight,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Wróć",
+                            tint = TextGray,
+                            modifier = Modifier.padding(9.dp)
+                        )
+                    }
+                }
             }
         }
     }

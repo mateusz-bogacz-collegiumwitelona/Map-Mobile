@@ -53,6 +53,7 @@ import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import android.view.MotionEvent
 import android.util.Log
+import org.maplibre.android.maps.MapLibreMapOptions
 
 private const val OPENFREEMAP_STYLE =
     "https://tiles.openfreemap.org/styles/liberty"
@@ -184,7 +185,10 @@ private fun MapLibreSurface(
     val mapView = remember(context) {
         MapLibre.getInstance(context.applicationContext)
 
-        MapView(context).also { mapView ->
+        MapView(
+            context,
+            MapLibreMapOptions().textureMode(true)
+        ).also { mapView ->
             mapView.onCreate(null)
 
             mapView.setOnTouchListener { view, event ->

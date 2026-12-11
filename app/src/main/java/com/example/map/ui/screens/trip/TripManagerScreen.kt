@@ -89,6 +89,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
+import androidx.compose.ui.draw.clipToBounds
 
 private enum class DateField {
     START,
@@ -140,6 +141,7 @@ fun TripManagerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
+            .clipToBounds()
             .onGloballyPositioned { coordinates ->
                 rootPositionInWindow = coordinates.positionInWindow()
                 updateMapBounds()
@@ -150,244 +152,204 @@ fun TripManagerScreen(
                 .fillMaxSize()
                 .background(BackgroundDark)
         ) {
-        Header(
-            title = "Map",
-            onProfileClick = onProfileClick,
-            onSettingsClick = onSettingsClick,
-            onLogoutClick = onLogoutClick
-        )
+            Spacer(modifier = Modifier.height(64.dp))
+            Spacer(modifier = Modifier.height(66.dp))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = if (state.tripId == null) {
-                    "Dodawanie podróży"
-                } else {
-                    "Edycja podróży"
-                },
-                color = Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Medium
-            )
-
-            Surface(
+            Column(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onBackClick)
-                    .testTag("trip_manager_back_button"),
-                color = ButtonLight,
-                shape = RoundedCornerShape(8.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Wróć",
-                    tint = TextGray,
-                    modifier = Modifier.padding(9.dp)
+                OutlinedTextField(
+                    value = state.title,
+                    onValueChange = onTitleChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("trip_title_field"),
+                    placeholder = { Text("Nazwa", color = TextGray) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                    colors = tripFieldColors(),
+                    shape = RoundedCornerShape(8.dp)
                 )
-            }
-        }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-        ) {
-            OutlinedTextField(
-                value = state.title,
-                onValueChange = onTitleChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("trip_title_field"),
-                placeholder = { Text("Nazwa", color = TextGray) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                colors = tripFieldColors(),
-                shape = RoundedCornerShape(8.dp)
-            )
+                Spacer(Modifier.height(12.dp))
 
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = state.description,
-                onValueChange = onDescriptionChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 100.dp)
-                    .testTag("trip_description_field"),
-                placeholder = { Text("Opis", color = TextGray) },
-                minLines = 3,
-                maxLines = 6,
-                colors = tripFieldColors(),
-                shape = RoundedCornerShape(8.dp)
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            DateButton(
-                text = state.startDateMillis?.let(::formatDate) ?: "od",
-                tag = "trip_start_date",
-                onClick = { dateField = DateField.START }
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Dodaj datę zakończenia",
-                    color = Color.White,
-                    fontSize = 14.sp
+                OutlinedTextField(
+                    value = state.description,
+                    onValueChange = onDescriptionChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 100.dp)
+                        .testTag("trip_description_field"),
+                    placeholder = { Text("Opis", color = TextGray) },
+                    minLines = 3,
+                    maxLines = 6,
+                    colors = tripFieldColors(),
+                    shape = RoundedCornerShape(8.dp)
                 )
-                Switch(
-                    checked = state.hasEndDate,
-                    onCheckedChange = onEndDateEnabledChange,
-                    modifier = Modifier.testTag("trip_end_date_toggle")
-                )
-            }
 
-            if (state.hasEndDate) {
+                Spacer(Modifier.height(12.dp))
+
                 DateButton(
-                    text = state.endDateMillis?.let(::formatDate) ?: "do",
-                    tag = "trip_end_date",
-                    onClick = { dateField = DateField.END }
+                    text = state.startDateMillis?.let(::formatDate) ?: "od",
+                    tag = "trip_start_date",
+                    onClick = { dateField = DateField.START }
                 )
-            }
 
-            Text(
-                text = "Mapa trasy",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium
-            )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Dodaj datę zakończenia",
+                        color = Color.White,
+                        fontSize = 14.sp
+                    )
+                    Switch(
+                        checked = state.hasEndDate,
+                        onCheckedChange = onEndDateEnabledChange,
+                        modifier = Modifier.testTag("trip_end_date_toggle")
+                    )
+                }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .onGloballyPositioned { coordinates ->
-                        val position = coordinates.positionInWindow()
-                        val size = coordinates.size
-                        mapAnchorBoundsInWindow = Rect(
-                            left = position.x,
-                            top = position.y,
-                            right = position.x + size.width,
-                            bottom = position.y + size.height
-                        )
-                        updateMapBounds()
-                    }
-            )
+                if (state.hasEndDate) {
+                    DateButton(
+                        text = state.endDateMillis?.let(::formatDate) ?: "do",
+                        tag = "trip_end_date",
+                        onClick = { dateField = DateField.END }
+                    )
+                }
 
-            Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "Mapa trasy",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium
+                )
 
-            ReorderableColumn(
-                modifier = Modifier.fillMaxWidth(),
-                list = state.segments,
-                onSettle = onMoveSegment,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) { index, segment, isDragging ->
-                key(segment.id) {
-                    ReorderableItem {
-                        val elevation by animateDpAsState(
-                            targetValue = if (isDragging) 12.dp else 0.dp,
-                            label = "trip_segment_elevation"
-                        )
-                        val scale by animateFloatAsState(
-                            targetValue = if (isDragging) 1.03f else 1f,
-                            label = "trip_segment_scale"
-                        )
-
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                }
-                                .zIndex(if (isDragging) 1f else 0f),
-                            color = Color.Transparent,
-                            shadowElevation = elevation,
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            TripSegmentCard(
-                                index = index,
-                                segment = segment,
-                                canRemove = state.segments.size > 1,
-                                onRemove = { onRemoveSegment(segment.id) },
-                                dragHandleModifier =
-                                    Modifier.longPressDraggableHandle(),
-                                onOpenPlacePicker = onOpenPlacePicker,
-                                onTransportTypeChange = onTransportTypeChange
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(250.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .onGloballyPositioned { coordinates ->
+                            val position = coordinates.positionInWindow()
+                            val size = coordinates.size
+                            mapAnchorBoundsInWindow = Rect(
+                                left = position.x,
+                                top = position.y,
+                                right = position.x + size.width,
+                                bottom = position.y + size.height
                             )
+                            updateMapBounds()
+                        }
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                ReorderableColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    list = state.segments,
+                    onSettle = onMoveSegment,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) { index, segment, isDragging ->
+                    key(segment.id) {
+                        ReorderableItem {
+                            val elevation by animateDpAsState(
+                                targetValue = if (isDragging) 12.dp else 0.dp,
+                                label = "trip_segment_elevation"
+                            )
+                            val scale by animateFloatAsState(
+                                targetValue = if (isDragging) 1.03f else 1f,
+                                label = "trip_segment_scale"
+                            )
+
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .graphicsLayer {
+                                        scaleX = scale
+                                        scaleY = scale
+                                    }
+                                    .zIndex(if (isDragging) 1f else 0f),
+                                color = Color.Transparent,
+                                shadowElevation = elevation,
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                TripSegmentCard(
+                                    index = index,
+                                    segment = segment,
+                                    canRemove = state.segments.size > 1,
+                                    onRemove = { onRemoveSegment(segment.id) },
+                                    dragHandleModifier =
+                                        Modifier.longPressDraggableHandle(),
+                                    onOpenPlacePicker = onOpenPlacePicker,
+                                    onTransportTypeChange = onTransportTypeChange
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
-            PrimaryButton(
-                text = "Dodaj kolejny odcinek",
-                onClick = onAddSegment,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .widthIn(min = 190.dp)
-                    .height(42.dp)
-                    .testTag("trip_add_segment_button"),
-                textColor = Black,
-                border = BorderStroke(1.dp, Color.White)
-            )
+                PrimaryButton(
+                    text = "Dodaj kolejny odcinek",
+                    onClick = onAddSegment,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(min = 190.dp)
+                        .height(42.dp)
+                        .testTag("trip_add_segment_button"),
+                    textColor = Black,
+                    border = BorderStroke(1.dp, Color.White)
+                )
 
-            state.errorMessage?.let { message ->
-                Text(
-                    text = message,
-                    color = DangerRed,
+                state.errorMessage?.let { message ->
+                    Text(
+                        text = message,
+                        color = DangerRed,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
+                            .testTag("trip_error_message")
+                    )
+                }
+
+                PrimaryButton(
+                    text = "Zapisz trasę",
+                    onClick = onSaveTrip,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                        .testTag("trip_error_message")
+                        .padding(top = 12.dp)
+                        .testTag("trip_save_button"),
+                    enabled = !state.isSaving,
+                    isLoading = state.isSaving,
+                    textColor = Black,
+                    border = BorderStroke(1.dp, Color.White)
                 )
-            }
 
-            PrimaryButton(
-                text = "Zapisz trasę",
-                onClick = onSaveTrip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .testTag("trip_save_button"),
-                enabled = !state.isSaving,
-                isLoading = state.isSaving,
-                textColor = Black,
-                border = BorderStroke(1.dp, Color.White)
-            )
-
-            OutlinedButton(
-                onClick = onBackClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp)
-                    .testTag("trip_cancel_button"),
-                border = BorderStroke(1.dp, SurfaceGray),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = TextGray
-                ),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text("Anuluj")
+                OutlinedButton(
+                    onClick = onBackClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .testTag("trip_cancel_button"),
+                    border = BorderStroke(1.dp, SurfaceGray),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = TextGray
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Anuluj")
+                }
             }
         }
-    }
 
         mapBounds?.let { bounds ->
             val mapModifier = if (isMapFullscreen) {
@@ -422,74 +384,125 @@ fun TripManagerScreen(
                 markers = tripSegmentsToMapMarkers(state.segments)
             )
         }
-    }
+        if (!isMapFullscreen) {
+            Header(
+                title = "Map",
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(3f),
+                onProfileClick = onProfileClick,
+                onSettingsClick = onSettingsClick,
+                onLogoutClick = onLogoutClick
+            )
 
-    dateField?.let { selectedField ->
-        val initialDate = when (selectedField) {
-            DateField.START -> state.startDateMillis
-            DateField.END -> state.endDateMillis
-        }
-
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = initialDate
-        )
-
-        DatePickerDialog(
-            onDismissRequest = { dateField = null },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pickerState.selectedDateMillis?.let { millis ->
-                            if (selectedField == DateField.START) {
-                                onStartDateSelected(millis)
-                            } else {
-                                onEndDateSelected(millis)
-                            }
-                        }
-                        dateField = null
-                    }
-                ) {
-                    Text("Wybierz")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { dateField = null }) {
-                    Text("Anuluj")
-                }
-            }
-        ) {
-            DatePicker(state = pickerState)
-        }
-    }
-
-    if (state.activePlaceSegmentId != null) {
-        PlaceSearchDialog(
-            state = state,
-            onClose = onClosePlacePicker,
-            onQueryChange = onPlaceQueryChange,
-            onPlaceSelected = onPlaceSelected
-        )
-    }
-
-    if (state.isSaved) {
-        AlertDialog(
-            onDismissRequest = onTripCreated,
-            title = { Text("Podróż zapisana") },
-            text = {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(3f)
+                    .padding(top = 64.dp)
+                    .fillMaxWidth()
+                    .background(BackgroundDark)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
-                    if (state.tripId == null) {
-                        "Nowa podróż została dodana."
+                    text = if (state.tripId == null) {
+                        "Dodawanie podróży"
                     } else {
-                        "Zmiany w podróży zostały zapisane."
-                    }
+                        "Edycja podróży"
+                    },
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Medium
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = onTripCreated) {
-                    Text("OK")
+
+                Surface(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onBackClick)
+                        .testTag("trip_manager_back_button"),
+                    color = ButtonLight,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Wróć",
+                        tint = TextGray,
+                        modifier = Modifier.padding(9.dp)
+                    )
                 }
             }
-        )
+        }
+
+        dateField?.let { selectedField ->
+            val initialDate = when (selectedField) {
+                DateField.START -> state.startDateMillis
+                DateField.END -> state.endDateMillis
+            }
+
+            val pickerState = rememberDatePickerState(
+                initialSelectedDateMillis = initialDate
+            )
+
+            DatePickerDialog(
+                onDismissRequest = { dateField = null },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pickerState.selectedDateMillis?.let { millis ->
+                                if (selectedField == DateField.START) {
+                                    onStartDateSelected(millis)
+                                } else {
+                                    onEndDateSelected(millis)
+                                }
+                            }
+                            dateField = null
+                        }
+                    ) {
+                        Text("Wybierz")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { dateField = null }) {
+                        Text("Anuluj")
+                    }
+                }
+            ) {
+                DatePicker(state = pickerState)
+            }
+        }
+
+        if (state.activePlaceSegmentId != null) {
+            PlaceSearchDialog(
+                state = state,
+                onClose = onClosePlacePicker,
+                onQueryChange = onPlaceQueryChange,
+                onPlaceSelected = onPlaceSelected
+            )
+        }
+
+        if (state.isSaved) {
+            AlertDialog(
+                onDismissRequest = onTripCreated,
+                title = { Text("Podróż zapisana") },
+                text = {
+                    Text(
+                        if (state.tripId == null) {
+                            "Nowa podróż została dodana."
+                        } else {
+                            "Zmiany w podróży zostały zapisane."
+                        }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = onTripCreated) {
+                        Text("OK")
+                    }
+                }
+            )
+        }
     }
 }
 
