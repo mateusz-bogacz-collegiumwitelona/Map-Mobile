@@ -3,6 +3,7 @@ package com.example.map.domain.session
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripDetails
+import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
@@ -23,6 +24,9 @@ class TripSession(
 
     suspend fun getTripDetails(tripId: String): TripDetails =
         tripRepository.getTripDetails(tripId)
+
+    suspend fun getTripRoutes(year: Int? = null): List<TripRoute> =
+        tripRepository.getTripRoutes(year)
 
     suspend fun createTrip(trip: TripDraft) {
         tripRepository.createTrip(trip)

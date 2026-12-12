@@ -8,6 +8,7 @@ import com.example.map.domain.model.trip.TripsError
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.session.TripSession
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +52,7 @@ class TripsViewModel @Inject constructor(
     private var searchDebounceJob: Job? = null
     private var lastFetchedSearchTerm: String = ""
     private var lastFailedLoad: FailedLoadType? = null
+    private val deletingTripIds = mutableSetOf<String>()
 
     init {
         loadFirstPage(isRefresh = false)
@@ -148,6 +150,51 @@ class TripsViewModel @Inject constructor(
         }
     }
 
+    fun deleteTrip(tripId: String) {
+        if (tripId in deletingTripIds) return
+
+        val currentItems = _uiState.value.items
+        val tripToRestore = currentItems.firstOrNull { it.id == tripId } ?: return
+        deletingTripIds += tripId
+        val originalIndex = currentItems.indexOf(tripToRestore)
+
+        _uiState.update { state ->
+            state.copy(
+                items = state.items.filterNot { it.id == tripId },
+                error = null,
+                errorMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                tripSession.deleteTrip(tripId)
+                refresh()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _uiState.update { state ->
+                    val restoredItems = state.items.toMutableList()
+
+                    if (restoredItems.none { it.id == tripId }) {
+                        restoredItems.add(
+                            originalIndex.coerceIn(0, restoredItems.size),
+                            tripToRestore
+                        )
+                    }
+
+                    state.copy(
+                        items = restoredItems,
+                        error = TripsError.UNKNOWN,
+                        errorMessage = exception.message
+                            ?: "Nie udało się usunąć podróży."
+                    )
+                }
+            } finally {
+                deletingTripIds -= tripId
+            }
+        }
+    }
     private fun loadFirstPage(isRefresh: Boolean) {
         fetchJob?.cancel()
         val state = _uiState.value

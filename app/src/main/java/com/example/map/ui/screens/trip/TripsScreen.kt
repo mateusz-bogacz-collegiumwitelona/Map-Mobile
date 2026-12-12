@@ -48,6 +48,13 @@ import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
 import com.example.map.ui.viewmodels.trip.TripsUiState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.map.domain.model.trip.TripSummary
 
 @Composable
 fun TripsScreen(
@@ -68,6 +75,10 @@ fun TripsScreen(
     onDeleteTripClick: (String) -> Unit = {},
     onCreateTripClick: () -> Unit = {}
 ) {
+    var tripPendingDeletion by remember {
+        mutableStateOf<TripSummary?>(null)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -116,6 +127,41 @@ fun TripsScreen(
                 }
             }
 
+            tripPendingDeletion?.let { trip ->
+                AlertDialog(
+                    onDismissRequest = {
+                        tripPendingDeletion = null
+                    },
+                    title = {
+                        Text("Usunąć podróż?")
+                    },
+                    text = {
+                        Text("Czy na pewno chcesz usunąć podróż „${trip.title}”?")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            modifier = Modifier.testTag("trip_delete_confirm"),
+                            onClick = {
+                                tripPendingDeletion = null
+                                onDeleteTripClick(trip.id)
+                            }
+                        ) {
+                            Text("Usuń", color = Color.Red)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            modifier = Modifier.testTag("trip_delete_cancel"),
+                            onClick = {
+                                tripPendingDeletion = null
+                            }
+                        ) {
+                            Text("Anuluj")
+                        }
+                    }
+                )
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             TripsSearchField(
@@ -141,7 +187,9 @@ fun TripsScreen(
                 onRetry = onRetry,
                 onViewOnMapClick = onViewOnMapClick,
                 onEditTripClick = onEditTripClick,
-                onDeleteTripClick = onDeleteTripClick,
+                onDeleteTripClick = { tripId ->
+                    tripPendingDeletion = uiState.items.firstOrNull { it.id == tripId }
+                },
                 onCreateTripClick = onCreateTripClick,
                 modifier = Modifier.weight(1f)
             )

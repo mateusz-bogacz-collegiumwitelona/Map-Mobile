@@ -5,6 +5,7 @@ import com.example.map.data.remote.dto.common.PagedResponse
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
 import kotlinx.serialization.json.JsonObject
@@ -45,6 +46,11 @@ interface TripApiService {
     suspend fun getTripDetails(
         @Path("tripId") tripId: String
     ): Response<ApiEnvelope<TripDetailsResponse>>
+
+    @GET("api/trip/routes")
+    suspend fun getTripRoutes(
+        @Query("year") year: Int? = null
+    ): Response<ApiEnvelope<List<TripRouteResponse>>>
 
     @POST("api/trip/create")
     suspend fun createTrip(

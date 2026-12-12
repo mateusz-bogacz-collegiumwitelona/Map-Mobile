@@ -14,6 +14,13 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import com.example.map.domain.model.geo.GeoPoint
+import com.example.map.domain.model.trip.TripRoute
+import com.example.map.domain.model.trip.TripRouteSegment
+import java.io.IOException
+import java.time.Instant
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,4 +89,90 @@ class TripDetailsViewModelTest {
         assertNotNull(viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isLoading)
     }
+
+    @Test
+    fun loadsSavedRoutesForTheTripAndRequestsTheTripYear() = runTest(dispatcher) {
+        val tripId = "trip-1"
+        val startDateMillis = Instant.parse("2026-05-01T00:00:00Z").toEpochMilli()
+        val details = detailsForTest(tripId, startDateMillis)
+        val savedSegment = routeSegmentForTest("segment-1")
+
+        repository.tripDetails[tripId] = details
+        repository.tripRoutes += TripRoute(tripId, listOf(savedSegment))
+
+        viewModel.loadTrip(tripId, 100.0)
+        advanceUntilIdle()
+
+        assertEquals(details, viewModel.uiState.value.trip)
+        assertEquals(listOf(savedSegment), viewModel.uiState.value.routeSegments)
+        assertEquals(listOf(2026), repository.requestedRouteYears)
+    }
+
+    @Test
+    fun leavesRoutesEmptyWhenNoRouteMatchesTheTrip() = runTest(dispatcher) {
+        val tripId = "trip-1"
+        val details = detailsForTest(
+            tripId,
+            Instant.parse("2026-05-01T00:00:00Z").toEpochMilli()
+        )
+        repository.tripDetails[tripId] = details
+        repository.tripRoutes += TripRoute(
+            tripId = "another-trip",
+            segments = listOf(routeSegmentForTest("segment-1"))
+        )
+
+        viewModel.loadTrip(tripId, 100.0)
+        advanceUntilIdle()
+
+        assertEquals(details, viewModel.uiState.value.trip)
+        assertTrue(viewModel.uiState.value.routeSegments.isEmpty())
+        assertNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun keepsTripDetailsWhenSavedRouteFetchFails() = runTest(dispatcher) {
+        val tripId = "trip-1"
+        val details = detailsForTest(
+            tripId,
+            Instant.parse("2026-05-01T00:00:00Z").toEpochMilli()
+        )
+        repository.tripDetails[tripId] = details
+        repository.getTripRoutesError = IOException("route fetch failed")
+
+        viewModel.loadTrip(tripId, 100.0)
+        advanceUntilIdle()
+
+        assertEquals(details, viewModel.uiState.value.trip)
+        assertTrue(viewModel.uiState.value.routeSegments.isEmpty())
+        assertNull(viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    private fun detailsForTest(
+        tripId: String,
+        startDateMillis: Long
+    ) = TripDetails(
+        id = tripId,
+        draft = TripDraft(
+            title = "Test",
+            description = null,
+            startDateMillis = startDateMillis,
+            endDateMillis = null,
+            segments = emptyList()
+        )
+    )
+
+    private fun routeSegmentForTest(segmentId: String) = TripRouteSegment(
+        segmentId = segmentId,
+        orderIndex = 0,
+        transportType = TripTransportType.CAR,
+        distanceKm = 100.0,
+        isFallbackRoute = true,
+        originName = "Wrocław",
+        destinationName = "Warszawa",
+        coordinates = listOf(
+            GeoPoint(51.1079, 17.0385),
+            GeoPoint(52.2297, 21.0122)
+        )
+    )
 }
