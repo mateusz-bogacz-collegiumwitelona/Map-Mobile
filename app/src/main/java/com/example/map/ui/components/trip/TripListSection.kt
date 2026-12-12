@@ -60,6 +60,8 @@ import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
 import com.example.map.ui.viewmodels.trip.TripsUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import kotlinx.coroutines.flow.filter
 import java.util.Locale
 
@@ -207,11 +209,14 @@ fun TripCard(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cardShape = RoundedCornerShape(12.dp)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(cardShape)
             .background(SurfaceGray)
+            .clickable(onClick = onViewOnMapClick)
             .padding(16.dp)
             .testTag("trip_card_${trip.id}")
     ) {
@@ -257,11 +262,16 @@ fun TripCard(
             )
         }
 
-        if (trip.transportTypes.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
             ) {
                 trip.transportTypes.distinct().forEach { type ->
                     Box(
@@ -279,36 +289,23 @@ fun TripCard(
                     }
                 }
             }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(color = BackgroundDark, thickness = 1.dp)
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(
-                onClick = onViewOnMapClick,
-                modifier = Modifier.testTag("trip_map_${trip.id}")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Map,
-                    contentDescription = null,
-                    tint = ButtonLight,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = "Zobacz na mapie", color = ButtonLight, fontSize = 13.sp)
-            }
 
             if (!isReadOnly) {
-                Row {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     IconButton(
                         onClick = onEditClick,
-                        modifier = Modifier.testTag("trip_edit_${trip.id}")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(
+                                width = 1.5.dp,
+                                color = TextGray,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .testTag("trip_edit_${trip.id}")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
@@ -316,9 +313,18 @@ fun TripCard(
                             tint = TextGray
                         )
                     }
+
                     IconButton(
                         onClick = onDeleteClick,
-                        modifier = Modifier.testTag("trip_delete_${trip.id}")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(
+                                width = 1.5.dp,
+                                color = DangerRed,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .testTag("trip_delete_${trip.id}")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
