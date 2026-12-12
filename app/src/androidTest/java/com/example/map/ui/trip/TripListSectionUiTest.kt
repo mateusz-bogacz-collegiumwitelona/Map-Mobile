@@ -63,6 +63,7 @@ class TripListSectionUiTest {
     @Test
     fun ownerModeInvokesMapEditAndDeleteCallbacks() {
         var mappedId: String? = null
+        var mapClickCount = 0
         var editedId: String? = null
         var deletedId: String? = null
 
@@ -73,19 +74,23 @@ class TripListSectionUiTest {
                 onRefresh = {},
                 onLoadMore = {},
                 onRetry = {},
-                onViewOnMapClick = { mappedId = it },
+                onViewOnMapClick = {
+                    mappedId = it
+                    mapClickCount++
+                },
                 onEditTripClick = { editedId = it },
                 onDeleteTripClick = { deletedId = it }
             )
         }
 
-        composeRule.onNodeWithTag("trip_map_trip-42").performClick()
+        composeRule.onNodeWithTag("trip_card_trip-42").performClick()
         composeRule.onNodeWithTag("trip_edit_trip-42").performClick()
         composeRule.onNodeWithTag("trip_delete_trip-42").performClick()
 
         assertEquals("trip-42", mappedId)
         assertEquals("trip-42", editedId)
         assertEquals("trip-42", deletedId)
+        assertEquals(1, mapClickCount)
     }
 
     @Test
@@ -103,7 +108,7 @@ class TripListSectionUiTest {
             )
         }
 
-        composeRule.onNodeWithTag("trip_map_trip-99").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("trip_card_trip-99").assertIsDisplayed().performClick()
         composeRule.onAllNodesWithTag("trip_edit_trip-99").assertCountEquals(0)
         composeRule.onAllNodesWithTag("trip_delete_trip-99").assertCountEquals(0)
         assertEquals("trip-99", mappedId)
