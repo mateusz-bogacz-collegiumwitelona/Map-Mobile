@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import java.time.Instant
+import java.time.ZoneOffset
 
 @HiltViewModel
 class TripManagerViewModel @Inject constructor(
@@ -44,6 +46,20 @@ class TripManagerViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val details = tripSession.getTripDetails(tripId)
+                val routeSegments = try {
+                    tripSession.getTripRoutes(
+                        year = Instant.ofEpochMilli(details.draft.startDateMillis)
+                            .atZone(ZoneOffset.UTC)
+                            .year
+                    )
+                        .firstOrNull { it.tripId == details.id }
+                        ?.segments
+                        .orEmpty()
+                } catch (routeException: CancellationException) {
+                    throw routeException
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 nextSegmentId = (details.draft.segments.size + 1).toLong()
 
                 _uiState.value = TripManagerUiState(
@@ -54,6 +70,7 @@ class TripManagerViewModel @Inject constructor(
                     hasEndDate = details.draft.endDateMillis != null,
                     endDateMillis = details.draft.endDateMillis,
                     segments = details.draft.segments,
+                    routeSegments = routeSegments,
                     isLoadingTrip = false
                 )
             } catch (exception: CancellationException) {
@@ -157,6 +174,18 @@ class TripManagerViewModel @Inject constructor(
         transportType: TripTransportType
     ) {
         _uiState.update { state ->
+            val changedSegment = state.segments.firstOrNull {
+                it.id == segmentId
+            } ?: return@update state
+
+            if (changedSegment.transportType == transportType) {
+                return@update state
+            }
+
+            val updatedRoutes = changedSegment.serverSegmentId?.let { serverId ->
+                state.routeSegments.filterNot { it.segmentId == serverId }
+            } ?: state.routeSegments
+
             state.copy(
                 segments = state.segments.map { segment ->
                     if (segment.id == segmentId) {
@@ -165,6 +194,7 @@ class TripManagerViewModel @Inject constructor(
                         segment
                     }
                 },
+                routeSegments = updatedRoutes,
                 errorMessage = null
             )
         }
@@ -272,13 +302,27 @@ class TripManagerViewModel @Inject constructor(
                     updated[nextIndex] = updated[nextIndex].copy(origin = place)
                 }
             }
+            val changedServerSegmentIds = state.segments
+                .zip(updated)
+                .mapNotNull { (before, after) ->
+                    val placesChanged =
+                        before.origin?.id != after.origin?.id ||
+                                before.destination?.id != after.destination?.id
+
+                    if (placesChanged) before.serverSegmentId else null
+                }
+                .toSet()
 
             state.copy(
                 segments = updated,
                 activePlaceSegmentId = null,
                 placeQuery = "",
                 placeResults = emptyList(),
-                errorMessage = null
+                errorMessage = null,
+                routeSegments = state.routeSegments.filterNot {
+                    it.segmentId in changedServerSegmentIds
+                },
+
             )
         }
     }

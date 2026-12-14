@@ -12,6 +12,7 @@ import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDetails
 import com.example.map.ui.screens.trip.TripDetailsScreen
 import com.example.map.ui.viewmodels.trip.TripDetailsUiState
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -67,10 +68,25 @@ class TripDetailsScreenUiTest {
         composeRule.onNodeWithText("Wyjazd do Warszawy").assertIsDisplayed()
         composeRule.onNodeWithText("Całkowity dystans").assertIsDisplayed()
         composeRule.onNodeWithText("603,68 km").assertIsDisplayed()
-        composeRule.onNodeWithText("Wrocław → Warszawa").assertIsDisplayed()
-        composeRule.onNodeWithText("Transport: Pociąg").assertIsDisplayed()
-        composeRule.onNodeWithText("Dystans: 301,84 km").assertIsDisplayed()
-        composeRule.onNodeWithText("Dystans orientacyjny").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Wrocław → Warszawa")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Transport: Pociąg")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Dystans: 301,84 km")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Dystans orientacyjny")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test

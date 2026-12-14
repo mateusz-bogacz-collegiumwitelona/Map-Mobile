@@ -148,6 +148,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.security.crypto)
@@ -170,6 +171,7 @@ dependencies {
 
     kspAndroidTest(libs.hilt.compiler)
     implementation(libs.reorderable)
+    implementation(libs.maplibre.android)
 }
 
 tasks.withType<AbstractTestTask>().configureEach {

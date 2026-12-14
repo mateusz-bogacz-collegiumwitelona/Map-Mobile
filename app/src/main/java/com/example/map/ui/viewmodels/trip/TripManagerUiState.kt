@@ -2,6 +2,7 @@ package com.example.map.ui.viewmodels.trip
 
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.domain.model.trip.TripRouteSegment
 import kotlin.math.abs
 
 data class TripManagerUiState(
@@ -13,6 +14,7 @@ data class TripManagerUiState(
     val hasEndDate: Boolean = false,
     val endDateMillis: Long? = null,
     val segments: List<TripSegmentDraft> = listOf(TripSegmentDraft(id = 1)),
+    val routeSegments: List<TripRouteSegment> = emptyList(),
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
     val errorMessage: String? = null,
