@@ -51,6 +51,26 @@ class HomeScreenTest {
     }
 
     @Test
+    fun discoverUsersButtonCallsCallback() {
+        var discoverClicked = false
+
+        composeRule.setContent {
+            HomeScreen(
+                onProfileClick = {},
+                onLogoutClick = {},
+                uiState = HomeUiState(isLoading = false),
+                onDiscoverUsersClick = { discoverClicked = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("home_discover_users_button").performClick()
+
+        composeRule.runOnIdle {
+            assertTrue(discoverClicked)
+        }
+    }
+
+    @Test
     fun profileErrorRetryButtonCallsCallback() {
         var retryClicked = false
 
