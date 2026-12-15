@@ -4,21 +4,29 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.PlaceResolutionResult
+import com.example.map.domain.model.trip.PlaceSearchError
+import com.example.map.domain.model.trip.PlaceSearchResult
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.domain.session.TripSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import java.time.Instant
 import java.time.ZoneOffset
 
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TripManagerViewModel @Inject constructor(
     private val tripSession: TripSession
@@ -26,6 +34,14 @@ class TripManagerViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(TripManagerUiState())
     val uiState = _uiState.asStateFlow()
+
+    private val placeQueryFlow = MutableStateFlow("")
+    private var placeSearchJob: Job? = null
+    private var placeResolveJob: Job? = null
+
+    init {
+        observePlaceQuery()
+    }
 
     fun loadTrip(tripId: String?) {
         if (tripId == null) {
@@ -89,7 +105,6 @@ class TripManagerViewModel @Inject constructor(
 
     private var nextSegmentId = 2L
     private var loadedTripId: String? = null
-    private var placeSearchJob: Job? = null
 
     fun onTitleChange(value: String) {
         _uiState.update { it.copy(title = value, errorMessage = null) }
@@ -201,34 +216,39 @@ class TripManagerViewModel @Inject constructor(
     }
 
     fun openPlacePicker(segmentId: Long, isOrigin: Boolean) {
-        placeSearchJob?.cancel()
+        placeResolveJob?.cancel()
+        placeQueryFlow.value = ""
+
         _uiState.update {
             it.copy(
                 activePlaceSegmentId = segmentId,
                 activePlaceIsOrigin = isOrigin,
                 placeQuery = "",
                 placeResults = emptyList(),
-                placeSearchError = null
+                placeSearchError = null,
+                isSearchingPlaces = false,
+                isResolvingPlace = false
             )
         }
     }
 
     fun closePlacePicker() {
-        placeSearchJob?.cancel()
+        placeResolveJob?.cancel()
+        placeQueryFlow.value = ""
+
         _uiState.update {
             it.copy(
                 activePlaceSegmentId = null,
                 placeQuery = "",
                 placeResults = emptyList(),
                 isSearchingPlaces = false,
+                isResolvingPlace = false,
                 placeSearchError = null
             )
         }
     }
 
     fun onPlaceQueryChange(value: String) {
-        placeSearchJob?.cancel()
-
         _uiState.update {
             it.copy(
                 placeQuery = value,
@@ -239,42 +259,113 @@ class TripManagerViewModel @Inject constructor(
         }
 
         val query = value.trim()
-        if (query.length < 2) return
 
-        if (query.length > 100) {
+        if (query.length > MAX_QUERY_LENGTH) {
             _uiState.update {
-                it.copy(placeSearchError = "Wpisz maksymalnie 100 znaków.")
+                it.copy(placeSearchError = PlaceSearchError.INVALID_QUERY)
             }
+            placeQueryFlow.value = ""
             return
         }
 
-        placeSearchJob = viewModelScope.launch {
-            delay(300)
+        placeQueryFlow.value = value
+    }
 
-            _uiState.update { it.copy(isSearchingPlaces = true) }
+    fun selectPlace(place: PlaceOption) {
+        if (_uiState.value.isResolvingPlace) return
 
-            try {
-                val results = tripSession.searchPlaces(query)
-                _uiState.update {
-                    it.copy(
-                        isSearchingPlaces = false,
-                        placeResults = results
-                    )
+        placeResolveJob?.cancel()
+        _uiState.update {
+            it.copy(isResolvingPlace = true, placeSearchError = null)
+        }
+
+        placeResolveJob = viewModelScope.launch {
+            when (val result = tripSession.resolvePlace(place)) {
+                is PlaceResolutionResult.Success -> {
+                    applySelectedPlace(result.place)
+                    placeQueryFlow.value = ""
+                    _uiState.update { it.copy(isResolvingPlace = false) }
                 }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isSearchingPlaces = false,
-                        placeSearchError = "Nie udało się wyszukać miejsc."
-                    )
+
+                is PlaceResolutionResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isResolvingPlace = false,
+                            placeSearchError = result.error
+                        )
+                    }
                 }
             }
         }
     }
 
-    fun selectPlace(place: PlaceOption) {
+    private fun observePlaceQuery() {
+        placeSearchJob?.cancel()
+        placeSearchJob = viewModelScope.launch {
+            placeQueryFlow
+                .debounce(SEARCH_DEBOUNCE_MILLIS)
+                .mapLatest { rawQuery ->
+                    val query = rawQuery.trim()
+
+                    if (query.length < MIN_QUERY_LENGTH) {
+                        _uiState.update {
+                            it.copy(
+                                isSearchingPlaces = false,
+                                placeResults = emptyList()
+                            )
+                        }
+                        return@mapLatest
+                    }
+
+                    _uiState.update {
+                        it.copy(
+                            isSearchingPlaces = true,
+                            placeSearchError = null
+                        )
+                    }
+
+                    when (val result = tripSession.searchPlaces(query)) {
+                        is PlaceSearchResult.Success ->
+                            applySearchResult(query, result.places)
+
+                        PlaceSearchResult.Empty ->
+                            applySearchResult(query, emptyList())
+
+                        is PlaceSearchResult.Failure ->
+                            applySearchFailure(query, result.error)
+                    }
+                }
+                .collect()
+        }
+    }
+
+    private fun applySearchResult(query: String, places: List<PlaceOption>) {
+        if (!isCurrentQuery(query)) return
+
+        _uiState.update {
+            it.copy(
+                isSearchingPlaces = false,
+                placeResults = places
+            )
+        }
+    }
+
+    private fun applySearchFailure(query: String, error: PlaceSearchError) {
+        if (!isCurrentQuery(query)) return
+
+        _uiState.update {
+            it.copy(
+                isSearchingPlaces = false,
+                placeResults = emptyList(),
+                placeSearchError = error
+            )
+        }
+    }
+
+    private fun isCurrentQuery(query: String): Boolean =
+        _uiState.value.placeQuery.trim() == query
+
+    private fun applySelectedPlace(place: PlaceOption) {
         _uiState.update { state ->
             val segmentIndex = state.segments.indexOfFirst {
                 it.id == state.activePlaceSegmentId
@@ -318,6 +409,7 @@ class TripManagerViewModel @Inject constructor(
                 activePlaceSegmentId = null,
                 placeQuery = "",
                 placeResults = emptyList(),
+                placeSearchError = null,
                 errorMessage = null,
                 routeSegments = state.routeSegments.filterNot {
                     it.segmentId in changedServerSegmentIds
@@ -368,5 +460,11 @@ class TripManagerViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MILLIS = 300L
+        const val MIN_QUERY_LENGTH = 2
+        const val MAX_QUERY_LENGTH = 100
     }
 }
