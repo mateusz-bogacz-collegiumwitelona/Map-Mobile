@@ -4,10 +4,12 @@ import com.example.map.data.repository.AccountRepositoryImpl
 import com.example.map.data.repository.AuthRepositoryImpl
 import com.example.map.data.repository.ProfileRepositoryImpl
 import com.example.map.data.repository.TripRepositoryImpl
+import com.example.map.data.repository.UserDiscoveryRepositoryImpl
 import com.example.map.domain.repository.AccountRepository
 import com.example.map.domain.repository.AuthRepository
 import com.example.map.domain.repository.ProfileRepository
 import com.example.map.domain.repository.TripRepository
+import com.example.map.domain.repository.UserDiscoveryRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -41,5 +43,9 @@ abstract class RepositoryModule {
         implementation: TripRepositoryImpl
     ): TripRepository
 
-
+    @Binds
+    @Singleton
+    abstract fun bindUserDiscoveryRepository(
+        implementation: UserDiscoveryRepositoryImpl
+    ): UserDiscoveryRepository
 }

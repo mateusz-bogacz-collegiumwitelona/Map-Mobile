@@ -49,6 +49,7 @@ fun HomeScreen(
     uiState: HomeUiState = HomeUiState(),
     onMyTripsClick: () -> Unit = {},
     onNewTripClick: () -> Unit = {},
+    onDiscoverUsersClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onRetryProfileClick: () -> Unit = {}
 ) {
@@ -147,7 +148,8 @@ fun HomeScreen(
                 HomeButton(
                     title = "Inni",
                     icon = Icons.Outlined.PersonOutline,
-                    onClick = {}
+                    testTag = "home_discover_users_button",
+                    onClick = onDiscoverUsersClick
                 )
                 HomeButton(
                     title = "Przejechany dystans",

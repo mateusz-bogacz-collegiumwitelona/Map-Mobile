@@ -8,6 +8,7 @@ import com.example.map.data.remote.mapper.toRequest
 import com.example.map.data.remote.service.TripApiService
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.trip.TripDetails
+import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsError
@@ -88,6 +89,21 @@ class TripRepositoryImpl @Inject constructor(
         }
 
         return body.data.toDomain()
+    }
+
+    override suspend fun getTripRoutes(year: Int?): List<TripRoute> {
+        val response = tripApiService.getTripRoutes(year)
+        val body = response.body()
+
+        if (!response.isSuccessful || body?.isSuccess != true || body.data == null) {
+            throw IOException(
+                body?.message
+                    ?: readErrorMessage(response.errorBody()?.string())
+                    ?: "Nie udało się pobrać tras podróży."
+            )
+        }
+
+        return body.data.map { it.toDomain() }
     }
 
     override suspend fun createTrip(trip: TripDraft) {

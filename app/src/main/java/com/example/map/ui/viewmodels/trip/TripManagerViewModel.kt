@@ -11,7 +11,6 @@ import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.domain.session.TripSession
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -23,6 +22,9 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
+import java.time.Instant
+import java.time.ZoneOffset
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -60,6 +62,20 @@ class TripManagerViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val details = tripSession.getTripDetails(tripId)
+                val routeSegments = try {
+                    tripSession.getTripRoutes(
+                        year = Instant.ofEpochMilli(details.draft.startDateMillis)
+                            .atZone(ZoneOffset.UTC)
+                            .year
+                    )
+                        .firstOrNull { it.tripId == details.id }
+                        ?.segments
+                        .orEmpty()
+                } catch (routeException: CancellationException) {
+                    throw routeException
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 nextSegmentId = (details.draft.segments.size + 1).toLong()
 
                 _uiState.value = TripManagerUiState(
@@ -70,6 +86,7 @@ class TripManagerViewModel @Inject constructor(
                     hasEndDate = details.draft.endDateMillis != null,
                     endDateMillis = details.draft.endDateMillis,
                     segments = details.draft.segments,
+                    routeSegments = routeSegments,
                     isLoadingTrip = false
                 )
             } catch (exception: CancellationException) {
@@ -172,6 +189,18 @@ class TripManagerViewModel @Inject constructor(
         transportType: TripTransportType
     ) {
         _uiState.update { state ->
+            val changedSegment = state.segments.firstOrNull {
+                it.id == segmentId
+            } ?: return@update state
+
+            if (changedSegment.transportType == transportType) {
+                return@update state
+            }
+
+            val updatedRoutes = changedSegment.serverSegmentId?.let { serverId ->
+                state.routeSegments.filterNot { it.segmentId == serverId }
+            } ?: state.routeSegments
+
             state.copy(
                 segments = state.segments.map { segment ->
                     if (segment.id == segmentId) {
@@ -180,6 +209,7 @@ class TripManagerViewModel @Inject constructor(
                         segment
                     }
                 },
+                routeSegments = updatedRoutes,
                 errorMessage = null
             )
         }
@@ -264,49 +294,6 @@ class TripManagerViewModel @Inject constructor(
                             placeSearchError = result.error
                         )
                     }
-                }
-            }
-        }
-    }
-
-    fun saveTrip() {
-        val state = _uiState.value
-        val validationError = state.validationError
-
-        if (validationError != null) {
-            _uiState.update { it.copy(errorMessage = validationError) }
-            return
-        }
-
-        val draft = TripDraft(
-            title = state.title.trim(),
-            description = state.description.trim().ifBlank { null },
-            startDateMillis = state.startDateMillis!!,
-            endDateMillis = if (state.hasEndDate) state.endDateMillis else null,
-            segments = state.segments
-        )
-
-        _uiState.update { it.copy(isSaving = true, errorMessage = null) }
-
-        viewModelScope.launch {
-            try {
-                if (state.tripId == null) {
-                    tripSession.createTrip(draft)
-                } else {
-                    tripSession.updateTrip(state.tripId, draft)
-                }
-                _uiState.update {
-                    it.copy(isSaving = false, isSaved = true)
-                }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        errorMessage = exception.message
-                            ?: "Nie udało się zapisać podróży."
-                    )
                 }
             }
         }
@@ -406,6 +393,16 @@ class TripManagerViewModel @Inject constructor(
                     updated[nextIndex] = updated[nextIndex].copy(origin = place)
                 }
             }
+            val changedServerSegmentIds = state.segments
+                .zip(updated)
+                .mapNotNull { (before, after) ->
+                    val placesChanged =
+                        before.origin?.id != after.origin?.id ||
+                                before.destination?.id != after.destination?.id
+
+                    if (placesChanged) before.serverSegmentId else null
+                }
+                .toSet()
 
             state.copy(
                 segments = updated,
@@ -413,8 +410,55 @@ class TripManagerViewModel @Inject constructor(
                 placeQuery = "",
                 placeResults = emptyList(),
                 placeSearchError = null,
-                errorMessage = null
+                errorMessage = null,
+                routeSegments = state.routeSegments.filterNot {
+                    it.segmentId in changedServerSegmentIds
+                },
+
             )
+        }
+    }
+
+    fun saveTrip() {
+        val state = _uiState.value
+        val validationError = state.validationError
+
+        if (validationError != null) {
+            _uiState.update { it.copy(errorMessage = validationError) }
+            return
+        }
+
+        val draft = TripDraft(
+            title = state.title.trim(),
+            description = state.description.trim().ifBlank { null },
+            startDateMillis = state.startDateMillis!!,
+            endDateMillis = if (state.hasEndDate) state.endDateMillis else null,
+            segments = state.segments
+        )
+
+        _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+
+        viewModelScope.launch {
+            try {
+                if (state.tripId == null) {
+                    tripSession.createTrip(draft)
+                } else {
+                    tripSession.updateTrip(state.tripId, draft)
+                }
+                _uiState.update {
+                    it.copy(isSaving = false, isSaved = true)
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = exception.message
+                            ?: "Nie udało się zapisać podróży."
+                    )
+                }
+            }
         }
     }
 

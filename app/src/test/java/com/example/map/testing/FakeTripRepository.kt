@@ -3,6 +3,7 @@ package com.example.map.testing
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TripDetails
+import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
@@ -41,6 +42,9 @@ class FakeTripRepository : TripRepository {
 
     var tripSummaries: MutableList<TripSummary> = mutableListOf()
     val tripDetails = mutableMapOf<String, TripDetails>()
+    val tripRoutes = mutableListOf<TripRoute>()
+    var getTripRoutesError: Exception? = null
+    val requestedRouteYears = mutableListOf<Int?>()
 
     val createdTrips = mutableListOf<TripDraft>()
     val updatedTrips = mutableListOf<Pair<String, TripDraft>>()
@@ -77,6 +81,12 @@ class FakeTripRepository : TripRepository {
     override suspend fun getTripDetails(tripId: String): TripDetails {
         getTripDetailsError?.let { throw it }
         return tripDetails[tripId] ?: throw IOException("Nie znaleziono podróży.")
+    }
+
+    override suspend fun getTripRoutes(year: Int?): List<TripRoute> {
+        requestedRouteYears += year
+        getTripRoutesError?.let { throw it }
+        return tripRoutes.toList()
     }
 
     override suspend fun createTrip(trip: TripDraft) {

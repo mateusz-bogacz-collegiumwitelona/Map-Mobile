@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.TripSummary
@@ -63,6 +64,7 @@ class TripListSectionUiTest {
     @Test
     fun ownerModeInvokesMapEditAndDeleteCallbacks() {
         var mappedId: String? = null
+        var mapClickCount = 0
         var editedId: String? = null
         var deletedId: String? = null
 
@@ -73,19 +75,23 @@ class TripListSectionUiTest {
                 onRefresh = {},
                 onLoadMore = {},
                 onRetry = {},
-                onViewOnMapClick = { mappedId = it },
+                onViewOnMapClick = {
+                    mappedId = it
+                    mapClickCount++
+                },
                 onEditTripClick = { editedId = it },
                 onDeleteTripClick = { deletedId = it }
             )
         }
 
-        composeRule.onNodeWithTag("trip_map_trip-42").performClick()
+        composeRule.onNodeWithTag("trip_card_trip-42").performClick()
         composeRule.onNodeWithTag("trip_edit_trip-42").performClick()
         composeRule.onNodeWithTag("trip_delete_trip-42").performClick()
 
         assertEquals("trip-42", mappedId)
         assertEquals("trip-42", editedId)
         assertEquals("trip-42", deletedId)
+        assertEquals(1, mapClickCount)
     }
 
     @Test
@@ -103,7 +109,7 @@ class TripListSectionUiTest {
             )
         }
 
-        composeRule.onNodeWithTag("trip_map_trip-99").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("trip_card_trip-99").assertIsDisplayed().performClick()
         composeRule.onAllNodesWithTag("trip_edit_trip-99").assertCountEquals(0)
         composeRule.onAllNodesWithTag("trip_delete_trip-99").assertCountEquals(0)
         assertEquals("trip-99", mappedId)
@@ -186,6 +192,31 @@ class TripListSectionUiTest {
         composeRule.onNodeWithTag("trips_retry").performClick()
 
         assertEquals(1, retryClicks)
+    }
+
+    @Test
+    fun scrollingToEndOfListInvokesLoadMore() {
+        var loadMoreCalls = 0
+
+        composeRule.setContent {
+            TripListSection(
+                uiState = TripsUiState(
+                    items = (1..30).map { sampleTrip(id = "trip-$it") },
+                    hasNextPage = true,
+                    isLoadingMore = false,
+                    currentPage = 1
+                ),
+                isReadOnly = false,
+                onRefresh = {},
+                onLoadMore = { loadMoreCalls++ },
+                onRetry = {},
+                onViewOnMapClick = {}
+            )
+        }
+
+        composeRule.onNodeWithTag("trips_list").performScrollToIndex(29)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { loadMoreCalls > 0 }
     }
 
     private fun sampleTrip(

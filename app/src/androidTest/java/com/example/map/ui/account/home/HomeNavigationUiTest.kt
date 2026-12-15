@@ -21,7 +21,7 @@ import com.example.map.testing.NoOpPlaceSearchRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
-import com.example.map.ui.viewmodels.trip.TripListViewModel
+import com.example.map.ui.viewmodels.trip.TripsViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import org.junit.Rule
 import org.junit.Test
@@ -59,7 +59,7 @@ class HomeNavigationUiTest {
             accountSession = accountSession
         )
 
-        val tripListViewModel = TripListViewModel(
+        val tripsViewModel = TripsViewModel(
             TripSession(FakeTripRepository(), NoOpPlaceSearchRepository())
         )
         val tripManagerViewModel = TripManagerViewModel(
@@ -70,7 +70,7 @@ class HomeNavigationUiTest {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
-                tripListViewModelFactory = { tripListViewModel },
+                tripsViewModelFactory = { tripsViewModel },
                 tripManagerViewModelFactory = { tripManagerViewModel }
             )
         }
