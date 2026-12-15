@@ -3,7 +3,6 @@ package com.example.map.data.remote.service
 import com.example.map.data.remote.dto.common.ApiEnvelope
 import com.example.map.data.remote.dto.common.PagedResponse
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
-import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
@@ -19,11 +18,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface TripApiService {
-    @GET("api/place/search")
-    suspend fun searchPlaces(
-        @Query("query") query: String
-    ): Response<ApiEnvelope<List<PlaceSearchResponse>>>
-
     @GET("api/trip")
     suspend fun getTrips(
         @Query("pageNumber") pageNumber: Int = 1,

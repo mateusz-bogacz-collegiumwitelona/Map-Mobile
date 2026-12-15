@@ -160,6 +160,39 @@ class NetworkModuleTest {
         assertNotNull(NetworkModule.provideUserApiService(retrofit))
     }
 
+    @Test
+    fun photonRetrofitUsesTheConfiguredPhotonBaseUrl() {
+        val retrofit = NetworkModule.providePhotonRetrofit(
+            NetworkModule.provideJson(),
+            NetworkModule.providePhotonOkHttpClient()
+        )
+
+        assertEquals(
+            BuildConfig.PHOTON_BASE_URL,
+            retrofit.baseUrl().toString()
+        )
+        assertTrue(BuildConfig.PHOTON_BASE_URL.endsWith("/"))
+    }
+
+    @Test
+    fun photonClientSendsUserAgentAndUsesShorterTimeouts() {
+        val client = NetworkModule.providePhotonOkHttpClient()
+
+        assertEquals(10_000, client.connectTimeoutMillis)
+        assertEquals(15_000, client.readTimeoutMillis)
+        assertEquals(20_000, client.callTimeoutMillis)
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(200))
+        client.newCall(
+            Request.Builder().url(mockWebServer.url("/api")).build()
+        ).execute().close()
+
+        assertEquals(
+            "MapMobile/1.0 (Android)",
+            mockWebServer.takeRequest().getHeader("User-Agent")
+        )
+    }
+
     @Serializable
     private data class JsonSample(
         val name: String

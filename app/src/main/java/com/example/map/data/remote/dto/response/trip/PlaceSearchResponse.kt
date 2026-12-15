@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 data class PlaceSearchResponse(
     val id: String,
     val name: String,
-    val countryName: String,
+    val countryName: String = "",
     val countryCode: String,
     val latitude: Double,
     val longitude: Double
