@@ -9,47 +9,48 @@ import com.example.map.domain.repository.TokenStorage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-class TokenManager @Inject constructor(
-    @ApplicationContext context: Context
-) : TokenStorage {
+class TokenManager
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+    ) : TokenStorage {
+        private val sharedPreferences by lazy {
+            val appContext = context.applicationContext
 
-    private val sharedPreferences by lazy {
-        val appContext = context.applicationContext
+            EncryptedSharedPreferences.create(
+                appContext,
+                PREFERENCES_NAME,
+                MasterKey
+                    .Builder(appContext)
+                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                    .build(),
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+            )
+        }
 
-        EncryptedSharedPreferences.create(
-            appContext,
-            PREFERENCES_NAME,
-            MasterKey.Builder(appContext)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build(),
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-        )
-    }
+        override fun saveTokens(tokens: AuthTokens) {
+            sharedPreferences.edit {
+                putString(ACCESS_TOKEN_KEY, tokens.accessToken)
+                    .putString(REFRESH_TOKEN_KEY, tokens.refreshToken)
+            }
+        }
 
-    override fun saveTokens(tokens: AuthTokens) {
-        sharedPreferences.edit {
-            putString(ACCESS_TOKEN_KEY, tokens.accessToken)
-                .putString(REFRESH_TOKEN_KEY, tokens.refreshToken)
+        override fun getAccessToken(): String? = sharedPreferences.getString(ACCESS_TOKEN_KEY, null)
+
+        override fun getRefreshToken(): String? = sharedPreferences.getString(REFRESH_TOKEN_KEY, null)
+
+        override fun clearTokens() {
+            sharedPreferences
+                .edit()
+                .remove(ACCESS_TOKEN_KEY)
+                .remove(REFRESH_TOKEN_KEY)
+                .apply()
+        }
+
+        private companion object {
+            const val PREFERENCES_NAME = "secure_prefs"
+            const val ACCESS_TOKEN_KEY = "ACCESS_TOKEN"
+            const val REFRESH_TOKEN_KEY = "REFRESH_TOKEN"
         }
     }
-
-    override fun getAccessToken(): String? =
-        sharedPreferences.getString(ACCESS_TOKEN_KEY, null)
-
-    override fun getRefreshToken(): String? =
-        sharedPreferences.getString(REFRESH_TOKEN_KEY, null)
-
-    override fun clearTokens() {
-        sharedPreferences.edit()
-            .remove(ACCESS_TOKEN_KEY)
-            .remove(REFRESH_TOKEN_KEY)
-            .apply()
-    }
-
-    private companion object {
-        const val PREFERENCES_NAME = "secure_prefs"
-        const val ACCESS_TOKEN_KEY = "ACCESS_TOKEN"
-        const val REFRESH_TOKEN_KEY = "REFRESH_TOKEN"
-    }
-}

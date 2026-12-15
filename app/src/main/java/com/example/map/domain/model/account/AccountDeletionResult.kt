@@ -5,7 +5,7 @@ sealed interface AccountDeletionResult {
 
     data class Failure(
         val error: AccountDeletionError,
-        val message: String? = null
+        val message: String? = null,
     ) : AccountDeletionResult
 }
 
@@ -14,5 +14,5 @@ enum class AccountDeletionError {
     NOT_FOUND,
     RATE_LIMITED,
     NETWORK,
-    UNKNOWN
+    UNKNOWN,
 }

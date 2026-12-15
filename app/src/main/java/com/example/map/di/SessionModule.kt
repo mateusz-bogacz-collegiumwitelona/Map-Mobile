@@ -21,12 +21,11 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object SessionModule {
-
     @Provides
     @Singleton
     fun provideAuthSession(
         tokenStorage: TokenStorage,
-        authRepository: AuthRepository
+        authRepository: AuthRepository,
     ): AuthSession = AuthSession(tokenStorage, authRepository)
 
     @Provides
@@ -34,23 +33,22 @@ object SessionModule {
     fun provideAccountSession(
         accountRepository: AccountRepository,
         profileRepository: ProfileRepository,
-        profileStorage: ProfileStorage
-    ): AccountSession = AccountSession(
-        accountRepository = accountRepository,
-        profileRepository = profileRepository,
-        profileStorage = profileStorage
-    )
+        profileStorage: ProfileStorage,
+    ): AccountSession =
+        AccountSession(
+            accountRepository = accountRepository,
+            profileRepository = profileRepository,
+            profileStorage = profileStorage,
+        )
 
     @Provides
     @Singleton
     fun provideTripSession(
         repository: TripRepository,
-        placeSearchRepository: PlaceSearchRepository
+        placeSearchRepository: PlaceSearchRepository,
     ): TripSession = TripSession(repository, placeSearchRepository)
 
     @Provides
     @Singleton
-    fun provideUserDiscoverySession(
-        repository: UserDiscoveryRepository
-    ): UserDiscoverySession = UserDiscoverySession(repository)
+    fun provideUserDiscoverySession(repository: UserDiscoveryRepository): UserDiscoverySession = UserDiscoverySession(repository)
 }

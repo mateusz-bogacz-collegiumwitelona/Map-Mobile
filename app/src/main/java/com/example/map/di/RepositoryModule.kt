@@ -21,31 +21,21 @@ import javax.inject.Singleton
 abstract class RepositoryModule {
     @Binds
     @Singleton
-    abstract fun bindAuthRepository(
-        implementation: AuthRepositoryImpl
-    ): AuthRepository
+    abstract fun bindAuthRepository(implementation: AuthRepositoryImpl): AuthRepository
 
     @Binds
     @Singleton
-    abstract fun bindAccountRepository(
-        implementation: AccountRepositoryImpl
-    ): AccountRepository
+    abstract fun bindAccountRepository(implementation: AccountRepositoryImpl): AccountRepository
 
     @Binds
     @Singleton
-    abstract fun bindProfileRepository(
-        implementation: ProfileRepositoryImpl
-    ): ProfileRepository
+    abstract fun bindProfileRepository(implementation: ProfileRepositoryImpl): ProfileRepository
 
     @Binds
     @Singleton
-    abstract fun bindTripRepository(
-        implementation: TripRepositoryImpl
-    ): TripRepository
+    abstract fun bindTripRepository(implementation: TripRepositoryImpl): TripRepository
 
     @Binds
     @Singleton
-    abstract fun bindUserDiscoveryRepository(
-        implementation: UserDiscoveryRepositoryImpl
-    ): UserDiscoveryRepository
+    abstract fun bindUserDiscoveryRepository(implementation: UserDiscoveryRepositoryImpl): UserDiscoveryRepository
 }

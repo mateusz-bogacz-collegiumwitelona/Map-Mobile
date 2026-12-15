@@ -5,7 +5,7 @@ sealed interface RegistrationResult {
 
     data class Failure(
         val error: RegistrationError,
-        val message: String? = null
+        val message: String? = null,
     ) : RegistrationResult
 }
 
@@ -17,5 +17,5 @@ enum class RegistrationError {
     VALIDATION_ERROR,
     RATE_LIMITED,
     NETWORK,
-    UNKNOWN
+    UNKNOWN,
 }

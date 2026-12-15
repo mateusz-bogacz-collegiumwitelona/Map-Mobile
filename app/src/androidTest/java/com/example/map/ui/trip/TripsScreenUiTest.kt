@@ -17,19 +17,19 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TripsScreenUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val trip = TripSummary(
-        id = "trip-1",
-        title = "Weekend",
-        description = null,
-        startDate = "2026-07-01T10:00:00Z",
-        endDate = "2026-07-02T10:00:00Z",
-        totalDistance = 226.0,
-        transportTypes = emptyList()
-    )
+    private val trip =
+        TripSummary(
+            id = "trip-1",
+            title = "Weekend",
+            description = null,
+            startDate = "2026-07-01T10:00:00Z",
+            endDate = "2026-07-02T10:00:00Z",
+            totalDistance = 226.0,
+            transportTypes = emptyList(),
+        )
 
     private fun showScreen(onDeleteTrip: (String) -> Unit = {}) {
         composeRule.setContent {
@@ -42,7 +42,7 @@ class TripsScreenUiTest {
                 onRetry = {},
                 onViewOnMapClick = {},
                 onBackClick = {},
-                onDeleteTripClick = onDeleteTrip
+                onDeleteTripClick = onDeleteTrip,
             )
         }
     }

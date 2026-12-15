@@ -21,9 +21,9 @@ suspend fun <R> executeUnitApiCall(
     onSuccess: () -> R,
     onApiError: (statusCode: Int, errorCode: String?, message: String?) -> R,
     onNetworkError: () -> R,
-    onUnknownError: (message: String?) -> R
-): R {
-    return try {
+    onUnknownError: (message: String?) -> R,
+): R =
+    try {
         val response = request()
         val body = response.body()
 
@@ -40,7 +40,6 @@ suspend fun <R> executeUnitApiCall(
     } catch (exception: Exception) {
         onUnknownError(exception.message)
     }
-}
 
 suspend fun <T, R> executeDataApiCall(
     json: Json,
@@ -48,9 +47,9 @@ suspend fun <T, R> executeDataApiCall(
     onSuccess: (T) -> R,
     onApiError: (statusCode: Int, errorCode: String?, message: String?) -> R,
     onNetworkError: () -> R,
-    onUnknownError: (message: String?) -> R
-): R {
-    return try {
+    onUnknownError: (message: String?) -> R,
+): R =
+    try {
         val response = request()
         val body = response.body()
         val data = body?.data
@@ -68,4 +67,3 @@ suspend fun <T, R> executeDataApiCall(
     } catch (ex: Exception) {
         onUnknownError(ex.message)
     }
-}

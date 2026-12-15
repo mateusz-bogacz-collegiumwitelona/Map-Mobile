@@ -4,5 +4,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PhotonGeometryDto(
-    val coordinates: List<Double> = emptyList()
+    val coordinates: List<Double> = emptyList(),
 )

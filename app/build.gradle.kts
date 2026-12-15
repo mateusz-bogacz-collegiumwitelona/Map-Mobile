@@ -68,9 +68,10 @@ fun asBuildConfigString(value: String): String {
 }
 
 fun readPhotonBaseUrl(): String {
-    val value = providers.gradleProperty("MAP_PHOTON_BASE_URL").orNull
-        ?: providers.environmentVariable("MAP_PHOTON_BASE_URL").orNull
-        ?: DEFAULT_PHOTON_BASE_URL
+    val value =
+        providers.gradleProperty("MAP_PHOTON_BASE_URL").orNull
+            ?: providers.environmentVariable("MAP_PHOTON_BASE_URL").orNull
+            ?: defaultPhotonBaseUrl
 
     check(value.startsWith("http://") || value.startsWith("https://")) {
         "MAP_PHOTON_BASE_URL musi zaczynać się od http:// albo https://."
@@ -82,7 +83,7 @@ fun readPhotonBaseUrl(): String {
     return value
 }
 
-val DEFAULT_PHOTON_BASE_URL = "https://photon.komoot.io/"
+val defaultPhotonBaseUrl = "https://photon.komoot.io/"
 
 val developmentApiBaseUrl =
     readApiBaseUrl("MAP_API_BASE_URL_DEVELOPMENT")
@@ -108,7 +109,7 @@ android {
         buildConfigField(
             "String",
             "PHOTON_BASE_URL",
-            asBuildConfigString(photonBaseUrl)
+            asBuildConfigString(photonBaseUrl),
         )
     }
 

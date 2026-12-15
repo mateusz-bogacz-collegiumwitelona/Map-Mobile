@@ -9,5 +9,5 @@ data class AuthUiState(
     val passwordError: String? = null,
     val errorMessage: String? = null,
     val profile: UserProfile = UserProfile(),
-    val requiresEmailVerification: Boolean = false
+    val requiresEmailVerification: Boolean = false,
 )

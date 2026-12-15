@@ -10,5 +10,5 @@ data class PagedResponse<T>(
     val totalCount: Int = 0,
     val totalPages: Int = 0,
     val hasPreviousPage: Boolean = false,
-    val hasNextPage: Boolean = false
+    val hasNextPage: Boolean = false,
 )

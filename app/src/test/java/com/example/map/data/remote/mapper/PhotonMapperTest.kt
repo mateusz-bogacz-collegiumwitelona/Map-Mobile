@@ -10,19 +10,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhotonMapperTest {
-
     @Test
     fun mapsFeatureIntoPlaceOption() {
-        val response = responseWith(
-            feature(
-                name = "Wrocław",
-                country = "Polska",
-                countryCode = "pl",
-                osmId = 123L,
-                osmType = "N",
-                coordinates = listOf(17.0385, 51.1079)
+        val response =
+            responseWith(
+                feature(
+                    name = "Wrocław",
+                    country = "Polska",
+                    countryCode = "pl",
+                    osmId = 123L,
+                    osmType = "N",
+                    coordinates = listOf(17.0385, 51.1079),
+                ),
             )
-        )
 
         val places = PhotonMapper.toPlaceOptions(response)
 
@@ -38,69 +38,76 @@ class PhotonMapperTest {
 
     @Test
     fun skipsFeaturesWithoutName() {
-        val response = responseWith(
-            feature(name = null, coordinates = listOf(17.0, 51.0))
-        )
+        val response =
+            responseWith(
+                feature(name = null, coordinates = listOf(17.0, 51.0)),
+            )
 
         assertTrue(PhotonMapper.toPlaceOptions(response).isEmpty())
     }
 
     @Test
     fun skipsFeaturesWithoutCoordinates() {
-        val response = responseWith(
-            feature(coordinates = emptyList())
-        )
+        val response =
+            responseWith(
+                feature(coordinates = emptyList()),
+            )
 
         assertTrue(PhotonMapper.toPlaceOptions(response).isEmpty())
     }
 
     @Test
     fun skipsFeaturesWithOutOfRangeCoordinates() {
-        val response = responseWith(
-            feature(coordinates = listOf(17.0, 91.0)),
-            feature(name = "Other", coordinates = listOf(181.0, 51.0))
-        )
+        val response =
+            responseWith(
+                feature(coordinates = listOf(17.0, 91.0)),
+                feature(name = "Other", coordinates = listOf(181.0, 51.0)),
+            )
 
         assertTrue(PhotonMapper.toPlaceOptions(response).isEmpty())
     }
 
     @Test
     fun skipsFeaturesWithNonFiniteCoordinates() {
-        val response = responseWith(
-            feature(coordinates = listOf(Double.NaN, 51.0)),
-            feature(name = "Other", coordinates = listOf(17.0, Double.POSITIVE_INFINITY))
-        )
+        val response =
+            responseWith(
+                feature(coordinates = listOf(Double.NaN, 51.0)),
+                feature(name = "Other", coordinates = listOf(17.0, Double.POSITIVE_INFINITY)),
+            )
 
         assertTrue(PhotonMapper.toPlaceOptions(response).isEmpty())
     }
 
     @Test
     fun skipsFeaturesWithoutValidIsoCountryCode() {
-        val response = responseWith(
-            feature(countryCode = null),
-            feature(name = "Other", countryCode = "POL"),
-            feature(name = "Third", countryCode = "1A")
-        )
+        val response =
+            responseWith(
+                feature(countryCode = null),
+                feature(name = "Other", countryCode = "POL"),
+                feature(name = "Third", countryCode = "1A"),
+            )
 
         assertTrue(PhotonMapper.toPlaceOptions(response).isEmpty())
     }
 
     @Test
     fun skipsFeaturesWithoutStableIdentifier() {
-        val response = responseWith(
-            feature(osmId = null),
-            feature(name = "Other", osmType = null)
-        )
+        val response =
+            responseWith(
+                feature(osmId = null),
+                feature(name = "Other", osmType = null),
+            )
 
         assertTrue(PhotonMapper.toPlaceOptions(response).isEmpty())
     }
 
     @Test
     fun deduplicatesFeaturesByOsmIdentifier() {
-        val response = responseWith(
-            feature(name = "Wrocław"),
-            feature(name = "Wrocław duplicate")
-        )
+        val response =
+            responseWith(
+                feature(name = "Wrocław"),
+                feature(name = "Wrocław duplicate"),
+            )
 
         val places = PhotonMapper.toPlaceOptions(response)
 
@@ -114,8 +121,7 @@ class PhotonMapperTest {
         assertNull(PhotonMapper.toPlaceOptions(PhotonSearchResponseDto()).firstOrNull())
     }
 
-    private fun responseWith(vararg features: PhotonFeatureDto) =
-        PhotonSearchResponseDto(features = features.toList())
+    private fun responseWith(vararg features: PhotonFeatureDto) = PhotonSearchResponseDto(features = features.toList())
 
     private fun feature(
         name: String? = "Wrocław",
@@ -123,15 +129,16 @@ class PhotonMapperTest {
         countryCode: String? = "PL",
         osmId: Long? = 123L,
         osmType: String? = "N",
-        coordinates: List<Double> = listOf(17.0385, 51.1079)
+        coordinates: List<Double> = listOf(17.0385, 51.1079),
     ) = PhotonFeatureDto(
-        properties = PhotonPropertiesDto(
-            name = name,
-            country = country,
-            countryCode = countryCode,
-            osmId = osmId,
-            osmType = osmType
-        ),
-        geometry = PhotonGeometryDto(coordinates = coordinates)
+        properties =
+            PhotonPropertiesDto(
+                name = name,
+                country = country,
+                countryCode = countryCode,
+                osmId = osmId,
+                osmType = osmType,
+            ),
+        geometry = PhotonGeometryDto(coordinates = coordinates),
     )
 }

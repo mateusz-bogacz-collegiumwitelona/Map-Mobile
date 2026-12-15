@@ -10,5 +10,5 @@ data class RegisterRequest(
     val password: String,
     val confirmPassword: String,
     val bio: String? = null,
-    val isPublic: Boolean = false
+    val isPublic: Boolean = false,
 )

@@ -5,7 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EmailValidatorTest {
-
     @Test
     fun rejectsBlankEmail() {
         assertFalse(EmailValidator.isValid(""))

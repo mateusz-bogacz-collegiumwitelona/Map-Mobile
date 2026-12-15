@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ChangeEmailFlowUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -42,13 +41,14 @@ class ChangeEmailFlowUiTest {
     fun setUp() {
         repository = FakeAccountRepository()
         profileStorage = FakeProfileStorage("current@example.com")
-        viewModel = ChangeEmailViewModel(
-            AccountSession(
-                accountRepository = repository,
-                profileRepository = FakeUserProfileRepository(),
-                profileStorage = profileStorage
+        viewModel =
+            ChangeEmailViewModel(
+                AccountSession(
+                    accountRepository = repository,
+                    profileRepository = FakeUserProfileRepository(),
+                    profileStorage = profileStorage,
+                ),
             )
-        )
 
         composeRule.setContent {
             val uiState by viewModel.uiState.collectAsState()
@@ -60,7 +60,7 @@ class ChangeEmailFlowUiTest {
                 onSubmitCode = viewModel::submitCode,
                 onBackToEmail = viewModel::backToEmailEntry,
                 onDone = {},
-                onBackClick = {}
+                onBackClick = {},
             )
         }
     }
@@ -75,20 +75,24 @@ class ChangeEmailFlowUiTest {
 
     @Test
     fun overlyLongEmailShowsLengthErrorAndDisablesSubmit() {
-        composeRule.onNode(hasSetTextAction())
+        composeRule
+            .onNode(hasSetTextAction())
             .performTextInput("a".repeat(250) + "@x.com" + "b")
 
-        composeRule.onNodeWithText("Adres e-mail może mieć maksymalnie 256 znaków.")
+        composeRule
+            .onNodeWithText("Adres e-mail może mieć maksymalnie 256 znaków.")
             .assertIsDisplayed()
         composeRule.onNodeWithTag("change_email_submit_email").assertIsNotEnabled()
     }
 
     @Test
     fun emailMatchingCurrentAddressShowsErrorAndDisablesSubmit() {
-        composeRule.onNode(hasSetTextAction())
+        composeRule
+            .onNode(hasSetTextAction())
             .performTextInput(" CURRENT@example.com ")
 
-        composeRule.onNodeWithText("Nowy adres e-mail musi różnić się od obecnego.")
+        composeRule
+            .onNodeWithText("Nowy adres e-mail musi różnić się od obecnego.")
             .assertIsDisplayed()
         composeRule.onNodeWithTag("change_email_submit_email").assertIsNotEnabled()
     }
@@ -96,7 +100,8 @@ class ChangeEmailFlowUiTest {
     @Test
     fun validEmailMovesToVerificationAndCodeConfirmsChange() {
         composeRule.onNode(hasSetTextAction()).performTextInput("new@example.com")
-        composeRule.onNodeWithTag("change_email_submit_email")
+        composeRule
+            .onNodeWithTag("change_email_submit_email")
             .assertIsEnabled()
             .performClick()
 
@@ -107,7 +112,8 @@ class ChangeEmailFlowUiTest {
         composeRule.onNodeWithText("new@example.com").assertIsDisplayed()
 
         composeRule.onNode(hasSetTextAction()).performTextInput("123456")
-        composeRule.onNodeWithTag("change_email_submit_code")
+        composeRule
+            .onNodeWithTag("change_email_submit_code")
             .assertIsEnabled()
             .performClick()
 
@@ -149,7 +155,8 @@ class ChangeEmailFlowUiTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             viewModel.uiState.value.errorMessage != null
         }
-        composeRule.onNodeWithText("Nieprawidłowy kod weryfikacyjny.")
+        composeRule
+            .onNodeWithText("Nieprawidłowy kod weryfikacyjny.")
             .assertIsDisplayed()
         assertEquals(ChangeEmailStep.CODE_VERIFICATION, viewModel.uiState.value.step)
     }

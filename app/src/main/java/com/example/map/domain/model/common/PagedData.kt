@@ -7,5 +7,5 @@ data class PagedData<T>(
     val totalCount: Int,
     val totalPages: Int,
     val hasPreviousPage: Boolean,
-    val hasNextPage: Boolean
+    val hasNextPage: Boolean,
 )

@@ -5,5 +5,5 @@ data class TripSummary(
     val title: String,
     val startDateMillis: Long,
     val endDateMillis: Long?,
-    val totalDistanceKm: Double
+    val totalDistanceKm: Double,
 )

@@ -5,9 +5,8 @@ import com.example.map.domain.repository.ProfileStorage
 
 class FakeProfileStorage(
     initialEmail: String? = null,
-    initialProfile: UserProfile? = null
+    initialProfile: UserProfile? = null,
 ) : ProfileStorage {
-
     private var email: String? = initialEmail
     private var profile: UserProfile? = initialProfile
 

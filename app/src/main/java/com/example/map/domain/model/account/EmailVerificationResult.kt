@@ -5,13 +5,14 @@ enum class EmailVerificationError {
     RATE_LIMITED,
     NETWORK,
     VALIDATION,
-    UNKNOWN
+    UNKNOWN,
 }
 
 sealed interface EmailVerificationResult {
     data object Success : EmailVerificationResult
+
     data class Failure(
         val error: EmailVerificationError,
-        val message: String? = null
+        val message: String? = null,
     ) : EmailVerificationResult
 }

@@ -4,5 +4,5 @@ enum class TransportType {
     CAR,
     PLANE,
     TRAIN,
-    OTHER
+    OTHER,
 }

@@ -49,64 +49,69 @@ fun ConfirmEmailScreen(
     onCodeChange: (String) -> Unit,
     onConfirmClick: () -> Unit,
     onResendClick: () -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
 ) {
     val isBusy = uiState.isSubmitting || uiState.isResending || uiState.isVerified
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceGray)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(SurfaceGray)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "Potwierdzenie e-maila",
                 color = Color.White,
-                fontSize = 20.sp
+                fontSize = 20.sp,
             )
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = "Wpisz kod z wiadomości",
                     color = TextGray,
-                    fontSize = 24.sp
+                    fontSize = 24.sp,
                 )
 
                 Button(
                     onClick = onBackClick,
                     enabled = !isBusy,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("confirm_email_back_button"),
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .testTag("confirm_email_back_button"),
                     contentPadding = PaddingValues(0.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ButtonLight,
-                        contentColor = TextGray
-                    ),
-                    shape = RoundedCornerShape(10.dp)
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = ButtonLight,
+                            contentColor = TextGray,
+                        ),
+                    shape = RoundedCornerShape(10.dp),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Wróć do logowania",
-                        tint = TextGray
+                        tint = TextGray,
                     )
                 }
             }
@@ -114,13 +119,13 @@ fun ConfirmEmailScreen(
             Text(
                 text = "Kod weryfikacyjny został wysłany na adres:",
                 color = TextGray,
-                fontSize = 14.sp
+                fontSize = 14.sp,
             )
             Text(
                 text = uiState.email.ifBlank { "Brak adresu w pamięci" },
                 color = Color.White,
                 fontSize = 16.sp,
-                modifier = Modifier.testTag("confirm_email_address")
+                modifier = Modifier.testTag("confirm_email_address"),
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -133,29 +138,32 @@ fun ConfirmEmailScreen(
                 enabled = !isBusy,
                 isError = uiState.codeError != null,
                 supportingText = uiState.codeError?.let { msg -> { Text(msg) } },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
                 keyboardActions = KeyboardActions(onDone = { onConfirmClick() }),
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("confirm_email_code"),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    disabledTextColor = Color.White.copy(alpha = 0.6f),
-                    focusedContainerColor = SurfaceGray,
-                    unfocusedContainerColor = SurfaceGray,
-                    disabledContainerColor = SurfaceGray.copy(alpha = 0.6f),
-                    focusedLabelColor = TextGray,
-                    unfocusedLabelColor = TextGray,
-                    cursorColor = ButtonLight,
-                    errorTextColor = Color.White,
-                    errorBorderColor = ErrorRed,
-                    errorSupportingTextColor = ErrorRed
-                )
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("confirm_email_code"),
+                colors =
+                    OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        disabledTextColor = Color.White.copy(alpha = 0.6f),
+                        focusedContainerColor = SurfaceGray,
+                        unfocusedContainerColor = SurfaceGray,
+                        disabledContainerColor = SurfaceGray.copy(alpha = 0.6f),
+                        focusedLabelColor = TextGray,
+                        unfocusedLabelColor = TextGray,
+                        cursorColor = ButtonLight,
+                        errorTextColor = Color.White,
+                        errorBorderColor = ErrorRed,
+                        errorSupportingTextColor = ErrorRed,
+                    ),
             )
 
             uiState.infoMessage?.let { info ->
@@ -163,7 +171,7 @@ fun ConfirmEmailScreen(
                     text = info,
                     color = ButtonLight,
                     fontSize = 14.sp,
-                    modifier = Modifier.testTag("confirm_email_info")
+                    modifier = Modifier.testTag("confirm_email_info"),
                 )
             }
 
@@ -172,7 +180,7 @@ fun ConfirmEmailScreen(
                     text = error,
                     color = ErrorRed,
                     fontSize = 14.sp,
-                    modifier = Modifier.testTag("confirm_email_error")
+                    modifier = Modifier.testTag("confirm_email_error"),
                 )
             }
 
@@ -183,29 +191,31 @@ fun ConfirmEmailScreen(
                 onClick = onConfirmClick,
                 enabled = !isBusy && uiState.email.isNotBlank(),
                 isLoading = uiState.isSubmitting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("confirm_email_submit")
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("confirm_email_submit"),
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(
                     onClick = onResendClick,
                     enabled = !isBusy && uiState.email.isNotBlank(),
-                    modifier = Modifier.testTag("confirm_email_resend")
+                    modifier = Modifier.testTag("confirm_email_resend"),
                 ) {
                     Text(
-                        text = if (uiState.isResending) {
-                            "Wysyłanie nowego kodu..."
-                        } else {
-                            "Wyślij kod ponownie"
-                        },
+                        text =
+                            if (uiState.isResending) {
+                                "Wysyłanie nowego kodu..."
+                            } else {
+                                "Wyślij kod ponownie"
+                            },
                         color = TextGray,
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))

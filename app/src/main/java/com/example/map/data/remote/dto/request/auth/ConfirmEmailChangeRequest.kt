@@ -2,8 +2,7 @@ package com.example.map.data.remote.dto.request.auth
 
 import kotlinx.serialization.Serializable
 
-
 @Serializable
 data class ConfirmEmailChangeRequest(
-    val code: String
+    val code: String,
 )

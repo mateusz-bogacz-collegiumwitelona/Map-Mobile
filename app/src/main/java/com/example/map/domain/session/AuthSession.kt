@@ -19,18 +19,21 @@ class AuthSession(
     private val _pendingVerificationEmail = MutableStateFlow<String?>(null)
     val pendingVerificationEmail: StateFlow<String?> = _pendingVerificationEmail.asStateFlow()
 
-    suspend fun login(email: String, password: String) {
+    suspend fun login(
+        email: String,
+        password: String,
+    ) {
         val account = authRepository.login(email, password)
 
         val hasOnlyUserRole =
             account.roles.size == 1 &&
-                    account.roles.single().equals("USER", ignoreCase = true)
+                account.roles.single().equals("USER", ignoreCase = true)
 
         if (!hasOnlyUserRole) {
             try {
                 authRepository.logout(
                     accessToken = account.tokens.accessToken,
-                    refreshToken = account.tokens.refreshToken
+                    refreshToken = account.tokens.refreshToken,
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -46,7 +49,7 @@ class AuthSession(
 
     fun hasSavedSession(): Boolean =
         !tokenStorage.getAccessToken().isNullOrBlank() &&
-                !tokenStorage.getRefreshToken().isNullOrBlank()
+            !tokenStorage.getRefreshToken().isNullOrBlank()
 
     suspend fun logout() {
         val accessToken = tokenStorage.getAccessToken()
@@ -67,7 +70,7 @@ class AuthSession(
 
                 authRepository.logout(
                     accessToken = refreshedAccount.tokens.accessToken,
-                    refreshToken = refreshedAccount.tokens.refreshToken
+                    refreshToken = refreshedAccount.tokens.refreshToken,
                 )
             }
         } finally {
@@ -82,18 +85,19 @@ class AuthSession(
         password: String,
         confirmPassword: String,
         bio: String?,
-        isPublic: Boolean
+        isPublic: Boolean,
     ): RegistrationResult {
         val normalizedEmail = email.trim()
-        val result = authRepository.register(
-            firstName = firstName.trim(),
-            lastName = lastName.trim(),
-            email = normalizedEmail,
-            password = password,
-            confirmPassword = confirmPassword,
-            bio = bio?.trim(),
-            isPublic = isPublic
-        )
+        val result =
+            authRepository.register(
+                firstName = firstName.trim(),
+                lastName = lastName.trim(),
+                email = normalizedEmail,
+                password = password,
+                confirmPassword = confirmPassword,
+                bio = bio?.trim(),
+                isPublic = isPublic,
+            )
         if (result is RegistrationResult.Success) {
             _pendingVerificationEmail.value = normalizedEmail
         }
@@ -101,15 +105,17 @@ class AuthSession(
     }
 
     suspend fun confirmEmail(code: String): EmailVerificationResult {
-        val targetEmail = _pendingVerificationEmail.value
-            ?: return EmailVerificationResult.Failure(
-                error = EmailVerificationError.VALIDATION
-            )
+        val targetEmail =
+            _pendingVerificationEmail.value
+                ?: return EmailVerificationResult.Failure(
+                    error = EmailVerificationError.VALIDATION,
+                )
 
-        val result = authRepository.confirmEmail(
-            email = targetEmail,
-            code = code.trim()
-        )
+        val result =
+            authRepository.confirmEmail(
+                email = targetEmail,
+                code = code.trim(),
+            )
         if (result is EmailVerificationResult.Success) {
             _pendingVerificationEmail.value = null
         }
@@ -117,10 +123,11 @@ class AuthSession(
     }
 
     suspend fun resendVerificationCode(): EmailVerificationResult {
-        val targetEmail = _pendingVerificationEmail.value
-            ?: return EmailVerificationResult.Failure(
-                error = EmailVerificationError.VALIDATION,
-            )
+        val targetEmail =
+            _pendingVerificationEmail.value
+                ?: return EmailVerificationResult.Failure(
+                    error = EmailVerificationError.VALIDATION,
+                )
 
         return authRepository.resendVerificationCode(email = targetEmail)
     }

@@ -31,41 +31,46 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class UserDiscoveryNavigationUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
     fun tappingUserCardOpensPublicProfileForSelectedUser() {
-        val accountSession = AccountSession(
-            accountRepository = FakeAccountRepository(),
-            profileRepository = FakeUserProfileRepository(),
-            profileStorage = FakeProfileStorage()
-        )
+        val accountSession =
+            AccountSession(
+                accountRepository = FakeAccountRepository(),
+                profileRepository = FakeUserProfileRepository(),
+                profileStorage = FakeProfileStorage(),
+            )
 
-        val authViewModel = AuthViewModel(
-            authSession = AuthSession(
-                tokenStorage = FakeTokenStorage(
-                    initialTokens = AuthTokens(
-                        accessToken = "access-test",
-                        refreshToken = "refresh-test"
-                    )
-                ),
-                authRepository = FakeAuthRepository()
-            ),
-            accountSession = accountSession
-        )
+        val authViewModel =
+            AuthViewModel(
+                authSession =
+                    AuthSession(
+                        tokenStorage =
+                            FakeTokenStorage(
+                                initialTokens =
+                                    AuthTokens(
+                                        accessToken = "access-test",
+                                        refreshToken = "refresh-test",
+                                    ),
+                            ),
+                        authRepository = FakeAuthRepository(),
+                    ),
+                accountSession = accountSession,
+            )
 
         val homeViewModel = HomeViewModel(accountSession)
-        val discoveryViewModel = UserDiscoveryViewModel(
-            UserDiscoverySession(FakeDiscoveryRepository())
-        )
+        val discoveryViewModel =
+            UserDiscoveryViewModel(
+                UserDiscoverySession(FakeDiscoveryRepository()),
+            )
 
         composeRule.setContent {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
-                userDiscoveryViewModelFactory = { discoveryViewModel }
+                userDiscoveryViewModelFactory = { discoveryViewModel },
             )
         }
 
@@ -74,7 +79,8 @@ class UserDiscoveryNavigationUiTest {
 
         composeRule.onNodeWithTag("user_search_input").performTextInput("jan")
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("user_card_user-1")
+            composeRule
+                .onAllNodesWithTag("user_card_user-1")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -88,26 +94,27 @@ class UserDiscoveryNavigationUiTest {
 }
 
 private class FakeDiscoveryRepository : UserDiscoveryRepository {
-
     override suspend fun searchUsers(
         searchTerm: String,
         pageNumber: Int?,
-        pageSize: Int?
-    ): UserSearchResult = UserSearchResult.Success(
-        PagedData(
-            items = listOf(
-                UserSummary(
-                    id = "user-1",
-                    firstName = "Jan",
-                    lastName = "Kowalski"
-                )
+        pageSize: Int?,
+    ): UserSearchResult =
+        UserSearchResult.Success(
+            PagedData(
+                items =
+                    listOf(
+                        UserSummary(
+                            id = "user-1",
+                            firstName = "Jan",
+                            lastName = "Kowalski",
+                        ),
+                    ),
+                pageNumber = 1,
+                pageSize = 20,
+                totalCount = 1,
+                totalPages = 1,
+                hasPreviousPage = false,
+                hasNextPage = false,
             ),
-            pageNumber = 1,
-            pageSize = 20,
-            totalCount = 1,
-            totalPages = 1,
-            hasPreviousPage = false,
-            hasNextPage = false
         )
-    )
 }

@@ -7,5 +7,5 @@ data class TripMapMarker(
     val point: GeoPoint,
     val color: String = "#FFFFFF",
     val radius: Float = 7f,
-    val strokeColor: String = "#202020"
+    val strokeColor: String = "#202020",
 )
