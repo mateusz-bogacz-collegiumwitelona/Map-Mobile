@@ -5,6 +5,7 @@ import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteSegmentResponse
 import com.example.map.data.remote.dto.response.trip.VisitedCountryResponse
 import com.example.map.domain.model.TripTransportType
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PublicTrip
 import com.example.map.domain.model.trip.PublicTripSegment
 import com.example.map.domain.model.trip.TransportType
@@ -48,7 +49,18 @@ fun TripRouteSegmentResponse.toPublicDomain(): PublicTripSegment =
             it.apiValue.equals(transportType, ignoreCase = true)
         } ?: TripTransportType.OTHER,
         distanceKm = distanceKm,
-        isFallbackRoute = isFallbackRoute
+        isFallbackRoute = isFallbackRoute,
+        coordinates = coordinates
+            .mapNotNull { point ->
+                if (
+                    point.latitude in -90.0..90.0 &&
+                    point.longitude in -180.0..180.0
+                ) {
+                    GeoPoint(point.latitude, point.longitude)
+                } else {
+                    null
+                }
+            }
     )
 
 fun VisitedCountryResponse.toPublicDomain(): VisitedCountrySummary =

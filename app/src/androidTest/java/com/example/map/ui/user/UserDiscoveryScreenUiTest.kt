@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.domain.model.user.UserSearchError
@@ -188,6 +189,49 @@ class UserDiscoveryScreenUiTest {
 
         composeRule.onAllNodesWithTag("user_discovery_loading_more")
             .assertCountEquals(0)
+    }
+
+    @Test
+    fun scrollingToEndOfResultsInvokesLoadMore() {
+        var loadMoreCalls = 0
+
+        setContent(
+            state = UserDiscoveryUiState(
+                searchTerm = "ala",
+                users = (1..30).map { user("user-$it") },
+                hasSearched = true,
+                hasNextPage = true,
+                isLoadingMore = false,
+                currentPage = 1
+            ),
+            onLoadMore = { loadMoreCalls++ }
+        )
+
+        composeRule.onNodeWithTag("user_discovery_list").performScrollToIndex(29)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { loadMoreCalls > 0 }
+    }
+
+    @Test
+    fun scrollingToEndOfResultsDoesNotLoadMoreWhenNoNextPage() {
+        var loadMoreCalls = 0
+
+        setContent(
+            state = UserDiscoveryUiState(
+                searchTerm = "ala",
+                users = (1..30).map { user("user-$it") },
+                hasSearched = true,
+                hasNextPage = false,
+                isLoadingMore = false,
+                currentPage = 1
+            ),
+            onLoadMore = { loadMoreCalls++ }
+        )
+
+        composeRule.onNodeWithTag("user_discovery_list").performScrollToIndex(29)
+        composeRule.waitForIdle()
+
+        assertEquals(0, loadMoreCalls)
     }
 
     @Test

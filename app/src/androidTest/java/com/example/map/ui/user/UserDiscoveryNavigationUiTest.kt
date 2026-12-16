@@ -15,6 +15,8 @@ import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.PublicTrip
 import com.example.map.domain.model.trip.PublicTripSegment
 import com.example.map.domain.model.trip.TransportType
+import com.example.map.domain.model.user.PublicProfileError
+import com.example.map.domain.model.user.PublicProfileResult
 import com.example.map.domain.model.user.PublicTripsResult
 import com.example.map.domain.model.user.UserSearchResult
 import com.example.map.domain.model.user.UserSummary
@@ -95,6 +97,33 @@ class UserDiscoveryNavigationUiTest {
 
         composeRule.onNodeWithText("Silent Disco").assertIsDisplayed()
         composeRule.onNodeWithText("Wrocław → Warszawa").assertIsDisplayed()
+    }
+
+    @Test
+    fun privatePublicProfileShowsFriendlyUnavailableState() {
+        setNavigationContent(
+            FakePublicProfileRepository(
+                profileResult = PublicProfileResult.Failure(
+                    PublicProfileError.UNAVAILABLE
+                ),
+                tripsResult = PublicTripsResult.Failure(
+                    PublicProfileError.UNAVAILABLE
+                )
+            )
+        )
+
+        navigateToUserProfile()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("public_profile_unavailable")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        composeRule
+            .onNodeWithText("Ten profil jest prywatny lub niedostępny.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("public_profile_retry").assertIsDisplayed()
     }
 
     private fun setNavigationContent(profileRepository: FakePublicProfileRepository) {

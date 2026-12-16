@@ -63,10 +63,28 @@ fun asBuildConfigString(value: String): String {
     return "\"$escapedValue\""
 }
 
+fun readPhotonBaseUrl(): String {
+    val value = providers.gradleProperty("MAP_PHOTON_BASE_URL").orNull
+        ?: providers.environmentVariable("MAP_PHOTON_BASE_URL").orNull
+        ?: DEFAULT_PHOTON_BASE_URL
+
+    check(value.startsWith("http://") || value.startsWith("https://")) {
+        "MAP_PHOTON_BASE_URL musi zaczynać się od http:// albo https://."
+    }
+    check(value.endsWith("/")) {
+        "MAP_PHOTON_BASE_URL musi kończyć się znakiem /, np. https://photon.komoot.io/."
+    }
+
+    return value
+}
+
+val DEFAULT_PHOTON_BASE_URL = "https://photon.komoot.io/"
+
 val developmentApiBaseUrl =
     readApiBaseUrl("MAP_API_BASE_URL_DEVELOPMENT")
 val productionApiBaseUrl =
     readApiBaseUrl("MAP_API_BASE_URL_PRODUCTION")
+val photonBaseUrl = readPhotonBaseUrl()
 
 android {
     namespace = "com.example.map"
@@ -82,6 +100,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "com.example.map.CustomTestRunner"
+
+        buildConfigField(
+            "String",
+            "PHOTON_BASE_URL",
+            asBuildConfigString(photonBaseUrl)
+        )
     }
 
     flavorDimensions += "environment"
@@ -148,6 +172,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.security.crypto)
@@ -170,6 +195,7 @@ dependencies {
 
     kspAndroidTest(libs.hilt.compiler)
     implementation(libs.reorderable)
+    implementation(libs.maplibre.android)
 }
 
 tasks.withType<AbstractTestTask>().configureEach {

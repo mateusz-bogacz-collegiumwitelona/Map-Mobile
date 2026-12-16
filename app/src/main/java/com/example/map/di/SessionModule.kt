@@ -2,6 +2,7 @@ package com.example.map.di
 
 import com.example.map.domain.repository.AccountRepository
 import com.example.map.domain.repository.AuthRepository
+import com.example.map.domain.repository.PlaceSearchRepository
 import com.example.map.domain.repository.ProfileRepository
 import com.example.map.domain.repository.ProfileStorage
 import com.example.map.domain.repository.PublicProfileRepository
@@ -45,8 +46,9 @@ object SessionModule {
     @Provides
     @Singleton
     fun provideTripSession(
-        repository: TripRepository
-    ): TripSession = TripSession(repository)
+        repository: TripRepository,
+        placeSearchRepository: PlaceSearchRepository
+    ): TripSession = TripSession(repository, placeSearchRepository)
 
     @Provides
     @Singleton

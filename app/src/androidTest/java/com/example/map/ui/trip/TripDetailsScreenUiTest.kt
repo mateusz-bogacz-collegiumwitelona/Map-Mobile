@@ -1,7 +1,9 @@
 package com.example.map.ui.trip
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,6 +14,7 @@ import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDetails
 import com.example.map.ui.screens.trip.TripDetailsScreen
 import com.example.map.ui.viewmodels.trip.TripDetailsUiState
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,17 +47,22 @@ class TripDetailsScreenUiTest {
         )
     )
 
-    private fun showScreen(onBackClick: () -> Unit = {}) {
+    private fun showScreen(
+        onBackClick: () -> Unit = {},
+        isReadOnly: Boolean = false,
+        shownTrip: TripDetails = trip
+    ) {
         composeRule.setContent {
             TripDetailsScreen(
                 state = TripDetailsUiState(
-                    trip = trip,
+                    trip = shownTrip,
                     totalDistanceKm = 603.68
                 ),
                 onBackClick = onBackClick,
                 onSettingsClick = {},
                 onLogoutClick = {},
-                onRetryClick = {}
+                onRetryClick = {},
+                isReadOnly = isReadOnly
             )
         }
     }
@@ -67,10 +75,52 @@ class TripDetailsScreenUiTest {
         composeRule.onNodeWithText("Wyjazd do Warszawy").assertIsDisplayed()
         composeRule.onNodeWithText("Całkowity dystans").assertIsDisplayed()
         composeRule.onNodeWithText("603,68 km").assertIsDisplayed()
-        composeRule.onNodeWithText("Wrocław → Warszawa").assertIsDisplayed()
-        composeRule.onNodeWithText("Transport: Pociąg").assertIsDisplayed()
-        composeRule.onNodeWithText("Dystans: 301,84 km").assertIsDisplayed()
-        composeRule.onNodeWithText("Dystans orientacyjny").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Wrocław → Warszawa")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Transport: Pociąg")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Dystans: 301,84 km")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Dystans orientacyjny")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun readOnlyHidesMissingDescriptionPlaceholder() {
+        showScreen(
+            isReadOnly = true,
+            shownTrip = trip.copy(
+                draft = trip.draft.copy(description = null)
+            )
+        )
+
+        composeRule
+            .onAllNodesWithText("Brak opisu podróży.")
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun editableDetailsShowMissingDescriptionPlaceholder() {
+        showScreen(
+            shownTrip = trip.copy(
+                draft = trip.draft.copy(description = null)
+            )
+        )
+
+        composeRule
+            .onNodeWithText("Brak opisu podróży.")
+            .assertIsDisplayed()
     }
 
     @Test

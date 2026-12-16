@@ -6,9 +6,9 @@ import com.example.map.data.remote.dto.request.profile.ChangeEmailRequest
 import com.example.map.data.remote.dto.request.profile.EditUserNamesRequest
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.profile.UserProfileDataResponse
-import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteCoordinateResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteSegmentResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
@@ -152,13 +152,19 @@ class PublicProfileRepositoryImplTest {
                         endDate = "2026-01-05T00:00:00Z",
                         segments = listOf(
                             TripRouteSegmentResponse(
+                                segmentId = "segment-1",
                                 orderIndex = 1,
                                 transportType = "Train",
                                 distanceKm = 200.0,
                                 originName = "Warszawa",
-                                destinationName = "Kraków"
+                                destinationName = "Kraków",
+                                coordinates = listOf(
+                                    TripRouteCoordinateResponse(52.2297, 21.0122),
+                                    TripRouteCoordinateResponse(50.0647, 19.9450)
+                                )
                             ),
                             TripRouteSegmentResponse(
+                                segmentId = "segment-2",
                                 orderIndex = 0,
                                 transportType = "Car",
                                 distanceKm = 100.5,
@@ -188,6 +194,13 @@ class PublicProfileRepositoryImplTest {
         )
         assertEquals(TripTransportType.CAR, trip.segments.first().transportType)
         assertEquals(true, trip.segments.first().isFallbackRoute)
+        assertEquals(
+            listOf(
+                com.example.map.domain.model.geo.GeoPoint(52.2297, 21.0122),
+                com.example.map.domain.model.geo.GeoPoint(50.0647, 19.9450)
+            ),
+            trip.segments.last().coordinates
+        )
     }
 
     @Test
@@ -220,6 +233,7 @@ class PublicProfileRepositoryImplTest {
 
         val result = repository.getVisitedCountries("user-42")
 
+        assertEquals("user-42", tripService.lastUserId)
         assertEquals(
             listOf(
                 VisitedCountrySummary(code = "PL", name = "Polska"),
@@ -305,6 +319,7 @@ private class FakePublicTripApiService : TripApiService {
     var lastUserId: String? = null
 
     override suspend fun getTripRoutes(
+        year: Int?,
         userId: String?
     ): Response<ApiEnvelope<List<TripRouteResponse>>> {
         lastUserId = userId
@@ -319,11 +334,6 @@ private class FakePublicTripApiService : TripApiService {
         exception?.let { throw it }
         return countriesResponse
     }
-
-    override suspend fun searchPlaces(
-        query: String
-    ): Response<ApiEnvelope<List<PlaceSearchResponse>>> =
-        error("Nie używane w testach profilu publicznego.")
 
     override suspend fun getTrips(
         pageNumber: Int,

@@ -1,6 +1,7 @@
 package com.example.map.ui.viewmodels
 
 import com.example.map.domain.model.TripTransportType
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PublicTrip
 import com.example.map.domain.model.trip.PublicTripSegment
 import com.example.map.domain.model.user.PublicProfileError
@@ -120,10 +121,50 @@ class PublicTripDetailsViewModelTest {
         assertEquals(2, repository.tripsCalls.size)
     }
 
+    @Test
+    fun exposesRouteGeometryForMapRendering() = runTest(dispatcher) {
+        repository.tripsResultProvider = {
+            PublicTripsResult.Success(
+                listOf(
+                    trip(
+                        id = "trip-1",
+                        title = "Silent Disco",
+                        distanceKm = 301.84,
+                        coordinates = listOf(
+                            GeoPoint(51.1079, 17.0385),
+                            GeoPoint(52.2297, 21.0122)
+                        )
+                    )
+                )
+            )
+        }
+
+        val viewModel = createViewModel()
+        viewModel.loadTrip("user-1", "trip-1")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        val route = state.routeSegments.single()
+        assertEquals("public-segment-0", route.segmentId)
+        assertEquals(2, route.coordinates.size)
+        assertEquals("Wrocław", route.originName)
+
+        val draftSegment = state.trip?.draft?.segments?.single()
+        assertNotNull(draftSegment)
+        assertEquals("public-segment-0", draftSegment?.serverSegmentId)
+        assertEquals("Wrocław", draftSegment?.origin?.name)
+        assertEquals("Warszawa", draftSegment?.destination?.name)
+    }
+
     private fun createViewModel() =
         PublicTripDetailsViewModel(PublicProfileSession(repository))
 
-    private fun trip(id: String, title: String, distanceKm: Double): PublicTrip =
+    private fun trip(
+        id: String,
+        title: String,
+        distanceKm: Double,
+        coordinates: List<GeoPoint> = emptyList()
+    ): PublicTrip =
         PublicTrip(
             id = id,
             title = title,
@@ -138,7 +179,8 @@ class PublicTripDetailsViewModelTest {
                     destinationName = "Warszawa",
                     transportType = TripTransportType.TRAIN,
                     distanceKm = distanceKm,
-                    isFallbackRoute = false
+                    isFallbackRoute = false,
+                    coordinates = coordinates
                 )
             )
         )

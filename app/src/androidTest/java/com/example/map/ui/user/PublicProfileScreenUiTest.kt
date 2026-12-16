@@ -83,6 +83,30 @@ class PublicProfileScreenUiTest {
     }
 
     @Test
+    fun externalProfileExposesNoProfileEditingControls() {
+        setContent(
+            uiState = PublicProfileUiState(profile = profile())
+        )
+
+        composeRule.onAllNodesWithTag("profile_first_name").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("profile_last_name").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("profile_visibility_toggle").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("profile_save").assertCountEquals(0)
+    }
+
+    @Test
+    fun countryStatShowsPlaceholderWhenCountriesFail() {
+        setContent(
+            uiState = PublicProfileUiState(
+                profile = profile(),
+                countriesError = PublicProfileError.NETWORK
+            )
+        )
+
+        composeRule.onNodeWithText("—").assertIsDisplayed()
+    }
+
+    @Test
     fun loadingStateShowsSpinner() {
         setContent(
             uiState = PublicProfileUiState(isLoadingProfile = true)

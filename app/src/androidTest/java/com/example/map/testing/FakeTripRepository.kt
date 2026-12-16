@@ -2,8 +2,8 @@ package com.example.map.testing
 
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.common.PagedData
-import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripDetails
+import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
@@ -40,15 +40,14 @@ class FakeTripRepository : TripRepository {
         )
     }
 
-    var places: List<PlaceOption> = emptyList()
     var tripSummaries: MutableList<TripSummary> = mutableListOf()
     val tripDetails = mutableMapOf<String, TripDetails>()
+    val tripRoutes = mutableListOf<TripRoute>()
 
     val createdTrips = mutableListOf<TripDraft>()
     val updatedTrips = mutableListOf<Pair<String, TripDraft>>()
     val deletedTripIds = mutableListOf<String>()
 
-    var searchPlacesError: Exception? = null
     var getTripsError: Exception? = null
     var getTripDetailsError: Exception? = null
     var createTripError: Exception? = null
@@ -58,14 +57,6 @@ class FakeTripRepository : TripRepository {
     var lastTripsSearchTerm: String? = null
     var lastTripsSortBy: String? = null
     var lastTripsSortDescending: Boolean? = null
-
-    override suspend fun searchPlaces(query: String): List<PlaceOption> {
-        searchPlacesError?.let { throw it }
-        return places.filter {
-            it.name.contains(query, ignoreCase = true) ||
-                    it.countryName.contains(query, ignoreCase = true)
-        }
-    }
 
     override suspend fun getTrips(
         searchTerm: String?,
@@ -89,6 +80,9 @@ class FakeTripRepository : TripRepository {
         getTripDetailsError?.let { throw it }
         return tripDetails[tripId] ?: throw IOException("Nie znaleziono podróży.")
     }
+
+    override suspend fun getTripRoutes(year: Int?): List<TripRoute> =
+        tripRoutes.toList()
 
     override suspend fun createTrip(trip: TripDraft) {
         createTripError?.let { throw it }

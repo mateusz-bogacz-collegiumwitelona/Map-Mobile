@@ -51,6 +51,7 @@ class PublicTripDetailsViewModel @Inject constructor(
                     } else {
                         TripDetailsUiState(
                             trip = trip.toDetails(),
+                            routeSegments = trip.toRouteSegments(),
                             totalDistanceKm = trip.totalDistanceKm
                         )
                     }
