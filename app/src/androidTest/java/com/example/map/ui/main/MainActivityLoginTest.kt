@@ -18,7 +18,7 @@ import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
-import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
@@ -39,7 +39,7 @@ class MainActivityLoginTest {
         val profileStorage = FakeProfileStorage()
         val accountRepository = FakeAccountRepository()
         val profileRepository =
-            FakeUserProfileRepository().apply {
+            FakeUserRepository().apply {
                 remoteProfile =
                     UserProfile(
                         firstName = "Jan",
@@ -179,7 +179,7 @@ class MainActivityLoginTest {
     private fun testAccountSession(profileStorage: FakeProfileStorage): AccountSession =
         AccountSession(
             accountRepository = FakeAccountRepository(),
-            profileRepository = FakeUserProfileRepository(),
+            profileRepository = FakeUserRepository(),
             profileStorage = profileStorage,
         )
 }

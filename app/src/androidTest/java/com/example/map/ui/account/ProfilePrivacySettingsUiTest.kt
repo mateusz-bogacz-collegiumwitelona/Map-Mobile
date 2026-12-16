@@ -24,7 +24,7 @@ import com.example.map.domain.session.AuthSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
-import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.FakeTokenStorage
 import com.example.map.ui.screens.settings.ProfilePrivacySettingsScreen
 import com.example.map.ui.viewmodels.settings.ProfilePrivacySettingsViewModel
@@ -42,14 +42,14 @@ class ProfilePrivacySettingsUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private lateinit var repository: FakeUserProfileRepository
+    private lateinit var repository: FakeUserRepository
     private lateinit var storage: FakeProfileStorage
     private lateinit var accountSession: AccountSession
     private lateinit var viewModel: ProfilePrivacySettingsViewModel
 
     @Before
     fun setUp() {
-        repository = FakeUserProfileRepository()
+        repository = FakeUserRepository()
         storage =
             FakeProfileStorage(
                 initialProfile =

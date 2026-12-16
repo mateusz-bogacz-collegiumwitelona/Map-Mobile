@@ -1,9 +1,13 @@
 package com.example.map.testing
 
 import com.example.map.domain.model.common.PagedData
+import com.example.map.domain.model.user.ProfileUpdateResult
+import com.example.map.domain.model.user.ReportUserResult
+import com.example.map.domain.model.user.UserProfile
 import com.example.map.domain.model.user.UserSearchResult
 import com.example.map.domain.model.user.UserSummary
-import com.example.map.domain.repository.UserDiscoveryRepository
+import com.example.map.domain.repository.ProfileRepository
+import com.example.map.domain.repository.UserRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -15,7 +19,14 @@ data class RecordedUserSearchCall(
     val pageSize: Int?,
 )
 
-class FakeUserDiscoveryRepository : UserDiscoveryRepository {
+data class RecordedUserReportCall(
+    val userId: String,
+    val reason: String,
+)
+
+class FakeUserRepository :
+    UserRepository,
+    ProfileRepository {
     val calls = mutableListOf<RecordedUserSearchCall>()
     var cancelledCallsCount = 0
 
@@ -25,6 +36,19 @@ class FakeUserDiscoveryRepository : UserDiscoveryRepository {
 
     var resultProvider: (searchTerm: String, pageNumber: Int) -> UserSearchResult =
         { _, page -> UserSearchResult.Success(emptyPage(page)) }
+
+    val reportCalls = mutableListOf<RecordedUserReportCall>()
+    var reportResult: ReportUserResult = ReportUserResult.Success
+    var reportGate: CompletableDeferred<Unit>? = null
+
+    var remoteProfile: UserProfile? = UserProfile()
+    var updateNamesResult: ProfileUpdateResult = ProfileUpdateResult.Success
+    var setVisibilityResult: ProfileUpdateResult = ProfileUpdateResult.Success
+    var lastNames: Pair<String, String>? = null
+    var lastVisibility: Boolean? = null
+    var getProfileCalls = 0
+    var getProfileGate: CompletableDeferred<Unit>? = null
+    var updateNamesGate: CompletableDeferred<Unit>? = null
 
     override suspend fun searchUsers(
         searchTerm: String,
@@ -53,6 +77,35 @@ class FakeUserDiscoveryRepository : UserDiscoveryRepository {
         }
 
         return resultProvider(searchTerm, pageNumber ?: 1)
+    }
+
+    override suspend fun reportUser(
+        userId: String,
+        reason: String,
+    ): ReportUserResult {
+        reportCalls += RecordedUserReportCall(userId = userId, reason = reason)
+        reportGate?.await()
+        return reportResult
+    }
+
+    override suspend fun getProfile(): UserProfile? {
+        getProfileCalls++
+        getProfileGate?.await()
+        return remoteProfile
+    }
+
+    override suspend fun updateNames(
+        firstName: String,
+        lastName: String,
+    ): ProfileUpdateResult {
+        lastNames = firstName to lastName
+        updateNamesGate?.await()
+        return updateNamesResult
+    }
+
+    override suspend fun setVisibility(isPublic: Boolean): ProfileUpdateResult {
+        lastVisibility = isPublic
+        return setVisibilityResult
     }
 
     private fun emptyPage(page: Int): PagedData<UserSummary> =

@@ -2,9 +2,9 @@ package com.example.map.ui.viewmodels
 
 import com.example.map.domain.model.user.ReportUserError
 import com.example.map.domain.model.user.ReportUserResult
-import com.example.map.domain.session.UserReportSession
+import com.example.map.domain.session.UserSession
 import com.example.map.domain.validation.ReportReasonValidator
-import com.example.map.testing.FakeUserReportRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.viewmodels.user.PublicProfileViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -26,12 +26,12 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PublicProfileViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private lateinit var repository: FakeUserReportRepository
+    private lateinit var repository: FakeUserRepository
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        repository = FakeUserReportRepository()
+        repository = FakeUserRepository()
     }
 
     @After
@@ -99,19 +99,19 @@ class PublicProfileViewModelTest {
 
             viewModel.submitReport("user-1")
             advanceUntilIdle()
-            assertTrue(repository.calls.isEmpty())
+            assertTrue(repository.reportCalls.isEmpty())
 
             viewModel.onReportReasonChange("Poprawny powód zgłoszenia")
             viewModel.submitReport("   ")
             advanceUntilIdle()
-            assertTrue(repository.calls.isEmpty())
+            assertTrue(repository.reportCalls.isEmpty())
         }
 
     @Test
     fun successfulSubmissionShowsLoadingThenClosesDialogAndSetsSuccessMessage() =
         runTest(dispatcher) {
             val gate = CompletableDeferred<Unit>()
-            repository.gate = gate
+            repository.reportGate = gate
 
             val viewModel = createViewModel()
             viewModel.openReportDialog()
@@ -135,9 +135,9 @@ class PublicProfileViewModelTest {
             assertEquals("", finalState.reportReason)
             assertNull(finalState.reportError)
             assertEquals("Zgłoszenie zostało wysłane.", finalState.reportSuccessMessage)
-            assertEquals(1, repository.calls.size)
-            assertEquals("user-42", repository.calls.single().userId)
-            assertEquals("Użytkownik publikuje spam", repository.calls.single().reason)
+            assertEquals(1, repository.reportCalls.size)
+            assertEquals("user-42", repository.reportCalls.single().userId)
+            assertEquals("Użytkownik publikuje spam", repository.reportCalls.single().reason)
 
             viewModel.consumeSuccessMessage()
             assertNull(viewModel.uiState.value.reportSuccessMessage)
@@ -146,7 +146,7 @@ class PublicProfileViewModelTest {
     @Test
     fun failedSubmissionKeepsDialogOpenWithErrorAndClearsErrorOnInputChange() =
         runTest(dispatcher) {
-            repository.result =
+            repository.reportResult =
                 ReportUserResult.Failure(
                     error = ReportUserError.NETWORK,
                     message = "Brak internetu",
@@ -173,6 +173,6 @@ class PublicProfileViewModelTest {
 
     private fun createViewModel() =
         PublicProfileViewModel(
-            UserReportSession(repository),
+            UserSession(repository),
         )
 }

@@ -3,7 +3,7 @@ package com.example.map.ui.viewmodels.user
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.map.domain.model.user.ReportUserResult
-import com.example.map.domain.session.UserReportSession
+import com.example.map.domain.session.UserSession
 import com.example.map.domain.validation.ReportReasonValidator
 import com.example.map.ui.screens.user.PublicProfileUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,7 +18,7 @@ import javax.inject.Inject
 class PublicProfileViewModel
     @Inject
     constructor(
-        private val userReportSession: UserReportSession,
+        private val userReportSession: UserSession,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(PublicProfileUiState())
         val uiState: StateFlow<PublicProfileUiState> = _uiState.asStateFlow()

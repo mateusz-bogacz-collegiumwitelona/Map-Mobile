@@ -17,7 +17,7 @@ import com.example.map.domain.model.account.EmailChangeResult
 import com.example.map.domain.session.AccountSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeProfileStorage
-import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.screens.auth.ChangeEmailScreen
 import com.example.map.ui.viewmodels.auth.ChangeEmailStep
 import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
@@ -45,7 +45,7 @@ class ChangeEmailFlowUiTest {
             ChangeEmailViewModel(
                 AccountSession(
                     accountRepository = repository,
-                    profileRepository = FakeUserProfileRepository(),
+                    profileRepository = FakeUserRepository(),
                     profileStorage = profileStorage,
                 ),
             )
