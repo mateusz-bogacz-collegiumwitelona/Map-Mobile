@@ -4,5 +4,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class TripPageResponse(
-    val items: List<TripSummaryResponse> = emptyList()
+    val items: List<TripSummaryResponse> = emptyList(),
 )

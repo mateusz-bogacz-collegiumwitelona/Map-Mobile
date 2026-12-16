@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PhotonFeatureDto(
     val properties: PhotonPropertiesDto? = null,
-    val geometry: PhotonGeometryDto? = null
+    val geometry: PhotonGeometryDto? = null,
 )

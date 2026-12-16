@@ -1,3 +1,6 @@
+<!-- Tytuł PR-a musi mieć format: [#NUMER] Mobile: Krótki opis -->
+
+
 ## Overview
 
 <!-- 2-4 zdania: co ten PR wprowadza/zmienia i dlaczego (kontekst, problem, cel). -->

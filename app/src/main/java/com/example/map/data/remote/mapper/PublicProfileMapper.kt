@@ -19,13 +19,14 @@ fun UserProfileDataResponse.toPublicDomain(userId: String): PublicUserProfile =
         firstName = firstName.orEmpty(),
         lastName = lastName.orEmpty(),
         bio = bio?.takeIf { it.isNotBlank() },
-        isPublic = isPublic ?: false
+        isPublic = isPublic ?: false,
     )
 
 fun TripRouteResponse.toPublicDomain(): PublicTrip {
-    val mappedSegments = segments
-        .sortedBy { it.orderIndex }
-        .map { it.toPublicDomain() }
+    val mappedSegments =
+        segments
+            .sortedBy { it.orderIndex }
+            .map { it.toPublicDomain() }
 
     return PublicTrip(
         id = tripId,
@@ -33,10 +34,11 @@ fun TripRouteResponse.toPublicDomain(): PublicTrip {
         startDateMillis = parseUtc(startDate),
         endDateMillis = endDate?.let(::parseUtc),
         totalDistanceKm = mappedSegments.sumOf { it.distanceKm },
-        transportTypes = mappedSegments
-            .map { it.transportType.toTransportType() }
-            .distinct(),
-        segments = mappedSegments
+        transportTypes =
+            mappedSegments
+                .map { it.transportType.toTransportType() }
+                .distinct(),
+        segments = mappedSegments,
     )
 }
 
@@ -45,40 +47,46 @@ fun TripRouteSegmentResponse.toPublicDomain(): PublicTripSegment =
         orderIndex = orderIndex,
         originName = originName,
         destinationName = destinationName,
-        transportType = TripTransportType.entries.firstOrNull {
-            it.apiValue.equals(transportType, ignoreCase = true)
-        } ?: TripTransportType.OTHER,
+        transportType =
+            TripTransportType.entries.firstOrNull {
+                it.apiValue.equals(transportType, ignoreCase = true)
+            } ?: TripTransportType.OTHER,
         distanceKm = distanceKm,
         isFallbackRoute = isFallbackRoute,
-        coordinates = coordinates
-            .mapNotNull { point ->
-                if (
-                    point.latitude in -90.0..90.0 &&
-                    point.longitude in -180.0..180.0
-                ) {
-                    GeoPoint(point.latitude, point.longitude)
-                } else {
-                    null
-                }
-            }
+        coordinates =
+            coordinates
+                .mapNotNull { point ->
+                    if (
+                        point.latitude in -90.0..90.0 &&
+                        point.longitude in -180.0..180.0
+                    ) {
+                        GeoPoint(point.latitude, point.longitude)
+                    } else {
+                        null
+                    }
+                },
     )
 
 fun VisitedCountryResponse.toPublicDomain(): VisitedCountrySummary =
     VisitedCountrySummary(
         code = countryCode,
-        name = countryName
+        name = countryName,
     )
 
-fun mapPublicProfileError(statusCode: Int, errorCode: String?): PublicProfileError =
+fun mapPublicProfileError(
+    statusCode: Int,
+    errorCode: String?,
+): PublicProfileError =
     when (errorCode) {
         "COMMON_002" -> PublicProfileError.UNAVAILABLE
         "COMMON_005" -> PublicProfileError.RATE_LIMITED
-        else -> when (statusCode) {
-            401, 403 -> PublicProfileError.UNAUTHORIZED
-            404 -> PublicProfileError.UNAVAILABLE
-            429 -> PublicProfileError.RATE_LIMITED
-            else -> PublicProfileError.UNKNOWN
-        }
+        else ->
+            when (statusCode) {
+                401, 403 -> PublicProfileError.UNAUTHORIZED
+                404 -> PublicProfileError.UNAVAILABLE
+                429 -> PublicProfileError.RATE_LIMITED
+                else -> PublicProfileError.UNKNOWN
+            }
     }
 
 private fun TripTransportType.toTransportType(): TransportType =

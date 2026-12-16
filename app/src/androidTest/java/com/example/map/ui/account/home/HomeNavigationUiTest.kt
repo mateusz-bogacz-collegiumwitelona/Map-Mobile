@@ -21,15 +21,14 @@ import com.example.map.testing.NoOpPlaceSearchRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
-import com.example.map.ui.viewmodels.trip.TripsViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
+import com.example.map.ui.viewmodels.trip.TripsViewModel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HomeNavigationUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -38,40 +37,47 @@ class HomeNavigationUiTest {
         val accountRepository = FakeAccountRepository()
         val profileStorage = FakeProfileStorage()
 
-        val accountSession = AccountSession(
-            accountRepository = accountRepository,
-            profileRepository = FakeUserProfileRepository(),
-            profileStorage = profileStorage
-        )
+        val accountSession =
+            AccountSession(
+                accountRepository = accountRepository,
+                profileRepository = FakeUserProfileRepository(),
+                profileStorage = profileStorage,
+            )
 
         val homeViewModel = HomeViewModel(accountSession)
 
-        val authViewModel = AuthViewModel(
-            authSession = AuthSession(
-                tokenStorage = FakeTokenStorage(
-                    initialTokens = AuthTokens(
-                        accessToken = "access-test",
-                        refreshToken = "refresh-test"
-                    )
-                ),
-                authRepository = FakeAuthRepository()
-            ),
-            accountSession = accountSession
-        )
+        val authViewModel =
+            AuthViewModel(
+                authSession =
+                    AuthSession(
+                        tokenStorage =
+                            FakeTokenStorage(
+                                initialTokens =
+                                    AuthTokens(
+                                        accessToken = "access-test",
+                                        refreshToken = "refresh-test",
+                                    ),
+                            ),
+                        authRepository = FakeAuthRepository(),
+                    ),
+                accountSession = accountSession,
+            )
 
-        val tripsViewModel = TripsViewModel(
-            TripSession(FakeTripRepository(), NoOpPlaceSearchRepository())
-        )
-        val tripManagerViewModel = TripManagerViewModel(
-            TripSession(FakeTripRepository(), NoOpPlaceSearchRepository())
-        )
+        val tripsViewModel =
+            TripsViewModel(
+                TripSession(FakeTripRepository(), NoOpPlaceSearchRepository()),
+            )
+        val tripManagerViewModel =
+            TripManagerViewModel(
+                TripSession(FakeTripRepository(), NoOpPlaceSearchRepository()),
+            )
 
         composeRule.setContent {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
                 tripsViewModelFactory = { tripsViewModel },
-                tripManagerViewModelFactory = { tripManagerViewModel }
+                tripManagerViewModelFactory = { tripManagerViewModel },
             )
         }
 

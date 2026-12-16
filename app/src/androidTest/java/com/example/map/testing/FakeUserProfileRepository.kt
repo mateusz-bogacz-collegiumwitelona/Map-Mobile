@@ -6,7 +6,6 @@ import com.example.map.domain.repository.ProfileRepository
 import kotlinx.coroutines.CompletableDeferred
 
 class FakeUserProfileRepository : ProfileRepository {
-
     var remoteProfile: UserProfile? =
         UserProfile(firstName = "Jan", lastName = "Kowalski", isPublic = false)
     var updateNamesResult: ProfileUpdateResult = ProfileUpdateResult.Success
@@ -34,7 +33,7 @@ class FakeUserProfileRepository : ProfileRepository {
 
     override suspend fun updateNames(
         firstName: String,
-        lastName: String
+        lastName: String,
     ): ProfileUpdateResult {
         updateNamesCalls++
         lastNames = firstName to lastName

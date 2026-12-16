@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaceValidationTest {
-
     @Test
     fun acceptsCoordinatesWithinValidRanges() {
         assertTrue(PlaceValidation.isValidLatitude(-90.0))

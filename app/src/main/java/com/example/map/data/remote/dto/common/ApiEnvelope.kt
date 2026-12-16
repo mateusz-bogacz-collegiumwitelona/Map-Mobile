@@ -9,5 +9,5 @@ data class ApiEnvelope<T>(
     val errorCode: String? = null,
     val statusCode: Int? = null,
     val errors: List<String>? = null,
-    val data: T? = null
+    val data: T? = null,
 )

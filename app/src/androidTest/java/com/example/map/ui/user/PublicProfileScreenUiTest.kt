@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PublicProfileScreenUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -34,15 +33,17 @@ class PublicProfileScreenUiTest {
         var openedTripId: String? = null
 
         setContent(
-            uiState = PublicProfileUiState(
-                profile = profile(),
-                trips = listOf(trip("trip-1"), trip("trip-2")),
-                visitedCountries = listOf(
-                    VisitedCountrySummary("PL", "Polska"),
-                    VisitedCountrySummary("DE", "Niemcy")
-                )
-            ),
-            onViewTripClick = { openedTripId = it }
+            uiState =
+                PublicProfileUiState(
+                    profile = profile(),
+                    trips = listOf(trip("trip-1"), trip("trip-2")),
+                    visitedCountries =
+                        listOf(
+                            VisitedCountrySummary("PL", "Polska"),
+                            VisitedCountrySummary("DE", "Niemcy"),
+                        ),
+                ),
+            onViewTripClick = { openedTripId = it },
         )
 
         composeRule.onNodeWithTag("public_profile_user-1").assertIsDisplayed()
@@ -67,10 +68,11 @@ class PublicProfileScreenUiTest {
         var retried = false
 
         setContent(
-            uiState = PublicProfileUiState(
-                profileError = PublicProfileError.UNAVAILABLE
-            ),
-            onRetryClick = { retried = true }
+            uiState =
+                PublicProfileUiState(
+                    profileError = PublicProfileError.UNAVAILABLE,
+                ),
+            onRetryClick = { retried = true },
         )
 
         composeRule.onNodeWithTag("public_profile_unavailable").assertIsDisplayed()
@@ -85,7 +87,7 @@ class PublicProfileScreenUiTest {
     @Test
     fun externalProfileExposesNoProfileEditingControls() {
         setContent(
-            uiState = PublicProfileUiState(profile = profile())
+            uiState = PublicProfileUiState(profile = profile()),
         )
 
         composeRule.onAllNodesWithTag("profile_first_name").assertCountEquals(0)
@@ -97,10 +99,11 @@ class PublicProfileScreenUiTest {
     @Test
     fun countryStatShowsPlaceholderWhenCountriesFail() {
         setContent(
-            uiState = PublicProfileUiState(
-                profile = profile(),
-                countriesError = PublicProfileError.NETWORK
-            )
+            uiState =
+                PublicProfileUiState(
+                    profile = profile(),
+                    countriesError = PublicProfileError.NETWORK,
+                ),
         )
 
         composeRule.onNodeWithText("—").assertIsDisplayed()
@@ -109,7 +112,7 @@ class PublicProfileScreenUiTest {
     @Test
     fun loadingStateShowsSpinner() {
         setContent(
-            uiState = PublicProfileUiState(isLoadingProfile = true)
+            uiState = PublicProfileUiState(isLoadingProfile = true),
         )
 
         composeRule.onNodeWithTag("public_profile_loading").assertIsDisplayed()
@@ -118,7 +121,7 @@ class PublicProfileScreenUiTest {
     @Test
     fun emptyTripsShowReadOnlyMessageWithoutCreateButton() {
         setContent(
-            uiState = PublicProfileUiState(profile = profile())
+            uiState = PublicProfileUiState(profile = profile()),
         )
 
         composeRule
@@ -133,7 +136,7 @@ class PublicProfileScreenUiTest {
 
         setContent(
             uiState = PublicProfileUiState(profile = profile()),
-            onBackClick = { wentBack = true }
+            onBackClick = { wentBack = true },
         )
 
         composeRule.onNodeWithTag("public_profile_back_button").performClick()
@@ -144,7 +147,7 @@ class PublicProfileScreenUiTest {
         uiState: PublicProfileUiState,
         onBackClick: () -> Unit = {},
         onRetryClick: () -> Unit = {},
-        onViewTripClick: (String) -> Unit = {}
+        onViewTripClick: (String) -> Unit = {},
     ) {
         composeRule.setContent {
             PublicProfileScreen(
@@ -153,35 +156,38 @@ class PublicProfileScreenUiTest {
                 uiState = uiState,
                 onBackClick = onBackClick,
                 onRetryClick = onRetryClick,
-                onViewTripClick = onViewTripClick
+                onViewTripClick = onViewTripClick,
             )
         }
     }
 
-    private fun profile() = PublicUserProfile(
-        id = "user-1",
-        firstName = "Jan",
-        lastName = "Kowalski",
-        bio = "Podróżnik",
-        isPublic = true
-    )
-
-    private fun trip(id: String) = PublicTrip(
-        id = id,
-        title = "Wycieczka $id",
-        startDateMillis = 0L,
-        endDateMillis = null,
-        totalDistanceKm = 120.0,
-        transportTypes = listOf(TransportType.TRAIN),
-        segments = listOf(
-            PublicTripSegment(
-                orderIndex = 0,
-                originName = "Wrocław",
-                destinationName = "Warszawa",
-                transportType = TripTransportType.TRAIN,
-                distanceKm = 120.0,
-                isFallbackRoute = false
-            )
+    private fun profile() =
+        PublicUserProfile(
+            id = "user-1",
+            firstName = "Jan",
+            lastName = "Kowalski",
+            bio = "Podróżnik",
+            isPublic = true,
         )
-    )
+
+    private fun trip(id: String) =
+        PublicTrip(
+            id = id,
+            title = "Wycieczka $id",
+            startDateMillis = 0L,
+            endDateMillis = null,
+            totalDistanceKm = 120.0,
+            transportTypes = listOf(TransportType.TRAIN),
+            segments =
+                listOf(
+                    PublicTripSegment(
+                        orderIndex = 0,
+                        originName = "Wrocław",
+                        destinationName = "Warszawa",
+                        transportType = TripTransportType.TRAIN,
+                        distanceKm = 120.0,
+                        isFallbackRoute = false,
+                    ),
+                ),
+        )
 }

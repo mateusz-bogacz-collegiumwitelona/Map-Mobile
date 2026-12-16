@@ -38,7 +38,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AccountDeletionTeardownTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -52,30 +51,33 @@ class AccountDeletionTeardownTest {
     private lateinit var changeEmailViewModel: ChangeEmailViewModel
     private lateinit var homeViewModel: HomeViewModel
 
-
     @Before
     fun setUp() {
         repository = FakeAccountRepository()
         authRepository = FakeAuthRepository()
-        tokenStorage = FakeTokenStorage(
-            AuthTokens(
-                accessToken = "access-test-token",
-                refreshToken = "refresh-test-token"
+        tokenStorage =
+            FakeTokenStorage(
+                AuthTokens(
+                    accessToken = "access-test-token",
+                    refreshToken = "refresh-test-token",
+                ),
             )
-        )
-        profileStorage = FakeProfileStorage(
-            initialProfile = UserProfile(firstName = "Jan", lastName = "Kowalski"),
-            initialEmail = "user@example.com"
-        )
-        accountSession = AccountSession(
-            accountRepository = repository,
-            profileRepository = FakeUserProfileRepository(),
-            profileStorage = profileStorage
-        )
-        authViewModel = AuthViewModel(
-            authSession = AuthSession(tokenStorage, authRepository),
-            accountSession = accountSession
-        )
+        profileStorage =
+            FakeProfileStorage(
+                initialProfile = UserProfile(firstName = "Jan", lastName = "Kowalski"),
+                initialEmail = "user@example.com",
+            )
+        accountSession =
+            AccountSession(
+                accountRepository = repository,
+                profileRepository = FakeUserProfileRepository(),
+                profileStorage = profileStorage,
+            )
+        authViewModel =
+            AuthViewModel(
+                authSession = AuthSession(tokenStorage, authRepository),
+                accountSession = accountSession,
+            )
         settingsViewModel = SettingsViewModel(accountSession)
         changeEmailViewModel = ChangeEmailViewModel(accountSession)
         homeViewModel = HomeViewModel(accountSession)
@@ -85,7 +87,7 @@ class AccountDeletionTeardownTest {
                 viewModel = authViewModel,
                 settingsViewModelFactory = { settingsViewModel },
                 changeEmailViewModelFactory = { changeEmailViewModel },
-                homeViewModelFactory = { homeViewModel }
+                homeViewModelFactory = { homeViewModel },
             )
         }
     }
@@ -96,7 +98,8 @@ class AccountDeletionTeardownTest {
 
         composeRule.onNodeWithContentDescription("Ustawienia").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Usuń konto")
+            composeRule
+                .onAllNodesWithText("Usuń konto")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -106,7 +109,8 @@ class AccountDeletionTeardownTest {
         composeRule.onNodeWithTag("settings_delete_confirm").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Zaloguj się")
+            composeRule
+                .onAllNodesWithText("Zaloguj się")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -123,13 +127,15 @@ class AccountDeletionTeardownTest {
 
         Espresso.pressBackUnconditionally()
 
-        val returnedToHome = try {
-            composeRule.onAllNodesWithText("Jan Kowalski")
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        } catch (_: IllegalStateException) {
-            false
-        }
+        val returnedToHome =
+            try {
+                composeRule
+                    .onAllNodesWithText("Jan Kowalski")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            } catch (_: IllegalStateException) {
+                false
+            }
 
         assertFalse(returnedToHome)
     }
@@ -142,7 +148,8 @@ class AccountDeletionTeardownTest {
         composeRule.onNodeWithText("Jan Kowalski").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Ustawienia").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Usuń konto")
+            composeRule
+                .onAllNodesWithText("Usuń konto")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -154,7 +161,8 @@ class AccountDeletionTeardownTest {
             settingsViewModel.uiState.value.deleteErrorMessage != null
         }
         composeRule.onNodeWithText("Usunąć konto?").assertIsDisplayed()
-        composeRule.onNodeWithText("Brak połączenia z internetem. Spróbuj ponownie.")
+        composeRule
+            .onNodeWithText("Brak połączenia z internetem. Spróbuj ponownie.")
             .assertIsDisplayed()
         composeRule.onAllNodesWithText("Zaloguj się").assertCountEquals(0)
         assertTrue(authViewModel.uiState.value.isAuthenticated)

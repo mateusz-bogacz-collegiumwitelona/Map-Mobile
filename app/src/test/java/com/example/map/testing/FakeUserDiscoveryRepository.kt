@@ -12,11 +12,10 @@ import kotlinx.coroutines.withContext
 data class RecordedUserSearchCall(
     val searchTerm: String,
     val pageNumber: Int?,
-    val pageSize: Int?
+    val pageSize: Int?,
 )
 
 class FakeUserDiscoveryRepository : UserDiscoveryRepository {
-
     val calls = mutableListOf<RecordedUserSearchCall>()
     var cancelledCallsCount = 0
 
@@ -30,13 +29,14 @@ class FakeUserDiscoveryRepository : UserDiscoveryRepository {
     override suspend fun searchUsers(
         searchTerm: String,
         pageNumber: Int?,
-        pageSize: Int?
+        pageSize: Int?,
     ): UserSearchResult {
-        calls += RecordedUserSearchCall(
-            searchTerm = searchTerm,
-            pageNumber = pageNumber,
-            pageSize = pageSize
-        )
+        calls +=
+            RecordedUserSearchCall(
+                searchTerm = searchTerm,
+                pageNumber = pageNumber,
+                pageSize = pageSize,
+            )
 
         val gate = gateProvider(searchTerm, pageNumber)
         if (gate != null) {
@@ -55,13 +55,14 @@ class FakeUserDiscoveryRepository : UserDiscoveryRepository {
         return resultProvider(searchTerm, pageNumber ?: 1)
     }
 
-    private fun emptyPage(page: Int): PagedData<UserSummary> = PagedData(
-        items = emptyList(),
-        pageNumber = page,
-        pageSize = 20,
-        totalCount = 0,
-        totalPages = 0,
-        hasPreviousPage = false,
-        hasNextPage = false
-    )
+    private fun emptyPage(page: Int): PagedData<UserSummary> =
+        PagedData(
+            items = emptyList(),
+            pageNumber = page,
+            pageSize = 20,
+            totalCount = 0,
+            totalPages = 0,
+            hasPreviousPage = false,
+            hasNextPage = false,
+        )
 }

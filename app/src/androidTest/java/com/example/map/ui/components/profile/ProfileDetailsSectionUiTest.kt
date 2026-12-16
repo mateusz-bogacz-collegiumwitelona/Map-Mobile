@@ -15,7 +15,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ProfileDetailsSectionUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -26,7 +25,7 @@ class ProfileDetailsSectionUiTest {
                 isReadOnly = true,
                 firstName = "Jan",
                 lastName = "Kowalski",
-                bio = "Podróżnik"
+                bio = "Podróżnik",
             )
         }
 
@@ -45,14 +44,15 @@ class ProfileDetailsSectionUiTest {
                 isReadOnly = false,
                 firstName = "Jan",
                 lastName = "Kowalski",
-                onFirstNameChange = { changedFirstName = it }
+                onFirstNameChange = { changedFirstName = it },
             )
         }
 
         composeRule.onNodeWithTag("profile_first_name").assertIsDisplayed()
         composeRule.onNodeWithTag("profile_last_name").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("profile_first_name")
+        composeRule
+            .onNodeWithTag("profile_first_name")
             .performTextReplacement("Anna")
 
         assertEquals("Anna", changedFirstName)

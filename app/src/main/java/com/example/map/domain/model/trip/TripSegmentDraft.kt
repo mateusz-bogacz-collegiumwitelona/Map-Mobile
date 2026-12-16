@@ -7,5 +7,5 @@ data class TripSegmentDraft(
     val serverSegmentId: String? = null,
     val origin: PlaceOption? = null,
     val destination: PlaceOption? = null,
-    val transportType: TripTransportType = TripTransportType.CAR
+    val transportType: TripTransportType = TripTransportType.CAR,
 )

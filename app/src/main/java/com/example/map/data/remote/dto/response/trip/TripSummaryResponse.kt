@@ -10,5 +10,5 @@ data class TripSummaryResponse(
     val startDate: String,
     val endDate: String? = null,
     val totalDistance: Double = 0.0,
-    val transportTypes: List<String> = emptyList()
+    val transportTypes: List<String> = emptyList(),
 )

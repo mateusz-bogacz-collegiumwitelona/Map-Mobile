@@ -27,7 +27,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConfirmEmailViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: FakeConfirmAuthRepository
     private lateinit var session: AuthSession
@@ -36,12 +35,13 @@ class ConfirmEmailViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         repository = FakeConfirmAuthRepository()
-        session = AuthSession(
-            tokenStorage = FakeConfirmTokenStorage(),
-            authRepository = repository
-        ).apply {
-            setPendingVerificationEmail("  jan@example.com  ")
-        }
+        session =
+            AuthSession(
+                tokenStorage = FakeConfirmTokenStorage(),
+                authRepository = repository,
+            ).apply {
+                setPendingVerificationEmail("  jan@example.com  ")
+            }
     }
 
     @After
@@ -69,64 +69,69 @@ class ConfirmEmailViewModelTest {
     }
 
     @Test
-    fun confirmEmailWithShortCodeShowsErrorWithoutCallingRepository() = runTest(dispatcher) {
-        val viewModel = ConfirmEmailViewModel(session)
-        viewModel.onCodeChange("123")
+    fun confirmEmailWithShortCodeShowsErrorWithoutCallingRepository() =
+        runTest(dispatcher) {
+            val viewModel = ConfirmEmailViewModel(session)
+            viewModel.onCodeChange("123")
 
-        viewModel.confirmEmail()
-        advanceUntilIdle()
+            viewModel.confirmEmail()
+            advanceUntilIdle()
 
-        assertNotNull(viewModel.uiState.value.codeError)
-        assertEquals(0, repository.confirmEmailCalls)
-        assertFalse(viewModel.uiState.value.isVerified)
-    }
-
-    @Test
-    fun confirmEmailSuccessMarksVerifiedAndClearsPendingEmail() = runTest(dispatcher) {
-        val viewModel = ConfirmEmailViewModel(session)
-        viewModel.onCodeChange("654321")
-
-        viewModel.confirmEmail()
-        advanceUntilIdle()
-
-        assertEquals("jan@example.com" to "654321", repository.lastConfirmedArgs)
-        assertTrue(viewModel.uiState.value.isVerified)
-        assertFalse(viewModel.uiState.value.isSubmitting)
-        assertNull(session.pendingVerificationEmail.value)
-    }
+            assertNotNull(viewModel.uiState.value.codeError)
+            assertEquals(0, repository.confirmEmailCalls)
+            assertFalse(viewModel.uiState.value.isVerified)
+        }
 
     @Test
-    fun confirmEmailFailureShowsErrorAndKeepsPendingEmail() = runTest(dispatcher) {
-        repository.confirmResult = EmailVerificationResult.Failure(
-            error = EmailVerificationError.INVALID_CODE,
-            message = "The verification code is invalid."
-        )
-        val viewModel = ConfirmEmailViewModel(session)
-        viewModel.onCodeChange("111111")
+    fun confirmEmailSuccessMarksVerifiedAndClearsPendingEmail() =
+        runTest(dispatcher) {
+            val viewModel = ConfirmEmailViewModel(session)
+            viewModel.onCodeChange("654321")
 
-        viewModel.confirmEmail()
-        advanceUntilIdle()
+            viewModel.confirmEmail()
+            advanceUntilIdle()
 
-        assertFalse(viewModel.uiState.value.isVerified)
-        assertEquals(
-            "Nieprawidłowy lub wygasły kod weryfikacyjny.",
-            viewModel.uiState.value.errorMessage
-        )
-        assertEquals("jan@example.com", session.pendingVerificationEmail.value)
-    }
+            assertEquals("jan@example.com" to "654321", repository.lastConfirmedArgs)
+            assertTrue(viewModel.uiState.value.isVerified)
+            assertFalse(viewModel.uiState.value.isSubmitting)
+            assertNull(session.pendingVerificationEmail.value)
+        }
 
     @Test
-    fun resendCodeSuccessShowsInfoMessage() = runTest(dispatcher) {
-        val viewModel = ConfirmEmailViewModel(session)
+    fun confirmEmailFailureShowsErrorAndKeepsPendingEmail() =
+        runTest(dispatcher) {
+            repository.confirmResult =
+                EmailVerificationResult.Failure(
+                    error = EmailVerificationError.INVALID_CODE,
+                    message = "The verification code is invalid.",
+                )
+            val viewModel = ConfirmEmailViewModel(session)
+            viewModel.onCodeChange("111111")
 
-        viewModel.resendCode()
-        advanceUntilIdle()
+            viewModel.confirmEmail()
+            advanceUntilIdle()
 
-        assertEquals("jan@example.com", repository.lastResendEmail)
-        assertEquals(1, repository.resendCalls)
-        assertNotNull(viewModel.uiState.value.infoMessage)
-        assertNull(viewModel.uiState.value.errorMessage)
-    }
+            assertFalse(viewModel.uiState.value.isVerified)
+            assertEquals(
+                "Nieprawidłowy lub wygasły kod weryfikacyjny.",
+                viewModel.uiState.value.errorMessage,
+            )
+            assertEquals("jan@example.com", session.pendingVerificationEmail.value)
+        }
+
+    @Test
+    fun resendCodeSuccessShowsInfoMessage() =
+        runTest(dispatcher) {
+            val viewModel = ConfirmEmailViewModel(session)
+
+            viewModel.resendCode()
+            advanceUntilIdle()
+
+            assertEquals("jan@example.com", repository.lastResendEmail)
+            assertEquals(1, repository.resendCalls)
+            assertNotNull(viewModel.uiState.value.infoMessage)
+            assertNull(viewModel.uiState.value.errorMessage)
+        }
 
     @Test
     fun leaveScreenClearsPendingVerificationEmail() {
@@ -139,8 +144,11 @@ class ConfirmEmailViewModelTest {
 
     private class FakeConfirmTokenStorage : TokenStorage {
         override fun saveTokens(tokens: AuthTokens) = Unit
+
         override fun getAccessToken(): String? = null
+
         override fun getRefreshToken(): String? = null
+
         override fun clearTokens() = Unit
     }
 
@@ -152,13 +160,17 @@ class ConfirmEmailViewModelTest {
         var lastConfirmedArgs: Pair<String, String>? = null
         var lastResendEmail: String? = null
 
-        override suspend fun login(email: String, password: String): AuthenticatedAccount =
-            error("Not used")
+        override suspend fun login(
+            email: String,
+            password: String,
+        ): AuthenticatedAccount = error("Not used")
 
-        override suspend fun refresh(refreshToken: String): AuthenticatedAccount =
-            error("Not used")
+        override suspend fun refresh(refreshToken: String): AuthenticatedAccount = error("Not used")
 
-        override suspend fun logout(accessToken: String, refreshToken: String) = Unit
+        override suspend fun logout(
+            accessToken: String,
+            refreshToken: String,
+        ) = Unit
 
         override suspend fun register(
             firstName: String,
@@ -167,10 +179,13 @@ class ConfirmEmailViewModelTest {
             password: String,
             confirmPassword: String,
             bio: String?,
-            isPublic: Boolean
+            isPublic: Boolean,
         ): RegistrationResult = RegistrationResult.Success
 
-        override suspend fun confirmEmail(email: String, code: String): EmailVerificationResult {
+        override suspend fun confirmEmail(
+            email: String,
+            code: String,
+        ): EmailVerificationResult {
             confirmEmailCalls++
             lastConfirmedArgs = email to code
             return confirmResult

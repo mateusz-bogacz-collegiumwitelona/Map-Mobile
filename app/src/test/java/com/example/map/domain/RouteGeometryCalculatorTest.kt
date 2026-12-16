@@ -10,7 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouteGeometryCalculatorTest {
-
     private val calculator = RouteGeometryCalculator()
     private val warsaw = GeoPoint(52.2297, 21.0122)
     private val newYork = GeoPoint(40.6413, -73.7781)

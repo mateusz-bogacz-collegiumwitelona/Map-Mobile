@@ -10,7 +10,6 @@ import com.example.map.domain.repository.AuthRepository
 import kotlinx.coroutines.CompletableDeferred
 
 class FakeAuthRepository : AuthRepository {
-
     var registerResult: RegistrationResult = RegistrationResult.Success
     var registerGate: CompletableDeferred<Unit>? = null
     var registerCalls = 0
@@ -37,21 +36,25 @@ class FakeAuthRepository : AuthRepository {
     var failFirstLogoutWithInvalidSession = false
     var lastLogoutTokens: Pair<String, String>? = null
 
-    var loginAccount = AuthenticatedAccount(
-        tokens = AuthTokens(
-            accessToken = "access-token",
-            refreshToken = "refresh-token"
-        ),
-        roles = listOf("USER")
-    )
+    var loginAccount =
+        AuthenticatedAccount(
+            tokens =
+                AuthTokens(
+                    accessToken = "access-token",
+                    refreshToken = "refresh-token",
+                ),
+            roles = listOf("USER"),
+        )
 
-    var refreshedAccount = AuthenticatedAccount(
-        tokens = AuthTokens(
-            accessToken = "refreshed-access",
-            refreshToken = "refreshed-refresh"
-        ),
-        roles = listOf("USER")
-    )
+    var refreshedAccount =
+        AuthenticatedAccount(
+            tokens =
+                AuthTokens(
+                    accessToken = "refreshed-access",
+                    refreshToken = "refreshed-refresh",
+                ),
+            roles = listOf("USER"),
+        )
 
     var loginResult: AuthenticatedAccount
         get() = loginAccount
@@ -79,7 +82,7 @@ class FakeAuthRepository : AuthRepository {
 
     override suspend fun login(
         email: String,
-        password: String
+        password: String,
     ): AuthenticatedAccount {
         loginCalls++
         lastLoginEmail = email
@@ -93,7 +96,10 @@ class FakeAuthRepository : AuthRepository {
         return refreshedAccount
     }
 
-    override suspend fun logout(accessToken: String, refreshToken: String) {
+    override suspend fun logout(
+        accessToken: String,
+        refreshToken: String,
+    ) {
         logoutCalls++
         lastLogoutTokens = accessToken to refreshToken
         lastLoggedOutAccessToken = accessToken
@@ -113,7 +119,7 @@ class FakeAuthRepository : AuthRepository {
         password: String,
         confirmPassword: String,
         bio: String?,
-        isPublic: Boolean
+        isPublic: Boolean,
     ): RegistrationResult {
         registerCalls++
         lastRegisteredFirstName = firstName
@@ -129,7 +135,7 @@ class FakeAuthRepository : AuthRepository {
 
     override suspend fun confirmEmail(
         email: String,
-        code: String
+        code: String,
     ): EmailVerificationResult {
         confirmEmailCalls++
         lastConfirmedEmail = email
@@ -138,9 +144,7 @@ class FakeAuthRepository : AuthRepository {
         return confirmEmailResult
     }
 
-    override suspend fun resendVerificationCode(
-        email: String
-    ): EmailVerificationResult {
+    override suspend fun resendVerificationCode(email: String): EmailVerificationResult {
         resendVerificationCalls++
         lastResendVerificationEmail = email
         resendVerificationGate?.await()

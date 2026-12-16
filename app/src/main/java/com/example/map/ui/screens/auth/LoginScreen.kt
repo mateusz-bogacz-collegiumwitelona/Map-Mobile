@@ -57,26 +57,27 @@ fun LoginScreen(
     state: AuthUiState,
     onLoginClick: (email: String, password: String) -> Unit,
     onInputsChanged: () -> Unit,
-    onRegisterClick: () -> Unit = {}
+    onRegisterClick: () -> Unit = {},
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 26.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = "My adventures\n& places",
             color = Color.White,
             fontSize = 28.sp,
             lineHeight = 32.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -84,7 +85,7 @@ fun LoginScreen(
         Image(
             painter = painterResource(id = R.drawable.map_logo_white),
             contentDescription = "Logo Map",
-            modifier = Modifier.size(82.dp)
+            modifier = Modifier.size(82.dp),
         )
 
         Spacer(modifier = Modifier.height(40.dp))
@@ -99,7 +100,7 @@ fun LoginScreen(
             onValueChange = {
                 email = it
                 onInputsChanged()
-            }
+            },
         )
 
         Spacer(modifier = Modifier.height(22.dp))
@@ -116,7 +117,7 @@ fun LoginScreen(
                 password = it
                 onInputsChanged()
             },
-            onImeDone = { onLoginClick(email, password) }
+            onImeDone = { onLoginClick(email, password) },
         )
 
         state.errorMessage?.let { error ->
@@ -126,7 +127,7 @@ fun LoginScreen(
                 color = Color(0xFFFF7777),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
@@ -135,27 +136,29 @@ fun LoginScreen(
         Button(
             onClick = { onLoginClick(email, password) },
             enabled = !state.isLoading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
             contentPadding = PaddingValues(4.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ButtonLight,
-                contentColor = BackgroundDark
-            ),
-            shape = RoundedCornerShape(6.dp)
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = ButtonLight,
+                    contentColor = BackgroundDark,
+                ),
+            shape = RoundedCornerShape(6.dp),
         ) {
             if (state.isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(22.dp),
                     color = BackgroundDark,
-                    strokeWidth = 2.dp
+                    strokeWidth = 2.dp,
                 )
             } else {
                 Text(
                     text = "Zaloguj się",
                     fontSize = 18.sp,
-                    color = BackgroundDark
+                    color = BackgroundDark,
                 )
             }
         }
@@ -164,19 +167,19 @@ fun LoginScreen(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PlaceholderAction(
                 label = "Nie masz\njeszcze konta?",
                 buttonText = "Zarejestruj się",
                 onClick = onRegisterClick,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
 
             PlaceholderAction(
                 label = "Zapomniałeś\nhasła?",
                 buttonText = "Przypomnij hasło",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -192,46 +195,50 @@ private fun LoginInputField(
     imeAction: ImeAction,
     onValueChange: (String) -> Unit,
     onImeDone: () -> Unit = {},
-    visualTransformation: VisualTransformation = VisualTransformation.None
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val shape = RoundedCornerShape(6.dp)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(42.dp)
-                .clip(shape)
-                .background(SurfaceGray)
-                .border(
-                    width = 1.dp,
-                    color = if (errorMessage == null) {
-                        Color.Transparent
-                    } else {
-                        Color(0xFFFF7777)
-                    },
-                    shape = shape
-                )
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.CenterStart
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .clip(shape)
+                    .background(SurfaceGray)
+                    .border(
+                        width = 1.dp,
+                        color =
+                            if (errorMessage == null) {
+                                Color.Transparent
+                            } else {
+                                Color(0xFFFF7777)
+                            },
+                        shape = shape,
+                    ).padding(horizontal = 8.dp),
+            contentAlignment = Alignment.CenterStart,
         ) {
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 enabled = enabled,
                 singleLine = true,
-                textStyle = TextStyle(
-                    color = Color.White,
-                    fontSize = 22.sp
-                ),
+                textStyle =
+                    TextStyle(
+                        color = Color.White,
+                        fontSize = 22.sp,
+                    ),
                 cursorBrush = SolidColor(ButtonLight),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = keyboardType,
-                    imeAction = imeAction
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { onImeDone() }
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = keyboardType,
+                        imeAction = imeAction,
+                    ),
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = { onImeDone() },
+                    ),
                 visualTransformation = visualTransformation,
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { innerTextField ->
@@ -240,12 +247,12 @@ private fun LoginInputField(
                             Text(
                                 text = placeholder,
                                 color = TextGray,
-                                fontSize = 22.sp
+                                fontSize = 22.sp,
                             )
                         }
                         innerTextField()
                     }
-                }
+                },
             )
         }
 
@@ -254,7 +261,7 @@ private fun LoginInputField(
                 text = error,
                 color = Color(0xFFFF7777),
                 fontSize = 12.sp,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
         }
     }
@@ -265,39 +272,41 @@ private fun PlaceholderAction(
     label: String,
     buttonText: String,
     onClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = label,
             color = TextGray,
             fontSize = 14.sp,
             lineHeight = 18.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
 
         Spacer(modifier = Modifier.height(6.dp))
 
         Button(
             onClick = onClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(38.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(38.dp),
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ButtonLight,
-                contentColor = TextGray
-            ),
-            shape = RoundedCornerShape(6.dp)
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = ButtonLight,
+                    contentColor = TextGray,
+                ),
+            shape = RoundedCornerShape(6.dp),
         ) {
             Text(
                 text = buttonText,
                 fontSize = 13.sp,
                 maxLines = 1,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
         }
     }

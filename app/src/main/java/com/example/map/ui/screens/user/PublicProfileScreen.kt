@@ -53,54 +53,59 @@ fun PublicProfileScreen(
     onViewTripClick: (tripId: String) -> Unit,
     onProfileClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    onLogoutClick: () -> Unit = {}
+    onLogoutClick: () -> Unit = {},
 ) {
-    val displayName = uiState.profile?.displayName
-        ?.takeIf { it.isNotBlank() }
-        ?: fallbackDisplayName.ifBlank { "Użytkownik" }
+    val displayName =
+        uiState.profile
+            ?.displayName
+            ?.takeIf { it.isNotBlank() }
+            ?: fallbackDisplayName.ifBlank { "Użytkownik" }
     val initials = uiState.profile?.initials ?: displayName.toInitials()
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
-            .testTag("public_profile_$userId")
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark)
+                .testTag("public_profile_$userId"),
     ) {
         Header(
             title = "Map",
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
-            onLogoutClick = onLogoutClick
+            onLogoutClick = onLogoutClick,
         )
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = "Profil publiczny",
                 color = TextGray,
                 fontSize = 26.sp,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
 
             Surface(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onBackClick)
-                    .testTag("public_profile_back_button"),
+                modifier =
+                    Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onBackClick)
+                        .testTag("public_profile_back_button"),
                 color = ButtonLight,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Wróć",
                     tint = TextGray,
-                    modifier = Modifier.padding(9.dp)
+                    modifier = Modifier.padding(9.dp),
                 )
             }
         }
@@ -110,36 +115,41 @@ fun PublicProfileScreen(
             displayName = displayName,
             initials = initials,
             bio = uiState.profile?.bio,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("public_profile_screen")
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .testTag("public_profile_screen"),
         ) {
             when {
-                uiState.isUnavailable -> UnavailableState(
-                    message = "Ten profil jest prywatny lub niedostępny.",
-                    onRetryClick = onRetryClick
-                )
+                uiState.isUnavailable ->
+                    UnavailableState(
+                        message = "Ten profil jest prywatny lub niedostępny.",
+                        onRetryClick = onRetryClick,
+                    )
 
                 uiState.profile == null && uiState.isLoadingProfile -> LoadingState()
 
-                uiState.profile == null && uiState.profileError != null -> UnavailableState(
-                    message = uiState.profileError.toUserMessage(
-                        uiState.profileErrorMessage
-                    ),
-                    onRetryClick = onRetryClick
-                )
+                uiState.profile == null && uiState.profileError != null ->
+                    UnavailableState(
+                        message =
+                            uiState.profileError.toUserMessage(
+                                uiState.profileErrorMessage,
+                            ),
+                        onRetryClick = onRetryClick,
+                    )
 
                 uiState.profile == null -> LoadingState()
 
-                else -> ProfileContent(
-                    uiState = uiState,
-                    onRetryClick = onRetryClick,
-                    onViewTripClick = onViewTripClick
-                )
+                else ->
+                    ProfileContent(
+                        uiState = uiState,
+                        onRetryClick = onRetryClick,
+                        onViewTripClick = onViewTripClick,
+                    )
             }
         }
     }
@@ -149,38 +159,40 @@ fun PublicProfileScreen(
 private fun ProfileContent(
     uiState: PublicProfileUiState,
     onRetryClick: () -> Unit,
-    onViewTripClick: (tripId: String) -> Unit
+    onViewTripClick: (tripId: String) -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("public_profile_stats"),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .testTag("public_profile_stats"),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             StatCard(
                 label = "Podróże",
                 value = uiState.tripCount.toString(),
                 tag = "public_profile_trip_count",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             StatCard(
                 label = "Dystans",
                 value = formatDistance(uiState.totalDistanceKm),
                 tag = "public_profile_distance",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             StatCard(
                 label = "Kraje",
                 value = uiState.countryCount?.toString() ?: "—",
                 tag = "public_profile_country_count",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
 
@@ -190,7 +202,7 @@ private fun ProfileContent(
             text = "Podróże użytkownika",
             color = Color.White,
             fontSize = 20.sp,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -202,7 +214,7 @@ private fun ProfileContent(
             onLoadMore = {},
             onRetry = onRetryClick,
             onViewOnMapClick = onViewTripClick,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -212,14 +224,15 @@ private fun StatCard(
     label: String,
     value: String,
     tag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(SurfaceGray)
-            .padding(vertical = 12.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(SurfaceGray)
+                .padding(vertical = 12.dp, horizontal = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = value,
@@ -228,14 +241,14 @@ private fun StatCard(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(tag)
+            modifier = Modifier.testTag(tag),
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
             color = TextGray,
             fontSize = 12.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -243,10 +256,11 @@ private fun StatCard(
 @Composable
 private fun LoadingState() {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("public_profile_loading"),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .testTag("public_profile_loading"),
+        contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator(color = ButtonLight)
     }
@@ -255,21 +269,22 @@ private fun LoadingState() {
 @Composable
 private fun UnavailableState(
     message: String,
-    onRetryClick: () -> Unit
+    onRetryClick: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .testTag("public_profile_unavailable"),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+                .testTag("public_profile_unavailable"),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
             imageVector = Icons.Default.Lock,
             contentDescription = null,
             tint = TextGray,
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(40.dp),
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -278,22 +293,21 @@ private fun UnavailableState(
             text = message,
             color = TextGray,
             fontSize = 16.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         TextButton(
             onClick = onRetryClick,
-            modifier = Modifier.testTag("public_profile_retry")
+            modifier = Modifier.testTag("public_profile_retry"),
         ) {
             Text(text = "Spróbuj ponownie", color = ButtonLight)
         }
     }
 }
 
-private fun formatDistance(distanceKm: Double): String =
-    String.format(Locale("pl", "PL"), "%.1f km", distanceKm)
+private fun formatDistance(distanceKm: Double): String = String.format(Locale("pl", "PL"), "%.1f km", distanceKm)
 
 private fun String.toInitials(): String =
     split(" ")

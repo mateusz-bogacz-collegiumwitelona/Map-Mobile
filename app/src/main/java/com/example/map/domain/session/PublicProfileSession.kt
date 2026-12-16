@@ -6,14 +6,11 @@ import com.example.map.domain.model.user.PublicTripsResult
 import com.example.map.domain.repository.PublicProfileRepository
 
 class PublicProfileSession(
-    private val repository: PublicProfileRepository
+    private val repository: PublicProfileRepository,
 ) {
-    suspend fun getProfile(userId: String): PublicProfileResult =
-        repository.getProfile(userId)
+    suspend fun getProfile(userId: String): PublicProfileResult = repository.getProfile(userId)
 
-    suspend fun getTrips(userId: String): PublicTripsResult =
-        repository.getTrips(userId)
+    suspend fun getTrips(userId: String): PublicTripsResult = repository.getTrips(userId)
 
-    suspend fun getVisitedCountries(userId: String): PublicCountriesResult =
-        repository.getVisitedCountries(userId)
+    suspend fun getVisitedCountries(userId: String): PublicCountriesResult = repository.getVisitedCountries(userId)
 }

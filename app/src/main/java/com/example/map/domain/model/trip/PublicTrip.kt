@@ -14,52 +14,57 @@ data class PublicTrip(
     val endDateMillis: Long?,
     val totalDistanceKm: Double,
     val transportTypes: List<TransportType>,
-    val segments: List<PublicTripSegment>
+    val segments: List<PublicTripSegment>,
 ) {
-    fun toSummary(): TripSummary = TripSummary(
-        id = id,
-        title = title,
-        description = null,
-        startDate = formatApiDate(startDateMillis),
-        endDate = endDateMillis?.let(::formatApiDate),
-        totalDistance = totalDistanceKm,
-        transportTypes = transportTypes
-    )
-
-    fun toDetails(): TripDetails = TripDetails(
-        id = id,
-        draft = TripDraft(
+    fun toSummary(): TripSummary =
+        TripSummary(
+            id = id,
             title = title,
             description = null,
-            startDateMillis = startDateMillis,
-            endDateMillis = endDateMillis,
-            segments = segments.mapIndexed { index, segment ->
-                TripSegmentDraft(
-                    id = (index + 1).toLong(),
-                    serverSegmentId = segment.mapSegmentId(),
-                    origin = segment.originPlaceOption(),
-                    destination = segment.destinationPlaceOption(),
-                    transportType = segment.transportType
+            startDate = formatApiDate(startDateMillis),
+            endDate = endDateMillis?.let(::formatApiDate),
+            totalDistance = totalDistanceKm,
+            transportTypes = transportTypes,
+        )
+
+    fun toDetails(): TripDetails =
+        TripDetails(
+            id = id,
+            draft =
+                TripDraft(
+                    title = title,
+                    description = null,
+                    startDateMillis = startDateMillis,
+                    endDateMillis = endDateMillis,
+                    segments =
+                        segments.mapIndexed { index, segment ->
+                            TripSegmentDraft(
+                                id = (index + 1).toLong(),
+                                serverSegmentId = segment.mapSegmentId(),
+                                origin = segment.originPlaceOption(),
+                                destination = segment.destinationPlaceOption(),
+                                transportType = segment.transportType,
+                            )
+                        },
+                ),
+            segmentDetails = segments.map { it.toDetails() },
+        )
+
+    fun toRouteSegments(): List<TripRouteSegment> =
+        segments
+            .filter { it.coordinates.size >= 2 }
+            .map { segment ->
+                TripRouteSegment(
+                    segmentId = segment.mapSegmentId(),
+                    orderIndex = segment.orderIndex,
+                    transportType = segment.transportType,
+                    distanceKm = segment.distanceKm,
+                    isFallbackRoute = segment.isFallbackRoute,
+                    originName = segment.originName,
+                    destinationName = segment.destinationName,
+                    coordinates = segment.coordinates,
                 )
             }
-        ),
-        segmentDetails = segments.map { it.toDetails() }
-    )
-
-    fun toRouteSegments(): List<TripRouteSegment> = segments
-        .filter { it.coordinates.size >= 2 }
-        .map { segment ->
-            TripRouteSegment(
-                segmentId = segment.mapSegmentId(),
-                orderIndex = segment.orderIndex,
-                transportType = segment.transportType,
-                distanceKm = segment.distanceKm,
-                isFallbackRoute = segment.isFallbackRoute,
-                originName = segment.originName,
-                destinationName = segment.destinationName,
-                coordinates = segment.coordinates
-            )
-        }
 }
 
 data class PublicTripSegment(
@@ -69,16 +74,17 @@ data class PublicTripSegment(
     val transportType: TripTransportType,
     val distanceKm: Double,
     val isFallbackRoute: Boolean,
-    val coordinates: List<GeoPoint> = emptyList()
+    val coordinates: List<GeoPoint> = emptyList(),
 ) {
-    fun toDetails(): TripSegmentDetails = TripSegmentDetails(
-        orderIndex = orderIndex,
-        originName = originName,
-        destinationName = destinationName,
-        transportType = transportType,
-        distanceKm = distanceKm,
-        isFallbackRoute = isFallbackRoute
-    )
+    fun toDetails(): TripSegmentDetails =
+        TripSegmentDetails(
+            orderIndex = orderIndex,
+            originName = originName,
+            destinationName = destinationName,
+            transportType = transportType,
+            distanceKm = distanceKm,
+            isFallbackRoute = isFallbackRoute,
+        )
 
     internal fun mapSegmentId(): String = "public-segment-$orderIndex"
 
@@ -90,7 +96,7 @@ data class PublicTripSegment(
                 countryName = "",
                 countryCode = "",
                 latitude = point.latitude,
-                longitude = point.longitude
+                longitude = point.longitude,
             )
         }
 
@@ -102,7 +108,7 @@ data class PublicTripSegment(
                 countryName = "",
                 countryCode = "",
                 latitude = point.latitude,
-                longitude = point.longitude
+                longitude = point.longitude,
             )
         }
 }

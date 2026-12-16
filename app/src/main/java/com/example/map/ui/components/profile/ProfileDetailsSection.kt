@@ -36,9 +36,10 @@ fun ProfileDetailsSection(
     isReadOnly: Boolean,
     firstName: String = "",
     lastName: String = "",
-    displayName: String = listOf(firstName, lastName)
-        .filter { it.isNotBlank() }
-        .joinToString(" "),
+    displayName: String =
+        listOf(firstName, lastName)
+            .filter { it.isNotBlank() }
+            .joinToString(" "),
     initials: String = displayName.toInitials(),
     bio: String? = null,
     onFirstNameChange: (String) -> Unit = {},
@@ -46,14 +47,14 @@ fun ProfileDetailsSection(
     firstNameError: String? = null,
     lastNameError: String? = null,
     fieldsEnabled: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     if (isReadOnly) {
         ProfileIdentity(
             displayName = displayName,
             initials = initials,
             bio = bio,
-            modifier = modifier
+            modifier = modifier,
         )
     } else {
         Column(modifier = modifier) {
@@ -64,7 +65,7 @@ fun ProfileDetailsSection(
                 error = firstNameError,
                 enabled = fieldsEnabled,
                 imeAction = ImeAction.Next,
-                testTag = "profile_first_name"
+                testTag = "profile_first_name",
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -76,7 +77,7 @@ fun ProfileDetailsSection(
                 error = lastNameError,
                 enabled = fieldsEnabled,
                 imeAction = ImeAction.Done,
-                testTag = "profile_last_name"
+                testTag = "profile_last_name",
             )
         }
     }
@@ -87,24 +88,25 @@ private fun ProfileIdentity(
     displayName: String,
     initials: String,
     bio: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(SurfaceGray),
-            contentAlignment = Alignment.Center
+            modifier =
+                Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(SurfaceGray),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = initials,
                 color = ButtonLight,
                 fontSize = 22.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
             )
         }
 
@@ -117,14 +119,14 @@ private fun ProfileIdentity(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
 
             if (bio.isNullOrBlank()) {
                 Text(
                     text = "Podróże i statystyki użytkownika",
                     color = TextGray,
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
                 )
             } else {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -133,7 +135,7 @@ private fun ProfileIdentity(
                     color = TextGray,
                     fontSize = 14.sp,
                     maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -148,7 +150,7 @@ private fun ProfileNameField(
     error: String?,
     enabled: Boolean,
     imeAction: ImeAction,
-    testTag: String
+    testTag: String,
 ) {
     OutlinedTextField(
         value = value,
@@ -157,25 +159,28 @@ private fun ProfileNameField(
         singleLine = true,
         enabled = enabled,
         isError = error != null,
-        supportingText = error?.let { message ->
-            { Text(text = message, color = ErrorRed) }
-        },
+        supportingText =
+            error?.let { message ->
+                { Text(text = message, color = ErrorRed) }
+            },
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SurfaceGray, RoundedCornerShape(8.dp))
-            .testTag(testTag),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color.Transparent,
-            unfocusedBorderColor = Color.Transparent,
-            disabledBorderColor = Color.Transparent,
-            errorBorderColor = ErrorRed,
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            disabledTextColor = Color.White.copy(alpha = 0.6f),
-            cursorColor = ButtonLight,
-            errorSupportingTextColor = ErrorRed
-        )
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(SurfaceGray, RoundedCornerShape(8.dp))
+                .testTag(testTag),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color.Transparent,
+                unfocusedBorderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
+                errorBorderColor = ErrorRed,
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                disabledTextColor = Color.White.copy(alpha = 0.6f),
+                cursorColor = ButtonLight,
+                errorSupportingTextColor = ErrorRed,
+            ),
     )
 }
 

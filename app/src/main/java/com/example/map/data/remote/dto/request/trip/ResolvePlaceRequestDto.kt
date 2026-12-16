@@ -8,5 +8,5 @@ data class ResolvePlaceRequestDto(
     val name: String,
     val latitude: Double,
     val longitude: Double,
-    val countryCode: String
+    val countryCode: String,
 )

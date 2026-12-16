@@ -8,5 +8,5 @@ data class TripDetailsUiState(
     val routeSegments: List<TripRouteSegment> = emptyList(),
     val totalDistanceKm: Double = 0.0,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
 )

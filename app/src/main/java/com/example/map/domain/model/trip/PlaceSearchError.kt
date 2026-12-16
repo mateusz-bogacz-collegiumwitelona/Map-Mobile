@@ -5,5 +5,5 @@ enum class PlaceSearchError {
     RATE_LIMITED,
     NETWORK,
     INVALID_QUERY,
-    UNKNOWN
+    UNKNOWN,
 }

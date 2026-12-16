@@ -37,6 +37,9 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
+      - name: Run Ktlint Check
+        run: ./gradlew ktlintCheck --stacktrace
+
       - name: Run Unit Tests
         run: ./gradlew testDevelopmentDebugUnitTest --stacktrace
 

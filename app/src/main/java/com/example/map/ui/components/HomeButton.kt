@@ -19,16 +19,17 @@ import com.example.map.ui.theme.SurfaceGray
 @Composable
 fun HomeButton(
     title: String,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
 ) {
     Box(
-        modifier = Modifier
-            .size(150.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(SurfaceGray)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .size(150.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(SurfaceGray)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(text = title, color = ButtonLight, fontSize = 14.sp)
     }

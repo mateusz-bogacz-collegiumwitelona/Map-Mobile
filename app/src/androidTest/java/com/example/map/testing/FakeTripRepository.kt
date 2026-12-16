@@ -3,8 +3,8 @@ package com.example.map.testing
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TripDetails
-import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripDraft
+import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.repository.TripRepository
@@ -17,11 +17,10 @@ data class RecordedTripsCall(
     val pageSize: Int?,
     val sortBy: TripSortBy?,
     val sortDescending: Boolean,
-    val searchTerm: String?
+    val searchTerm: String?,
 )
 
 class FakeTripRepository : TripRepository {
-
     val calls = mutableListOf<RecordedTripsCall>()
     var cancelledCallsCount = 0
 
@@ -35,8 +34,8 @@ class FakeTripRepository : TripRepository {
                 totalCount = 30,
                 totalPages = 3,
                 hasPreviousPage = page > 1,
-                hasNextPage = page < 3
-            )
+                hasNextPage = page < 3,
+            ),
         )
     }
 
@@ -61,18 +60,19 @@ class FakeTripRepository : TripRepository {
     override suspend fun getTrips(
         searchTerm: String?,
         sortBy: String,
-        sortDescending: Boolean
+        sortDescending: Boolean,
     ): List<TripSummary> {
         lastTripsSearchTerm = searchTerm
         lastTripsSortBy = sortBy
         lastTripsSortDescending = sortDescending
         getTripsError?.let { throw it }
 
-        val filtered = if (searchTerm.isNullOrBlank()) {
-            tripSummaries.toList()
-        } else {
-            tripSummaries.filter { it.title.contains(searchTerm, ignoreCase = true) }
-        }
+        val filtered =
+            if (searchTerm.isNullOrBlank()) {
+                tripSummaries.toList()
+            } else {
+                tripSummaries.filter { it.title.contains(searchTerm, ignoreCase = true) }
+            }
         return filtered
     }
 
@@ -81,15 +81,17 @@ class FakeTripRepository : TripRepository {
         return tripDetails[tripId] ?: throw IOException("Nie znaleziono podróży.")
     }
 
-    override suspend fun getTripRoutes(year: Int?): List<TripRoute> =
-        tripRoutes.toList()
+    override suspend fun getTripRoutes(year: Int?): List<TripRoute> = tripRoutes.toList()
 
     override suspend fun createTrip(trip: TripDraft) {
         createTripError?.let { throw it }
         createdTrips += trip
     }
 
-    override suspend fun updateTrip(tripId: String, trip: TripDraft) {
+    override suspend fun updateTrip(
+        tripId: String,
+        trip: TripDraft,
+    ) {
         updateTripError?.let { throw it }
         updatedTrips += tripId to trip
     }
@@ -105,15 +107,16 @@ class FakeTripRepository : TripRepository {
         pageSize: Int?,
         sortBy: TripSortBy?,
         sortDescending: Boolean,
-        searchTerm: String?
+        searchTerm: String?,
     ): TripsResult {
-        calls += RecordedTripsCall(
-            pageNumber = pageNumber,
-            pageSize = pageSize,
-            sortBy = sortBy,
-            sortDescending = sortDescending,
-            searchTerm = searchTerm
-        )
+        calls +=
+            RecordedTripsCall(
+                pageNumber = pageNumber,
+                pageSize = pageSize,
+                sortBy = sortBy,
+                sortDescending = sortDescending,
+                searchTerm = searchTerm,
+            )
 
         val gate = getTripsGate
         if (gate != null) {

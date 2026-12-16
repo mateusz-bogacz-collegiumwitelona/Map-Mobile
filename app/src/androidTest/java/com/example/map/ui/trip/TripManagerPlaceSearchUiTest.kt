@@ -17,41 +17,41 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TripManagerPlaceSearchUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val warsaw = PlaceOption(
-        id = "N:1",
-        name = "Warszawa",
-        countryName = "Polska",
-        countryCode = "PL",
-        latitude = 52.2297,
-        longitude = 21.0122
-    )
+    private val warsaw =
+        PlaceOption(
+            id = "N:1",
+            name = "Warszawa",
+            countryName = "Polska",
+            countryCode = "PL",
+            latitude = 52.2297,
+            longitude = 21.0122,
+        )
 
     private fun showScreen(
         state: TripManagerUiState,
-        onPlaceSelected: (PlaceOption) -> Unit = {}
+        onPlaceSelected: (PlaceOption) -> Unit = {},
     ) {
         composeRule.setContent {
             TripManagerScreen(
                 state = state,
                 onBackClick = {},
-                onPlaceSelected = onPlaceSelected
+                onPlaceSelected = onPlaceSelected,
             )
         }
     }
 
     private fun searchState(
         placeSearchError: PlaceSearchError? = null,
-        isResolvingPlace: Boolean = false
+        isResolvingPlace: Boolean = false,
     ) = TripManagerUiState(
         activePlaceSegmentId = 1L,
         placeQuery = "War",
         placeResults = listOf(warsaw),
         isResolvingPlace = isResolvingPlace,
-        placeSearchError = placeSearchError
+        placeSearchError = placeSearchError,
     )
 
     @Test
@@ -71,9 +71,8 @@ class TripManagerPlaceSearchUiTest {
 
         composeRule
             .onNodeWithText(
-                "Przekroczono czas oczekiwania na odpowiedź. Spróbuj ponownie."
-            )
-            .assertIsDisplayed()
+                "Przekroczono czas oczekiwania na odpowiedź. Spróbuj ponownie.",
+            ).assertIsDisplayed()
     }
 
     @Test
@@ -82,9 +81,8 @@ class TripManagerPlaceSearchUiTest {
 
         composeRule
             .onNodeWithText(
-                "Zbyt wiele wyszukiwań. Odczekaj chwilę i spróbuj ponownie."
-            )
-            .assertIsDisplayed()
+                "Zbyt wiele wyszukiwań. Odczekaj chwilę i spróbuj ponownie.",
+            ).assertIsDisplayed()
     }
 
     @Test
@@ -99,8 +97,8 @@ class TripManagerPlaceSearchUiTest {
         showScreen(
             searchState().copy(
                 placeResults = emptyList(),
-                isResolvingPlace = false
-            )
+                isResolvingPlace = false,
+            ),
         )
 
         composeRule.onNodeWithText("Brak pasujących miejsc.").assertIsDisplayed()

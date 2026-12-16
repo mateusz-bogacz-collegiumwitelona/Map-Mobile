@@ -4,9 +4,8 @@ import com.example.map.domain.model.auth.AuthTokens
 import com.example.map.domain.repository.TokenStorage
 
 internal class FakeTokenStorage(
-    initialTokens: AuthTokens? = null
+    initialTokens: AuthTokens? = null,
 ) : TokenStorage {
-
     private var tokens: AuthTokens? = initialTokens
 
     override fun saveTokens(tokens: AuthTokens) {

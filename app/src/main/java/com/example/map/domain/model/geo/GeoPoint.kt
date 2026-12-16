@@ -2,7 +2,7 @@ package com.example.map.domain.model.geo
 
 data class GeoPoint(
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
 ) {
     init {
         require(latitude in -90.0..90.0) {

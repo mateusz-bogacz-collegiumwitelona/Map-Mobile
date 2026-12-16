@@ -38,36 +38,39 @@ fun ProfilePrivacySettingsScreen(
     onLastNameChange: (String) -> Unit,
     onVisibilityChange: (Boolean) -> Unit,
     onSaveClick: () -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark),
     ) {
         Header(title = "Profil i prywatność", onBackClick = onBackClick)
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
         ) {
             Text(text = "Dane konta", color = TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(8.dp))
 
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SurfaceGray, RoundedCornerShape(12.dp))
-                    .padding(16.dp)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(SurfaceGray, RoundedCornerShape(12.dp))
+                        .padding(16.dp),
             ) {
                 Text(text = "Adres e-mail", color = TextGray, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = uiState.email.ifBlank { "Nie ustawiono" },
                     color = Color.White,
-                    fontSize = 16.sp
+                    fontSize = 16.sp,
                 )
             }
 
@@ -83,7 +86,7 @@ fun ProfilePrivacySettingsScreen(
                 onLastNameChange = onLastNameChange,
                 firstNameError = uiState.firstNameError,
                 lastNameError = uiState.lastNameError,
-                fieldsEnabled = !uiState.isSaving
+                fieldsEnabled = !uiState.isSaving,
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -91,23 +94,25 @@ fun ProfilePrivacySettingsScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SurfaceGray, RoundedCornerShape(12.dp))
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(SurfaceGray, RoundedCornerShape(12.dp))
+                        .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Widoczność profilu", color = Color.White, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (uiState.isPublic) {
-                            "Profil publiczny – widzą go inni użytkownicy."
-                        } else {
-                            "Profil prywatny – widzisz go tylko Ty."
-                        },
+                        text =
+                            if (uiState.isPublic) {
+                                "Profil publiczny – widzą go inni użytkownicy."
+                            } else {
+                                "Profil prywatny – widzisz go tylko Ty."
+                            },
                         color = TextGray,
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
                     )
                 }
 
@@ -116,18 +121,19 @@ fun ProfilePrivacySettingsScreen(
                     onCheckedChange = onVisibilityChange,
                     enabled = !uiState.isSaving,
                     modifier = Modifier.testTag("profile_visibility_toggle"),
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = BackgroundDark,
-                        checkedTrackColor = ButtonLight,
-                        uncheckedThumbColor = TextGray,
-                        uncheckedTrackColor = BackgroundDark,
-                        uncheckedBorderColor = TextGray,
-                        disabledCheckedThumbColor = BackgroundDark,
-                        disabledCheckedTrackColor = ButtonLight.copy(alpha = 0.4f),
-                        disabledUncheckedThumbColor = TextGray.copy(alpha = 0.4f),
-                        disabledUncheckedTrackColor = BackgroundDark,
-                        disabledUncheckedBorderColor = TextGray.copy(alpha = 0.4f)
-                    )
+                    colors =
+                        SwitchDefaults.colors(
+                            checkedThumbColor = BackgroundDark,
+                            checkedTrackColor = ButtonLight,
+                            uncheckedThumbColor = TextGray,
+                            uncheckedTrackColor = BackgroundDark,
+                            uncheckedBorderColor = TextGray,
+                            disabledCheckedThumbColor = BackgroundDark,
+                            disabledCheckedTrackColor = ButtonLight.copy(alpha = 0.4f),
+                            disabledUncheckedThumbColor = TextGray.copy(alpha = 0.4f),
+                            disabledUncheckedTrackColor = BackgroundDark,
+                            disabledUncheckedBorderColor = TextGray.copy(alpha = 0.4f),
+                        ),
                 )
             }
 
@@ -137,7 +143,7 @@ fun ProfilePrivacySettingsScreen(
                     text = uiState.errorMessage,
                     color = ErrorRed,
                     fontSize = 14.sp,
-                    modifier = Modifier.testTag("profile_error")
+                    modifier = Modifier.testTag("profile_error"),
                 )
             }
 
@@ -147,7 +153,7 @@ fun ProfilePrivacySettingsScreen(
                     text = uiState.successMessage,
                     color = ButtonLight,
                     fontSize = 14.sp,
-                    modifier = Modifier.testTag("profile_success")
+                    modifier = Modifier.testTag("profile_success"),
                 )
             }
 
@@ -156,11 +162,12 @@ fun ProfilePrivacySettingsScreen(
             PrimaryButton(
                 text = "Zapisz",
                 onClick = onSaveClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("profile_save"),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("profile_save"),
                 enabled = uiState.canSave,
-                isLoading = uiState.isSaving
+                isLoading = uiState.isSaving,
             )
         }
     }

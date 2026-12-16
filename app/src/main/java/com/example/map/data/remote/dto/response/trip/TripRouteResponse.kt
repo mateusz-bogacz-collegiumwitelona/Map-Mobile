@@ -8,7 +8,7 @@ data class TripRouteResponse(
     val title: String,
     val startDate: String,
     val endDate: String? = null,
-    val segments: List<TripRouteSegmentResponse> = emptyList()
+    val segments: List<TripRouteSegmentResponse> = emptyList(),
 )
 
 @Serializable
@@ -20,11 +20,11 @@ data class TripRouteSegmentResponse(
     val isFallbackRoute: Boolean,
     val originName: String,
     val destinationName: String,
-    val coordinates: List<TripRouteCoordinateResponse> = emptyList()
+    val coordinates: List<TripRouteCoordinateResponse> = emptyList(),
 )
 
 @Serializable
 data class TripRouteCoordinateResponse(
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
 )

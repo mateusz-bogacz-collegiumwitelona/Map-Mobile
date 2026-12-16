@@ -32,7 +32,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PublicProfileViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: FakePublicProfileRepository
 
@@ -48,78 +47,80 @@ class PublicProfileViewModelTest {
     }
 
     @Test
-    fun loadProfileLoadsAllSectionsAndComputesStats() = runTest(dispatcher) {
-        repository.profileResultProvider = {
-            PublicProfileResult.Success(
-                PublicUserProfile(
-                    id = it,
-                    firstName = "Jan",
-                    lastName = "Kowalski",
-                    bio = "Podróżnik"
+    fun loadProfileLoadsAllSectionsAndComputesStats() =
+        runTest(dispatcher) {
+            repository.profileResultProvider = {
+                PublicProfileResult.Success(
+                    PublicUserProfile(
+                        id = it,
+                        firstName = "Jan",
+                        lastName = "Kowalski",
+                        bio = "Podróżnik",
+                    ),
                 )
-            )
-        }
-        repository.tripsResultProvider = {
-            PublicTripsResult.Success(
-                listOf(trip("trip-1", 120.0), trip("trip-2", 80.5))
-            )
-        }
-        repository.countriesResultProvider = {
-            PublicCountriesResult.Success(
-                listOf(
-                    VisitedCountrySummary("PL", "Polska"),
-                    VisitedCountrySummary("DE", "Niemcy")
+            }
+            repository.tripsResultProvider = {
+                PublicTripsResult.Success(
+                    listOf(trip("trip-1", 120.0), trip("trip-2", 80.5)),
                 )
+            }
+            repository.countriesResultProvider = {
+                PublicCountriesResult.Success(
+                    listOf(
+                        VisitedCountrySummary("PL", "Polska"),
+                        VisitedCountrySummary("DE", "Niemcy"),
+                    ),
+                )
+            }
+
+            val viewModel = createViewModel()
+            viewModel.loadProfile("user-1")
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals("Jan Kowalski", state.profile?.displayName)
+            assertEquals("Podróżnik", state.profile?.bio)
+            assertEquals(2, state.tripCount)
+            assertEquals(200.5, state.totalDistanceKm, 0.0)
+            assertEquals(2, state.countryCount)
+            assertEquals(
+                listOf("trip-1", "trip-2"),
+                state.tripsUiState.items.map { it.id },
             )
+            assertFalse(state.isLoading)
+            assertFalse(state.isUnavailable)
+            assertNull(state.profileError)
+            assertNull(state.tripsError)
+            assertEquals(listOf("user-1"), repository.profileCalls)
+            assertEquals(listOf("user-1"), repository.tripsCalls)
+            assertEquals(listOf("user-1"), repository.countriesCalls)
         }
-
-        val viewModel = createViewModel()
-        viewModel.loadProfile("user-1")
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertEquals("Jan Kowalski", state.profile?.displayName)
-        assertEquals("Podróżnik", state.profile?.bio)
-        assertEquals(2, state.tripCount)
-        assertEquals(200.5, state.totalDistanceKm, 0.0)
-        assertEquals(2, state.countryCount)
-        assertEquals(
-            listOf("trip-1", "trip-2"),
-            state.tripsUiState.items.map { it.id }
-        )
-        assertFalse(state.isLoading)
-        assertFalse(state.isUnavailable)
-        assertNull(state.profileError)
-        assertNull(state.tripsError)
-        assertEquals(listOf("user-1"), repository.profileCalls)
-        assertEquals(listOf("user-1"), repository.tripsCalls)
-        assertEquals(listOf("user-1"), repository.countriesCalls)
-    }
 
     @Test
-    fun privateProfileMarksStateUnavailable() = runTest(dispatcher) {
-        repository.profileResultProvider = {
-            PublicProfileResult.Failure(
-                PublicProfileError.UNAVAILABLE,
-                "User was not found."
-            )
-        }
-        repository.tripsResultProvider = {
-            PublicTripsResult.Failure(PublicProfileError.UNAVAILABLE)
-        }
-        repository.countriesResultProvider = {
-            PublicCountriesResult.Failure(PublicProfileError.UNAVAILABLE)
-        }
+    fun privateProfileMarksStateUnavailable() =
+        runTest(dispatcher) {
+            repository.profileResultProvider = {
+                PublicProfileResult.Failure(
+                    PublicProfileError.UNAVAILABLE,
+                    "User was not found.",
+                )
+            }
+            repository.tripsResultProvider = {
+                PublicTripsResult.Failure(PublicProfileError.UNAVAILABLE)
+            }
+            repository.countriesResultProvider = {
+                PublicCountriesResult.Failure(PublicProfileError.UNAVAILABLE)
+            }
 
-        val viewModel = createViewModel()
-        viewModel.loadProfile("user-1")
-        advanceUntilIdle()
+            val viewModel = createViewModel()
+            viewModel.loadProfile("user-1")
+            advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertTrue(state.isUnavailable)
-        assertEquals(PublicProfileError.UNAVAILABLE, state.profileError)
-        assertFalse(state.isLoading)
-    }
+            val state = viewModel.uiState.value
+            assertTrue(state.isUnavailable)
+            assertEquals(PublicProfileError.UNAVAILABLE, state.profileError)
+            assertFalse(state.isLoading)
+        }
 
     @Test
     fun tripsFailureKeepsProfileAndRetryReloadsOnlyFailedSection() =
@@ -167,12 +168,20 @@ class PublicProfileViewModelTest {
             viewModel.loadProfile("user-2")
             advanceUntilIdle()
 
-            assertEquals("user-2", viewModel.uiState.value.profile?.id)
+            assertEquals(
+                "user-2",
+                viewModel.uiState.value.profile
+                    ?.id,
+            )
 
             staleGate.complete(Unit)
             advanceUntilIdle()
 
-            assertEquals("user-2", viewModel.uiState.value.profile?.id)
+            assertEquals(
+                "user-2",
+                viewModel.uiState.value.profile
+                    ?.id,
+            )
         }
 
     @Test
@@ -189,25 +198,28 @@ class PublicProfileViewModelTest {
         }
 
     @Test
-    fun networkFailureIsExposedThroughState() = runTest(dispatcher) {
-        repository.profileResultProvider = {
-            PublicProfileResult.Failure(PublicProfileError.NETWORK, "offline")
+    fun networkFailureIsExposedThroughState() =
+        runTest(dispatcher) {
+            repository.profileResultProvider = {
+                PublicProfileResult.Failure(PublicProfileError.NETWORK, "offline")
+            }
+
+            val viewModel = createViewModel()
+            viewModel.loadProfile("user-1")
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(PublicProfileError.NETWORK, state.profileError)
+            assertEquals("offline", state.profileErrorMessage)
+            assertFalse(state.isLoading)
         }
 
-        val viewModel = createViewModel()
-        viewModel.loadProfile("user-1")
-        advanceUntilIdle()
+    private fun createViewModel() = PublicProfileViewModel(PublicProfileSession(repository))
 
-        val state = viewModel.uiState.value
-        assertEquals(PublicProfileError.NETWORK, state.profileError)
-        assertEquals("offline", state.profileErrorMessage)
-        assertFalse(state.isLoading)
-    }
-
-    private fun createViewModel() =
-        PublicProfileViewModel(PublicProfileSession(repository))
-
-    private fun trip(id: String, distanceKm: Double): PublicTrip =
+    private fun trip(
+        id: String,
+        distanceKm: Double,
+    ): PublicTrip =
         PublicTrip(
             id = id,
             title = "Trip $id",
@@ -215,15 +227,16 @@ class PublicProfileViewModelTest {
             endDateMillis = null,
             totalDistanceKm = distanceKm,
             transportTypes = emptyList(),
-            segments = listOf(
-                PublicTripSegment(
-                    orderIndex = 0,
-                    originName = "Wrocław",
-                    destinationName = "Warszawa",
-                    transportType = TripTransportType.TRAIN,
-                    distanceKm = distanceKm,
-                    isFallbackRoute = false
-                )
-            )
+            segments =
+                listOf(
+                    PublicTripSegment(
+                        orderIndex = 0,
+                        originName = "Wrocław",
+                        destinationName = "Warszawa",
+                        transportType = TripTransportType.TRAIN,
+                        distanceKm = distanceKm,
+                        isFallbackRoute = false,
+                    ),
+                ),
         )
 }

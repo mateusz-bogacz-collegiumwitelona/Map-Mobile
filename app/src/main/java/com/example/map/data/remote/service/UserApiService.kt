@@ -15,30 +15,29 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface UserApiService {
-
     @GET("api/user")
     suspend fun getProfile(
-        @Query("userId") userId: String? = null
+        @Query("userId") userId: String? = null,
     ): Response<ApiEnvelope<UserProfileDataResponse>>
 
     @PATCH("api/user")
     suspend fun updateNames(
-        @Body request: EditUserNamesRequest
+        @Body request: EditUserNamesRequest,
     ): Response<ApiEnvelope<Unit>>
 
     @PATCH("api/user/visibility/{isPublic}")
     suspend fun setVisibility(
-        @Path("isPublic") isPublic: Boolean
+        @Path("isPublic") isPublic: Boolean,
     ): Response<ApiEnvelope<Unit>>
 
     @POST("api/user/email")
     suspend fun requestEmailChange(
-        @Body request: ChangeEmailRequest
+        @Body request: ChangeEmailRequest,
     ): Response<ApiEnvelope<Unit>>
 
     @POST("api/user/email/confirm")
     suspend fun confirmEmailChange(
-        @Body request: ConfirmEmailChangeRequest
+        @Body request: ConfirmEmailChangeRequest,
     ): Response<ApiEnvelope<Unit>>
 
     @DELETE("api/user")

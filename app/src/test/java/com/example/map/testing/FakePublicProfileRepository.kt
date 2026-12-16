@@ -11,7 +11,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 class FakePublicProfileRepository : PublicProfileRepository {
-
     val profileCalls = mutableListOf<String>()
     val tripsCalls = mutableListOf<String>()
     val countriesCalls = mutableListOf<String>()
@@ -29,8 +28,8 @@ class FakePublicProfileRepository : PublicProfileRepository {
                 firstName = "Jan",
                 lastName = "Kowalski",
                 bio = null,
-                isPublic = true
-            )
+                isPublic = true,
+            ),
         )
     }
 
@@ -61,7 +60,7 @@ class FakePublicProfileRepository : PublicProfileRepository {
 
     private suspend fun awaitGate(
         gate: CompletableDeferred<Unit>?,
-        onCancelled: () -> Unit
+        onCancelled: () -> Unit,
     ) {
         if (gate == null) return
 

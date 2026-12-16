@@ -25,7 +25,7 @@ interface TripApiService {
         @Query("pageSize") pageSize: Int = 100,
         @Query("sortBy") sortBy: String? = "startDate",
         @Query("sortDescending") sortDescending: Boolean = true,
-        @Query("searchTerm") searchTerm: String? = null
+        @Query("searchTerm") searchTerm: String? = null,
     ): Response<ApiEnvelope<TripPageResponse>>
 
     @GET("api/trip")
@@ -34,38 +34,38 @@ interface TripApiService {
         @Query("pageSize") pageSize: Int? = null,
         @Query("sortBy") sortBy: String? = null,
         @Query("sortDescending") sortDescending: Boolean = true,
-        @Query("searchTerm") searchTerm: String? = null
+        @Query("searchTerm") searchTerm: String? = null,
     ): Response<ApiEnvelope<PagedResponse<TripSummaryResponse>>>
 
     @GET("api/trip/details/{tripId}")
     suspend fun getTripDetails(
-        @Path("tripId") tripId: String
+        @Path("tripId") tripId: String,
     ): Response<ApiEnvelope<TripDetailsResponse>>
 
     @GET("api/trip/routes")
     suspend fun getTripRoutes(
         @Query("year") year: Int? = null,
-        @Query("userId") userId: String? = null
+        @Query("userId") userId: String? = null,
     ): Response<ApiEnvelope<List<TripRouteResponse>>>
 
     @GET("api/trip/visited-countries")
     suspend fun getVisitedCountries(
-        @Query("userId") userId: String? = null
+        @Query("userId") userId: String? = null,
     ): Response<ApiEnvelope<List<VisitedCountryResponse>>>
 
     @POST("api/trip/create")
     suspend fun createTrip(
-        @Body request: UpsertTripRequest
+        @Body request: UpsertTripRequest,
     ): Response<ApiEnvelope<JsonObject>>
 
     @PUT("api/trip/update/{tripId}")
     suspend fun updateTrip(
         @Path("tripId") tripId: String,
-        @Body request: UpsertTripRequest
+        @Body request: UpsertTripRequest,
     ): Response<ApiEnvelope<JsonObject>>
 
     @DELETE("api/trip/delete/{tripId}")
     suspend fun deleteTrip(
-        @Path("tripId") tripId: String
+        @Path("tripId") tripId: String,
     ): Response<ApiEnvelope<Unit>>
 }

@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class VisitedCountryResponse(
     val countryCode: String = "",
-    val countryName: String = ""
+    val countryName: String = "",
 )

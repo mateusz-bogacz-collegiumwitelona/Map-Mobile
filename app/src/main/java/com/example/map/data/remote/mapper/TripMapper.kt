@@ -10,14 +10,14 @@ import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
 import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.TripTransportType
-import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.common.PagedData
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.TripDetails
+import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripRouteSegment
-import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDetails
 import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.domain.model.trip.TripsError
@@ -28,7 +28,6 @@ import java.util.Locale
 import java.util.TimeZone
 import com.example.map.domain.model.trip.TripSummary as PagedTripSummary
 
-
 fun PagedResponse<TripSummaryResponse>.toDomain(): PagedData<PagedTripSummary> =
     PagedData(
         items = items.map { it.toPagedDomain() },
@@ -37,7 +36,7 @@ fun PagedResponse<TripSummaryResponse>.toDomain(): PagedData<PagedTripSummary> =
         totalCount = totalCount,
         totalPages = totalPages,
         hasPreviousPage = hasPreviousPage,
-        hasNextPage = hasNextPage
+        hasNextPage = hasNextPage,
     )
 
 fun TripSummaryResponse.toPagedDomain(): PagedTripSummary =
@@ -48,7 +47,7 @@ fun TripSummaryResponse.toPagedDomain(): PagedTripSummary =
         startDate = startDate,
         endDate = endDate,
         totalDistance = totalDistance,
-        transportTypes = transportTypes.map { it.toTransportType() }
+        transportTypes = transportTypes.map { it.toTransportType() },
     )
 
 fun TripSummaryResponse.toDomain(): TripSummary =
@@ -57,72 +56,80 @@ fun TripSummaryResponse.toDomain(): TripSummary =
         title = title,
         startDateMillis = parseUtc(startDate),
         endDateMillis = endDate?.let(::parseUtc),
-        totalDistanceKm = totalDistance
+        totalDistanceKm = totalDistance,
     )
 
 fun TripDetailsResponse.toDomain(): TripDetails {
     val orderedSegments = segments.sortedBy { it.orderIndex }
 
-    val draft = TripDraft(
-        title = title,
-        description = description,
-        startDateMillis = parseUtc(startDate),
-        endDateMillis = endDate?.let(::parseUtc),
-        segments = orderedSegments.mapIndexed { index, segment ->
-            TripSegmentDraft(
-                id = (index + 1).toLong(),
-                serverSegmentId = segment.segmentId,
-                origin = segment.origin.toPlaceOption(),
-                destination = segment.destination.toPlaceOption(),
-                transportType = TripTransportType.entries.firstOrNull {
-                    it.apiValue.equals(segment.transportType, ignoreCase = true)
-                } ?: TripTransportType.OTHER
+    val draft =
+        TripDraft(
+            title = title,
+            description = description,
+            startDateMillis = parseUtc(startDate),
+            endDateMillis = endDate?.let(::parseUtc),
+            segments =
+                orderedSegments.mapIndexed { index, segment ->
+                    TripSegmentDraft(
+                        id = (index + 1).toLong(),
+                        serverSegmentId = segment.segmentId,
+                        origin = segment.origin.toPlaceOption(),
+                        destination = segment.destination.toPlaceOption(),
+                        transportType =
+                            TripTransportType.entries.firstOrNull {
+                                it.apiValue.equals(segment.transportType, ignoreCase = true)
+                            } ?: TripTransportType.OTHER,
+                    )
+                },
+        )
+
+    val segmentDetails =
+        orderedSegments.map { segment ->
+            TripSegmentDetails(
+                orderIndex = segment.orderIndex,
+                originName = segment.origin.name,
+                destinationName = segment.destination.name,
+                transportType =
+                    TripTransportType.entries.firstOrNull {
+                        it.apiValue.equals(segment.transportType, ignoreCase = true)
+                    } ?: TripTransportType.OTHER,
+                distanceKm = segment.distanceKm,
+                isFallbackRoute = segment.isFallbackRoute,
             )
         }
-    )
-
-    val segmentDetails = orderedSegments.map { segment ->
-        TripSegmentDetails(
-            orderIndex = segment.orderIndex,
-            originName = segment.origin.name,
-            destinationName = segment.destination.name,
-            transportType = TripTransportType.entries.firstOrNull {
-                it.apiValue.equals(segment.transportType, ignoreCase = true)
-            } ?: TripTransportType.OTHER,
-            distanceKm = segment.distanceKm,
-            isFallbackRoute = segment.isFallbackRoute
-        )
-    }
 
     return TripDetails(
         id = id,
         draft = draft,
-        segmentDetails = segmentDetails
+        segmentDetails = segmentDetails,
     )
 }
 
 fun TripRouteResponse.toDomain(): TripRoute =
     TripRoute(
         tripId = tripId,
-        segments = segments.sortedBy { it.orderIndex }.map { segment ->
-            TripRouteSegment(
-                segmentId = segment.segmentId,
-                orderIndex = segment.orderIndex,
-                transportType = TripTransportType.entries.firstOrNull {
-                    it.apiValue.equals(segment.transportType, ignoreCase = true)
-                } ?: TripTransportType.OTHER,
-                distanceKm = segment.distanceKm,
-                isFallbackRoute = segment.isFallbackRoute,
-                originName = segment.originName,
-                destinationName = segment.destinationName,
-                coordinates = segment.coordinates.map { coordinate ->
-                    GeoPoint(
-                        latitude = coordinate.latitude,
-                        longitude = coordinate.longitude
-                    )
-                }
-            )
-        }
+        segments =
+            segments.sortedBy { it.orderIndex }.map { segment ->
+                TripRouteSegment(
+                    segmentId = segment.segmentId,
+                    orderIndex = segment.orderIndex,
+                    transportType =
+                        TripTransportType.entries.firstOrNull {
+                            it.apiValue.equals(segment.transportType, ignoreCase = true)
+                        } ?: TripTransportType.OTHER,
+                    distanceKm = segment.distanceKm,
+                    isFallbackRoute = segment.isFallbackRoute,
+                    originName = segment.originName,
+                    destinationName = segment.destinationName,
+                    coordinates =
+                        segment.coordinates.map { coordinate ->
+                            GeoPoint(
+                                latitude = coordinate.latitude,
+                                longitude = coordinate.longitude,
+                            )
+                        },
+                )
+            },
     )
 
 fun TripPointResponse.toPlaceOption(): PlaceOption =
@@ -132,7 +139,7 @@ fun TripPointResponse.toPlaceOption(): PlaceOption =
         countryName = "",
         countryCode = "",
         latitude = latitude,
-        longitude = longitude
+        longitude = longitude,
     )
 
 fun TripDraft.toRequest(): UpsertTripRequest =
@@ -141,26 +148,30 @@ fun TripDraft.toRequest(): UpsertTripRequest =
         description = description,
         startDate = formatUtc(startDateMillis),
         endDate = endDateMillis?.let(::formatUtc),
-        segments = segments.map { segment ->
-            TripSegmentRequest(
-                origin = requireNotNull(segment.origin).toRequest(),
-                destination = requireNotNull(segment.destination).toRequest(),
-                transportType = segment.transportType.apiValue
-            )
-        }
+        segments =
+            segments.map { segment ->
+                TripSegmentRequest(
+                    origin = requireNotNull(segment.origin).toRequest(),
+                    destination = requireNotNull(segment.destination).toRequest(),
+                    transportType = segment.transportType.apiValue,
+                )
+            },
     )
 
-fun PlaceOption.toRequest(): TripPointRequest =
-    TripPointRequest(placeId = id)
+fun PlaceOption.toRequest(): TripPointRequest = TripPointRequest(placeId = id)
 
-fun mapTripsError(statusCode: Int, errorCode: String?): TripsError =
+fun mapTripsError(
+    statusCode: Int,
+    errorCode: String?,
+): TripsError =
     when (errorCode) {
         "COMMON_005" -> TripsError.RATE_LIMITED
-        else -> when (statusCode) {
-            401, 403 -> TripsError.UNAUTHORIZED
-            429 -> TripsError.RATE_LIMITED
-            else -> TripsError.UNKNOWN
-        }
+        else ->
+            when (statusCode) {
+                401, 403 -> TripsError.UNAUTHORIZED
+                429 -> TripsError.RATE_LIMITED
+                else -> TripsError.UNKNOWN
+            }
     }
 
 private fun String.toTransportType(): TransportType =
@@ -172,12 +183,13 @@ private fun String.toTransportType(): TransportType =
     }
 
 private fun formatUtc(millis: Long): String {
-    val formatter = SimpleDateFormat(
-        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-        Locale.US
-    ).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
-    }
+    val formatter =
+        SimpleDateFormat(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            Locale.US,
+        ).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
     return formatter.format(Date(millis))
 }
 
@@ -188,27 +200,31 @@ internal fun parseUtc(value: String): Long {
 
     val valueWithoutZone = value.dropLast(1)
     val separatorIndex = valueWithoutZone.indexOf('.')
-    val datePart = if (separatorIndex >= 0) {
-        valueWithoutZone.substring(0, separatorIndex)
-    } else {
-        valueWithoutZone
-    }
-    val fraction = if (separatorIndex >= 0) {
-        valueWithoutZone.substring(separatorIndex + 1)
-            .padEnd(3, '0')
-            .take(3)
-    } else {
-        "000"
-    }
+    val datePart =
+        if (separatorIndex >= 0) {
+            valueWithoutZone.substring(0, separatorIndex)
+        } else {
+            valueWithoutZone
+        }
+    val fraction =
+        if (separatorIndex >= 0) {
+            valueWithoutZone
+                .substring(separatorIndex + 1)
+                .padEnd(3, '0')
+                .take(3)
+        } else {
+            "000"
+        }
 
     val normalized = "$datePart.$fraction" + "Z"
-    val formatter = SimpleDateFormat(
-        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-        Locale.US
-    ).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
-        isLenient = false
-    }
+    val formatter =
+        SimpleDateFormat(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            Locale.US,
+        ).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+            isLenient = false
+        }
 
     return formatter.parse(normalized)?.time
         ?: throw IOException("Nieprawidłowa data otrzymana z serwera.")

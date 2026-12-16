@@ -12,7 +12,6 @@ import org.junit.Test
 import retrofit2.Retrofit
 
 class PhotonApiTest {
-
     private lateinit var mockWebServer: MockWebServer
 
     @Before
@@ -27,40 +26,41 @@ class PhotonApiTest {
     }
 
     @Test
-    fun encodesQueryParametersAndSendsProviderHeaders() = runTest {
-        mockWebServer.enqueue(
-            MockResponse()
-                .setResponseCode(200)
-                .setHeader("Content-Type", "application/json")
-                .setBody("""{"features":[]}""")
-        )
+    fun encodesQueryParametersAndSendsProviderHeaders() =
+        runTest {
+            mockWebServer.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody("""{"features":[]}"""),
+            )
 
-        photonApi().search("Wrocław, Rynek")
+            photonApi().search("Wrocław, Rynek")
 
-        val request = mockWebServer.takeRequest()
-        assertEquals(
-            "Wrocław, Rynek",
-            request.requestUrl?.queryParameter("q")
-        )
-        assertEquals("8", request.requestUrl?.queryParameter("limit"))
-        assertEquals("default", request.requestUrl?.queryParameter("lang"))
-        assertEquals(
-            "MapMobile/1.0 (Android)",
-            request.getHeader("User-Agent")
-        )
-        assertEquals("application/json", request.getHeader("Accept"))
-        assertTrue(request.path.orEmpty().contains("Wroc%C5%82aw"))
-    }
+            val request = mockWebServer.takeRequest()
+            assertEquals(
+                "Wrocław, Rynek",
+                request.requestUrl?.queryParameter("q"),
+            )
+            assertEquals("8", request.requestUrl?.queryParameter("limit"))
+            assertEquals("default", request.requestUrl?.queryParameter("lang"))
+            assertEquals(
+                "MapMobile/1.0 (Android)",
+                request.getHeader("User-Agent"),
+            )
+            assertEquals("application/json", request.getHeader("Accept"))
+            assertTrue(request.path.orEmpty().contains("Wroc%C5%82aw"))
+        }
 
     private fun photonApi(): PhotonApi {
-        val retrofit: Retrofit = NetworkModule
-            .providePhotonRetrofit(
-                NetworkModule.provideJson(),
-                NetworkModule.providePhotonOkHttpClient()
-            )
-            .newBuilder()
-            .baseUrl(mockWebServer.url("/"))
-            .build()
+        val retrofit: Retrofit =
+            NetworkModule
+                .providePhotonRetrofit(
+                    NetworkModule.provideJson(),
+                    NetworkModule.providePhotonOkHttpClient(),
+                ).newBuilder()
+                .baseUrl(mockWebServer.url("/"))
+                .build()
 
         return retrofit.create(PhotonApi::class.java)
     }

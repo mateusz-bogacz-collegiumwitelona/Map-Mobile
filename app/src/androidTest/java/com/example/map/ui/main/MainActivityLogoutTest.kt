@@ -31,7 +31,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityLogoutTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -47,43 +46,50 @@ class MainActivityLogoutTest {
 
     @Before
     fun setUp() {
-        tokenStorage = FakeTokenStorage(
-            initialTokens = AuthTokens(
-                accessToken = "access-test-token",
-                refreshToken = "refresh-test-token"
+        tokenStorage =
+            FakeTokenStorage(
+                initialTokens =
+                    AuthTokens(
+                        accessToken = "access-test-token",
+                        refreshToken = "refresh-test-token",
+                    ),
             )
-        )
-        profileStorage = FakeProfileStorage(
-            initialEmail = "user@example.com",
-            initialProfile = UserProfile(
-                firstName = "Jan",
-                lastName = "Kowalski"
+        profileStorage =
+            FakeProfileStorage(
+                initialEmail = "user@example.com",
+                initialProfile =
+                    UserProfile(
+                        firstName = "Jan",
+                        lastName = "Kowalski",
+                    ),
             )
-        )
         authRepository = FakeAuthRepository()
         accountRepository = FakeAccountRepository()
         authSession = AuthSession(tokenStorage, authRepository)
 
-        accountSession = AccountSession(
-            accountRepository = accountRepository,
-            profileRepository = FakeUserProfileRepository(),
-            profileStorage = profileStorage
-        )
+        accountSession =
+            AccountSession(
+                accountRepository = accountRepository,
+                profileRepository = FakeUserProfileRepository(),
+                profileStorage = profileStorage,
+            )
         homeViewModel = HomeViewModel(accountSession)
-        authViewModel = AuthViewModel(
-            authSession = authSession,
-            accountSession = accountSession
-        )
-        profileViewModel = ProfilePrivacySettingsViewModel(
-            accountSession = accountSession,
-            authSession = authSession
-        )
+        authViewModel =
+            AuthViewModel(
+                authSession = authSession,
+                accountSession = accountSession,
+            )
+        profileViewModel =
+            ProfilePrivacySettingsViewModel(
+                accountSession = accountSession,
+                authSession = authSession,
+            )
 
         composeRule.setContent {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
-                profileViewModelFactory = { profileViewModel }
+                profileViewModelFactory = { profileViewModel },
             )
         }
     }
@@ -113,13 +119,15 @@ class MainActivityLogoutTest {
 
         Espresso.pressBackUnconditionally()
 
-        val returnedToHome = try {
-            composeRule.onAllNodesWithText("Jan Kowalski")
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        } catch (_: IllegalStateException) {
-            false
-        }
+        val returnedToHome =
+            try {
+                composeRule
+                    .onAllNodesWithText("Jan Kowalski")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            } catch (_: IllegalStateException) {
+                false
+            }
 
         assertFalse(returnedToHome)
     }

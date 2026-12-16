@@ -43,7 +43,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class UserDiscoveryNavigationUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -54,7 +53,8 @@ class UserDiscoveryNavigationUiTest {
         navigateToUserProfile()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("public_profile_trip_count")
+            composeRule
+                .onAllNodesWithTag("public_profile_trip_count")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -69,14 +69,15 @@ class UserDiscoveryNavigationUiTest {
     fun tappingTripOnPublicProfileOpensReadOnlyTripDetails() {
         setNavigationContent(
             FakePublicProfileRepository(
-                tripsResult = PublicTripsResult.Success(listOf(sampleTrip()))
-            )
+                tripsResult = PublicTripsResult.Success(listOf(sampleTrip())),
+            ),
         )
 
         navigateToUserProfile()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("trip_card_trip-1")
+            composeRule
+                .onAllNodesWithTag("trip_card_trip-1")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -84,13 +85,15 @@ class UserDiscoveryNavigationUiTest {
         composeRule.onNodeWithTag("trip_card_trip-1").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("trip_details_screen")
+            composeRule
+                .onAllNodesWithTag("trip_details_screen")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Wrocław → Warszawa")
+            composeRule
+                .onAllNodesWithText("Wrocław → Warszawa")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -103,19 +106,22 @@ class UserDiscoveryNavigationUiTest {
     fun privatePublicProfileShowsFriendlyUnavailableState() {
         setNavigationContent(
             FakePublicProfileRepository(
-                profileResult = PublicProfileResult.Failure(
-                    PublicProfileError.UNAVAILABLE
-                ),
-                tripsResult = PublicTripsResult.Failure(
-                    PublicProfileError.UNAVAILABLE
-                )
-            )
+                profileResult =
+                    PublicProfileResult.Failure(
+                        PublicProfileError.UNAVAILABLE,
+                    ),
+                tripsResult =
+                    PublicTripsResult.Failure(
+                        PublicProfileError.UNAVAILABLE,
+                    ),
+            ),
         )
 
         navigateToUserProfile()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("public_profile_unavailable")
+            composeRule
+                .onAllNodesWithTag("public_profile_unavailable")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -127,35 +133,43 @@ class UserDiscoveryNavigationUiTest {
     }
 
     private fun setNavigationContent(profileRepository: FakePublicProfileRepository) {
-        val accountSession = AccountSession(
-            accountRepository = FakeAccountRepository(),
-            profileRepository = FakeUserProfileRepository(),
-            profileStorage = FakeProfileStorage()
-        )
+        val accountSession =
+            AccountSession(
+                accountRepository = FakeAccountRepository(),
+                profileRepository = FakeUserProfileRepository(),
+                profileStorage = FakeProfileStorage(),
+            )
 
-        val authViewModel = AuthViewModel(
-            authSession = AuthSession(
-                tokenStorage = FakeTokenStorage(
-                    initialTokens = AuthTokens(
-                        accessToken = "access-test",
-                        refreshToken = "refresh-test"
-                    )
-                ),
-                authRepository = FakeAuthRepository()
-            ),
-            accountSession = accountSession
-        )
+        val authViewModel =
+            AuthViewModel(
+                authSession =
+                    AuthSession(
+                        tokenStorage =
+                            FakeTokenStorage(
+                                initialTokens =
+                                    AuthTokens(
+                                        accessToken = "access-test",
+                                        refreshToken = "refresh-test",
+                                    ),
+                            ),
+                        authRepository = FakeAuthRepository(),
+                    ),
+                accountSession = accountSession,
+            )
 
         val homeViewModel = HomeViewModel(accountSession)
-        val discoveryViewModel = UserDiscoveryViewModel(
-            UserDiscoverySession(FakeDiscoveryRepository())
-        )
-        val publicProfileViewModel = PublicProfileViewModel(
-            PublicProfileSession(profileRepository)
-        )
-        val publicTripDetailsViewModel = PublicTripDetailsViewModel(
-            PublicProfileSession(profileRepository)
-        )
+        val discoveryViewModel =
+            UserDiscoveryViewModel(
+                UserDiscoverySession(FakeDiscoveryRepository()),
+            )
+        val publicProfileViewModel =
+            PublicProfileViewModel(
+                PublicProfileSession(profileRepository),
+            )
+        val publicTripDetailsViewModel =
+            PublicTripDetailsViewModel(
+                PublicProfileSession(profileRepository),
+            )
 
         composeRule.setContent {
             AppNavigation(
@@ -163,7 +177,7 @@ class UserDiscoveryNavigationUiTest {
                 homeViewModelFactory = { homeViewModel },
                 userDiscoveryViewModelFactory = { discoveryViewModel },
                 publicProfileViewModelFactory = { publicProfileViewModel },
-                publicTripDetailsViewModelFactory = { publicTripDetailsViewModel }
+                publicTripDetailsViewModelFactory = { publicTripDetailsViewModel },
             )
         }
     }
@@ -174,7 +188,8 @@ class UserDiscoveryNavigationUiTest {
 
         composeRule.onNodeWithTag("user_search_input").performTextInput("jan")
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("user_card_user-1")
+            composeRule
+                .onAllNodesWithTag("user_card_user-1")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -182,47 +197,50 @@ class UserDiscoveryNavigationUiTest {
         composeRule.onNodeWithTag("user_card_user-1").performClick()
     }
 
-    private fun sampleTrip() = PublicTrip(
-        id = "trip-1",
-        title = "Silent Disco",
-        startDateMillis = 0L,
-        endDateMillis = null,
-        totalDistanceKm = 301.84,
-        transportTypes = listOf(TransportType.TRAIN),
-        segments = listOf(
-            PublicTripSegment(
-                orderIndex = 0,
-                originName = "Wrocław",
-                destinationName = "Warszawa",
-                transportType = TripTransportType.TRAIN,
-                distanceKm = 301.84,
-                isFallbackRoute = false
-            )
+    private fun sampleTrip() =
+        PublicTrip(
+            id = "trip-1",
+            title = "Silent Disco",
+            startDateMillis = 0L,
+            endDateMillis = null,
+            totalDistanceKm = 301.84,
+            transportTypes = listOf(TransportType.TRAIN),
+            segments =
+                listOf(
+                    PublicTripSegment(
+                        orderIndex = 0,
+                        originName = "Wrocław",
+                        destinationName = "Warszawa",
+                        transportType = TripTransportType.TRAIN,
+                        distanceKm = 301.84,
+                        isFallbackRoute = false,
+                    ),
+                ),
         )
-    )
 }
 
 private class FakeDiscoveryRepository : UserDiscoveryRepository {
-
     override suspend fun searchUsers(
         searchTerm: String,
         pageNumber: Int?,
-        pageSize: Int?
-    ): UserSearchResult = UserSearchResult.Success(
-        PagedData(
-            items = listOf(
-                UserSummary(
-                    id = "user-1",
-                    firstName = "Jan",
-                    lastName = "Kowalski"
-                )
+        pageSize: Int?,
+    ): UserSearchResult =
+        UserSearchResult.Success(
+            PagedData(
+                items =
+                    listOf(
+                        UserSummary(
+                            id = "user-1",
+                            firstName = "Jan",
+                            lastName = "Kowalski",
+                        ),
+                    ),
+                pageNumber = 1,
+                pageSize = 20,
+                totalCount = 1,
+                totalPages = 1,
+                hasPreviousPage = false,
+                hasNextPage = false,
             ),
-            pageNumber = 1,
-            pageSize = 20,
-            totalCount = 1,
-            totalPages = 1,
-            hasPreviousPage = false,
-            hasNextPage = false
         )
-    )
 }

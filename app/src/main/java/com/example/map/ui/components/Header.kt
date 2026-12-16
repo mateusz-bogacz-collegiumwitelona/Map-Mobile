@@ -35,24 +35,25 @@ fun Header(
     onBackClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     onSettingsClick: (() -> Unit)? = null,
-    onLogoutClick: (() -> Unit)? = null
+    onLogoutClick: (() -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(SurfaceGray)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(SurfaceGray)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
             modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
                 painter = painterResource(R.drawable.map_logo_white),
                 contentDescription = "Logo Map",
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(32.dp),
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -60,7 +61,7 @@ fun Header(
             Text(
                 text = "Map",
                 color = Color.White,
-                fontSize = 22.sp
+                fontSize = 22.sp,
             )
         }
 
@@ -70,7 +71,7 @@ fun Header(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Wróć",
-                        tint = TextGray
+                        tint = TextGray,
                     )
                 }
             }
@@ -79,7 +80,7 @@ fun Header(
                 Text(
                     text = title,
                     color = Color.White,
-                    fontSize = 20.sp
+                    fontSize = 20.sp,
                 )
             }
         }
@@ -90,7 +91,7 @@ fun Header(
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = "Profil i prywatność",
-                        tint = Color.White
+                        tint = Color.White,
                     )
                 }
             }
@@ -100,7 +101,7 @@ fun Header(
                     Icon(
                         imageVector = Icons.Default.Settings,
                         contentDescription = "Ustawienia",
-                        tint = Color.White
+                        tint = Color.White,
                     )
                 }
             }
@@ -110,7 +111,7 @@ fun Header(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                         contentDescription = "Wyloguj",
-                        tint = Color.White
+                        tint = Color.White,
                     )
                 }
             }

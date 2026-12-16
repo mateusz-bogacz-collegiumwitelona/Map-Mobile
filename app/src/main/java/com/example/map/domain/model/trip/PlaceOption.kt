@@ -6,5 +6,5 @@ data class PlaceOption(
     val countryName: String,
     val countryCode: String,
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
 )

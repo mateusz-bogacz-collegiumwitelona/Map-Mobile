@@ -9,5 +9,5 @@ data class TripDetailsResponse(
     val description: String? = null,
     val startDate: String,
     val endDate: String? = null,
-    val segments: List<TripDetailsSegmentResponse> = emptyList()
+    val segments: List<TripDetailsSegmentResponse> = emptyList(),
 )

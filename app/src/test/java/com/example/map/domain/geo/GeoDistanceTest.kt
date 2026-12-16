@@ -6,7 +6,6 @@ import org.junit.Test
 import kotlin.math.PI
 
 class GeoDistanceTest {
-
     private val nashville = GeoPoint(36.12, -86.67)
     private val losAngeles = GeoPoint(33.94, -118.40)
 
@@ -41,7 +40,7 @@ class GeoDistanceTest {
         assertEquals(
             GeoDistance.haversineKm(nashville, losAngeles),
             GeoDistance.haversineKm(losAngeles, nashville),
-            1e-9
+            1e-9,
         )
     }
 

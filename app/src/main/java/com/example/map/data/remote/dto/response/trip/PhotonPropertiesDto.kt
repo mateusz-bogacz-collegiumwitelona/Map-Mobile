@@ -12,5 +12,5 @@ data class PhotonPropertiesDto(
     @SerialName("osm_id")
     val osmId: Long? = null,
     @SerialName("osm_type")
-    val osmType: String? = null
+    val osmType: String? = null,
 )

@@ -7,7 +7,6 @@ import com.example.map.domain.repository.AccountRepository
 import kotlinx.coroutines.CompletableDeferred
 
 class FakeAccountRepository : AccountRepository {
-
     var requestResult: EmailChangeResult = EmailChangeResult.Success
     var confirmResult: EmailChangeResult = EmailChangeResult.Success
     var deletionResult: AccountDeletionResult = AccountDeletionResult.Success
@@ -48,9 +47,10 @@ class FakeAccountRepository : AccountRepository {
         return currentUserProfile
     }
 
-    var currentUserProfile = UserProfile(
-        firstName = "Jan",
-        lastName = "Kowalski"
-    )
+    var currentUserProfile =
+        UserProfile(
+            firstName = "Jan",
+            lastName = "Kowalski",
+        )
     var currentUserProfileError: Exception? = null
 }

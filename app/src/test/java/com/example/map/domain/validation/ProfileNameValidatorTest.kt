@@ -5,7 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ProfileNameValidatorTest {
-
     @Test
     fun emptyNameIsBlank() {
         assertEquals(ProfileNameError.BLANK, ProfileNameValidator.validate(""))
@@ -40,7 +39,7 @@ class ProfileNameValidatorTest {
     fun fiftyOneCharacterNameIsTooLong() {
         assertEquals(
             ProfileNameError.TOO_LONG,
-            ProfileNameValidator.validate("a".repeat(ProfileNameValidator.MAX_LENGTH + 1))
+            ProfileNameValidator.validate("a".repeat(ProfileNameValidator.MAX_LENGTH + 1)),
         )
     }
 
@@ -48,8 +47,8 @@ class ProfileNameValidatorTest {
     fun lengthIsMeasuredAfterTrimming() {
         assertNull(
             ProfileNameValidator.validate(
-                "  " + "a".repeat(ProfileNameValidator.MAX_LENGTH) + "  "
-            )
+                "  " + "a".repeat(ProfileNameValidator.MAX_LENGTH) + "  ",
+            ),
         )
     }
 }

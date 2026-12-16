@@ -7,5 +7,5 @@ data class TripMapPolygon(
     val points: List<GeoPoint>,
     val fillColor: String = "#3388FF",
     val fillOpacity: Float = 0.25f,
-    val outlineColor: String = "#168BFF"
+    val outlineColor: String = "#168BFF",
 )

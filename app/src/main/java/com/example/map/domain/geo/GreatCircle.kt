@@ -9,7 +9,6 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 object GreatCircle {
-
     const val MAX_SEGMENT_LENGTH_KM = 100.0
     const val MIN_SEGMENT_LENGTH_KM = 1.0
 
@@ -18,7 +17,7 @@ object GreatCircle {
     fun arc(
         from: GeoPoint,
         to: GeoPoint,
-        maxSegmentLengthKm: Double = MAX_SEGMENT_LENGTH_KM
+        maxSegmentLengthKm: Double = MAX_SEGMENT_LENGTH_KM,
     ): List<GeoPoint> {
         require(maxSegmentLengthKm >= MIN_SEGMENT_LENGTH_KM) {
             "Maximum segment length must be at least $MIN_SEGMENT_LENGTH_KM km, was $maxSegmentLengthKm."
@@ -33,12 +32,13 @@ object GreatCircle {
         if (PI - angle < ANGLE_EPSILON) {
             val detour = GeoPoint(0.0, wrapLongitude(from.longitude + 90.0))
             return arc(from, detour, maxSegmentLengthKm) +
-                    arc(detour, to, maxSegmentLengthKm).drop(1)
+                arc(detour, to, maxSegmentLengthKm).drop(1)
         }
 
-        val segments = ceil(angle * GeoDistance.EARTH_RADIUS_KM / maxSegmentLengthKm)
-            .toInt()
-            .coerceAtLeast(1)
+        val segments =
+            ceil(angle * GeoDistance.EARTH_RADIUS_KM / maxSegmentLengthKm)
+                .toInt()
+                .coerceAtLeast(1)
 
         val start = UnitVector.of(from)
         val end = UnitVector.of(to)
@@ -53,15 +53,14 @@ object GreatCircle {
         }
     }
 
-    private fun wrapLongitude(longitude: Double): Double =
-        if (longitude > 180.0) longitude - 360.0 else longitude
+    private fun wrapLongitude(longitude: Double): Double = if (longitude > 180.0) longitude - 360.0 else longitude
 
     private fun interpolate(
         start: UnitVector,
         end: UnitVector,
         angle: Double,
         sinAngle: Double,
-        fraction: Double
+        fraction: Double,
     ): GeoPoint {
         val startWeight = sin((1 - fraction) * angle) / sinAngle
         val endWeight = sin(fraction * angle) / sinAngle
@@ -72,11 +71,15 @@ object GreatCircle {
 
         return GeoPoint(
             latitude = Math.toDegrees(atan2(z, sqrt(x * x + y * y))),
-            longitude = Math.toDegrees(atan2(y, x))
+            longitude = Math.toDegrees(atan2(y, x)),
         )
     }
 
-    private class UnitVector(val x: Double, val y: Double, val z: Double) {
+    private class UnitVector(
+        val x: Double,
+        val y: Double,
+        val z: Double,
+    ) {
         companion object {
             fun of(point: GeoPoint): UnitVector {
                 val latitude = Math.toRadians(point.latitude)
@@ -85,7 +88,7 @@ object GreatCircle {
                 return UnitVector(
                     x = cos(latitude) * cos(longitude),
                     y = cos(latitude) * sin(longitude),
-                    z = sin(latitude)
+                    z = sin(latitude),
                 )
             }
         }

@@ -14,22 +14,26 @@ fun PagedResponse<UserSummaryResponse>.toDomain(): PagedData<UserSummary> =
         totalCount = totalCount,
         totalPages = totalPages,
         hasPreviousPage = hasPreviousPage,
-        hasNextPage = hasNextPage
+        hasNextPage = hasNextPage,
     )
 
 fun UserSummaryResponse.toDomain(): UserSummary =
     UserSummary(
         id = userId,
         firstName = firstName,
-        lastName = lastName
+        lastName = lastName,
     )
 
-fun mapUserSearchError(statusCode: Int, errorCode: String?): UserSearchError =
+fun mapUserSearchError(
+    statusCode: Int,
+    errorCode: String?,
+): UserSearchError =
     when (errorCode) {
         "COMMON_005" -> UserSearchError.RATE_LIMITED
-        else -> when (statusCode) {
-            401, 403 -> UserSearchError.UNAUTHORIZED
-            429 -> UserSearchError.RATE_LIMITED
-            else -> UserSearchError.UNKNOWN
-        }
+        else ->
+            when (statusCode) {
+                401, 403 -> UserSearchError.UNAUTHORIZED
+                429 -> UserSearchError.RATE_LIMITED
+                else -> UserSearchError.UNKNOWN
+            }
     }

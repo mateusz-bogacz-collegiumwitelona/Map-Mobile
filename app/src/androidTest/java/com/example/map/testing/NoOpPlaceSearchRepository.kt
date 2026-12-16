@@ -6,9 +6,7 @@ import com.example.map.domain.model.trip.PlaceSearchResult
 import com.example.map.domain.repository.PlaceSearchRepository
 
 class NoOpPlaceSearchRepository : PlaceSearchRepository {
-    override suspend fun search(query: String): PlaceSearchResult =
-        PlaceSearchResult.Empty
+    override suspend fun search(query: String): PlaceSearchResult = PlaceSearchResult.Empty
 
-    override suspend fun resolve(place: PlaceOption): PlaceResolutionResult =
-        PlaceResolutionResult.Success(place)
+    override suspend fun resolve(place: PlaceOption): PlaceResolutionResult = PlaceResolutionResult.Success(place)
 }

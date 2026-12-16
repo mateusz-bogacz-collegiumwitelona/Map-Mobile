@@ -16,14 +16,14 @@ import org.junit.runner.RunWith
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class DependencyInjectionTest {
-
     val hiltRule = HiltAndroidRule(this)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val ruleChain: RuleChain = RuleChain
-        .outerRule(hiltRule)
-        .around(composeRule)
+    val ruleChain: RuleChain =
+        RuleChain
+            .outerRule(hiltRule)
+            .around(composeRule)
 
     @Before
     fun init() {
@@ -34,8 +34,9 @@ class DependencyInjectionTest {
     fun hiltResolvesAuthViewModelAndItsDependencies() {
         composeRule.waitForIdle()
 
-        val viewModel = ViewModelProvider(composeRule.activity)
-            .get(AuthViewModel::class.java)
+        val viewModel =
+            ViewModelProvider(composeRule.activity)
+                .get(AuthViewModel::class.java)
 
         assertNotNull(viewModel)
     }

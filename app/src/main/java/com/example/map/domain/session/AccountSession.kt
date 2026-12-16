@@ -15,14 +15,15 @@ import java.util.concurrent.atomic.AtomicLong
 class AccountSession(
     private val accountRepository: AccountRepository,
     private val profileRepository: ProfileRepository,
-    private val profileStorage: ProfileStorage
+    private val profileStorage: ProfileStorage,
 ) {
     private val _email = MutableStateFlow(profileStorage.getEmail().orEmpty())
     val email: StateFlow<String> = _email.asStateFlow()
 
-    private val _profile = MutableStateFlow(
-        profileStorage.getProfile() ?: UserProfile()
-    )
+    private val _profile =
+        MutableStateFlow(
+            profileStorage.getProfile() ?: UserProfile(),
+        )
     val profile: StateFlow<UserProfile> = _profile.asStateFlow()
 
     private val sessionGeneration = AtomicLong(0)
@@ -41,7 +42,10 @@ class AccountSession(
         persistIfSessionActive(remoteProfile, generation)
     }
 
-    suspend fun updateNames(firstName: String, lastName: String): ProfileUpdateResult {
+    suspend fun updateNames(
+        firstName: String,
+        lastName: String,
+    ): ProfileUpdateResult {
         val generation = sessionGeneration.get()
         val normalizedFirstName = firstName.trim()
         val normalizedLastName = lastName.trim()
@@ -52,9 +56,9 @@ class AccountSession(
             persistIfSessionActive(
                 _profile.value.copy(
                     firstName = normalizedFirstName,
-                    lastName = normalizedLastName
+                    lastName = normalizedLastName,
                 ),
-                generation
+                generation,
             )
         }
 
@@ -72,10 +76,12 @@ class AccountSession(
         return result
     }
 
-    suspend fun requestEmailChange(newEmail: String): EmailChangeResult =
-        accountRepository.requestEmailChange(newEmail.trim())
+    suspend fun requestEmailChange(newEmail: String): EmailChangeResult = accountRepository.requestEmailChange(newEmail.trim())
 
-    suspend fun confirmEmailChange(code: String, newEmail: String): EmailChangeResult {
+    suspend fun confirmEmailChange(
+        code: String,
+        newEmail: String,
+    ): EmailChangeResult {
         val generation = sessionGeneration.get()
         val result = accountRepository.confirmEmailChange(code)
 
@@ -88,8 +94,7 @@ class AccountSession(
         return result
     }
 
-    suspend fun deleteAccount(): AccountDeletionResult =
-        accountRepository.deleteAccount()
+    suspend fun deleteAccount(): AccountDeletionResult = accountRepository.deleteAccount()
 
     fun clear() {
         sessionGeneration.incrementAndGet()
@@ -98,22 +103,24 @@ class AccountSession(
         _profile.value = UserProfile()
     }
 
-
-    private fun persistIfSessionActive(profile: UserProfile, generation: Long) {
+    private fun persistIfSessionActive(
+        profile: UserProfile,
+        generation: Long,
+    ) {
         if (sessionGeneration.get() != generation) return
         persist(profile)
     }
 
     private fun persist(profile: UserProfile) {
-        val normalized = profile.copy(
-            firstName = profile.firstName.trim(),
-            lastName = profile.lastName.trim()
-        )
+        val normalized =
+            profile.copy(
+                firstName = profile.firstName.trim(),
+                lastName = profile.lastName.trim(),
+            )
 
         profileStorage.saveProfile(normalized)
         _profile.value = normalized
     }
 
-    suspend fun getCurrentUserProfile(): UserProfile =
-        accountRepository.getCurrentUserProfile()
+    suspend fun getCurrentUserProfile(): UserProfile = accountRepository.getCurrentUserProfile()
 }

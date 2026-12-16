@@ -7,19 +7,19 @@ import com.example.map.domain.model.user.PublicUserProfile
 import com.example.map.domain.repository.PublicProfileRepository
 
 class FakePublicProfileRepository(
-    var profileResult: PublicProfileResult = PublicProfileResult.Success(
-        PublicUserProfile(
-            id = "user-1",
-            firstName = "Jan",
-            lastName = "Kowalski",
-            bio = null,
-            isPublic = true
-        )
-    ),
+    var profileResult: PublicProfileResult =
+        PublicProfileResult.Success(
+            PublicUserProfile(
+                id = "user-1",
+                firstName = "Jan",
+                lastName = "Kowalski",
+                bio = null,
+                isPublic = true,
+            ),
+        ),
     var tripsResult: PublicTripsResult = PublicTripsResult.Success(emptyList()),
-    var countriesResult: PublicCountriesResult = PublicCountriesResult.Success(emptyList())
+    var countriesResult: PublicCountriesResult = PublicCountriesResult.Success(emptyList()),
 ) : PublicProfileRepository {
-
     val profileCalls = mutableListOf<String>()
     val tripsCalls = mutableListOf<String>()
 
@@ -33,6 +33,5 @@ class FakePublicProfileRepository(
         return tripsResult
     }
 
-    override suspend fun getVisitedCountries(userId: String): PublicCountriesResult =
-        countriesResult
+    override suspend fun getVisitedCountries(userId: String): PublicCountriesResult = countriesResult
 }

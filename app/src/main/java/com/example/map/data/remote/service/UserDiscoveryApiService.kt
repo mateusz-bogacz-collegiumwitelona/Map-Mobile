@@ -8,11 +8,10 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 
 interface UserDiscoveryApiService {
-
     @GET("api/user/search")
     suspend fun searchUsers(
         @Query("searchTerm") searchTerm: String? = null,
         @Query("pageNumber") pageNumber: Int? = null,
-        @Query("pageSize") pageSize: Int? = null
+        @Query("pageSize") pageSize: Int? = null,
     ): Response<ApiEnvelope<PagedResponse<UserSummaryResponse>>>
 }
