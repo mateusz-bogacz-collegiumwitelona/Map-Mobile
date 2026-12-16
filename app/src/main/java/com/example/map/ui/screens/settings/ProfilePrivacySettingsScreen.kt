@@ -10,10 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -22,11 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.PrimaryButton
+import com.example.map.ui.components.profile.ProfileDetailsSection
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.ErrorRed
@@ -78,26 +75,15 @@ fun ProfilePrivacySettingsScreen(
             Text(text = "Dane profilu", color = TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(8.dp))
 
-            ProfileNameField(
-                value = uiState.firstName,
-                onValueChange = onFirstNameChange,
-                label = "Imię",
-                error = uiState.firstNameError,
-                enabled = !uiState.isSaving,
-                imeAction = ImeAction.Next,
-                testTag = "profile_first_name"
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            ProfileNameField(
-                value = uiState.lastName,
-                onValueChange = onLastNameChange,
-                label = "Nazwisko",
-                error = uiState.lastNameError,
-                enabled = !uiState.isSaving,
-                imeAction = ImeAction.Done,
-                testTag = "profile_last_name"
+            ProfileDetailsSection(
+                isReadOnly = false,
+                firstName = uiState.firstName,
+                lastName = uiState.lastName,
+                onFirstNameChange = onFirstNameChange,
+                onLastNameChange = onLastNameChange,
+                firstNameError = uiState.firstNameError,
+                lastNameError = uiState.lastNameError,
+                fieldsEnabled = !uiState.isSaving
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -178,43 +164,4 @@ fun ProfilePrivacySettingsScreen(
             )
         }
     }
-}
-
-@Composable
-private fun ProfileNameField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    error: String?,
-    enabled: Boolean,
-    imeAction: ImeAction,
-    testTag: String
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(text = label, color = TextGray) },
-        singleLine = true,
-        enabled = enabled,
-        isError = error != null,
-        supportingText = error?.let { message ->
-            { Text(text = message, color = ErrorRed) }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = imeAction),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SurfaceGray, RoundedCornerShape(8.dp))
-            .testTag(testTag),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color.Transparent,
-            unfocusedBorderColor = Color.Transparent,
-            disabledBorderColor = Color.Transparent,
-            errorBorderColor = ErrorRed,
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            disabledTextColor = Color.White.copy(alpha = 0.6f),
-            cursorColor = ButtonLight,
-            errorSupportingTextColor = ErrorRed
-        )
-    )
 }

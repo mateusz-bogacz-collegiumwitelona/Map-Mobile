@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.map.ui.components.Header
+import com.example.map.ui.components.profile.ProfileDetailsSection
 import com.example.map.ui.components.trip.TripListSection
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
@@ -106,10 +105,12 @@ fun PublicProfileScreen(
             }
         }
 
-        ProfileIdentity(
+        ProfileDetailsSection(
+            isReadOnly = true,
             displayName = displayName,
             initials = initials,
-            bio = uiState.profile?.bio
+            bio = uiState.profile?.bio,
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
 
         Box(
@@ -138,65 +139,6 @@ fun PublicProfileScreen(
                     uiState = uiState,
                     onRetryClick = onRetryClick,
                     onViewTripClick = onViewTripClick
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileIdentity(
-    displayName: String,
-    initials: String,
-    bio: String?
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(SurfaceGray),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initials,
-                color = ButtonLight,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Medium
-            )
-        }
-
-        Spacer(modifier = Modifier.width(14.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = displayName,
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            if (bio.isNullOrBlank()) {
-                Text(
-                    text = "Podróże i statystyki użytkownika",
-                    color = TextGray,
-                    fontSize = 13.sp
-                )
-            } else {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = bio,
-                    color = TextGray,
-                    fontSize = 14.sp,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

@@ -150,18 +150,20 @@ class UserDiscoveryNavigationUiTest {
         val discoveryViewModel = UserDiscoveryViewModel(
             UserDiscoverySession(FakeDiscoveryRepository())
         )
+        val publicProfileViewModel = PublicProfileViewModel(
+            PublicProfileSession(profileRepository)
+        )
+        val publicTripDetailsViewModel = PublicTripDetailsViewModel(
+            PublicProfileSession(profileRepository)
+        )
 
         composeRule.setContent {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
                 userDiscoveryViewModelFactory = { discoveryViewModel },
-                publicProfileViewModelFactory = {
-                    PublicProfileViewModel(PublicProfileSession(profileRepository))
-                },
-                publicTripDetailsViewModelFactory = {
-                    PublicTripDetailsViewModel(PublicProfileSession(profileRepository))
-                }
+                publicProfileViewModelFactory = { publicProfileViewModel },
+                publicTripDetailsViewModelFactory = { publicTripDetailsViewModel }
             )
         }
     }
