@@ -1,5 +1,6 @@
 package com.example.map.ui.account.home
 
+import FakePlaceSearchRepository
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,7 +14,6 @@ import com.example.map.domain.session.AuthSession
 import com.example.map.domain.session.TripSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
-import com.example.map.testing.FakePlaceSearchRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTripRepository

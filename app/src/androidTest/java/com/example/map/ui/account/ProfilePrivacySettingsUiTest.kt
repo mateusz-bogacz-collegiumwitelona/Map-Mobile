@@ -24,8 +24,8 @@ import com.example.map.domain.session.AuthSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
+import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeUserRepository
-import com.example.map.ui.FakeTokenStorage
 import com.example.map.ui.screens.settings.ProfilePrivacySettingsScreen
 import com.example.map.ui.viewmodels.settings.ProfilePrivacySettingsViewModel
 import kotlinx.coroutines.CompletableDeferred
