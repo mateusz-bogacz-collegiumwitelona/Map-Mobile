@@ -81,7 +81,7 @@ class UserDiscoveryNavigationUiTest {
                 .isNotEmpty()
         }
 
-        composeRule.onNodeWithTag("trip_map_trip-1").performClick()
+        composeRule.onNodeWithTag("trip_card_trip-1").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("trip_details_screen")

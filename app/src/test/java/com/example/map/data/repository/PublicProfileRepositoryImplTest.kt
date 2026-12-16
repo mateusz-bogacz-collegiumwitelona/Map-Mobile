@@ -156,6 +156,7 @@ class PublicProfileRepositoryImplTest {
                                 orderIndex = 1,
                                 transportType = "Train",
                                 distanceKm = 200.0,
+                                isFallbackRoute = false,
                                 originName = "Warszawa",
                                 destinationName = "Kraków",
                                 coordinates = listOf(

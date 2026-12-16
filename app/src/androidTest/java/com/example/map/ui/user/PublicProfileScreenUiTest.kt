@@ -58,7 +58,7 @@ class PublicProfileScreenUiTest {
         composeRule.onAllNodesWithTag("trip_delete_trip-1").assertCountEquals(0)
         composeRule.onAllNodesWithTag("trips_create_first").assertCountEquals(0)
 
-        composeRule.onNodeWithTag("trip_map_trip-1").performClick()
+        composeRule.onNodeWithTag("trip_card_trip-1").performClick()
         assertEquals("trip-1", openedTripId)
     }
 
