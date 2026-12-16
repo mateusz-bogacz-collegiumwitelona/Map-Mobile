@@ -4,8 +4,8 @@ import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.user.UserSearchError
 import com.example.map.domain.model.user.UserSearchResult
 import com.example.map.domain.model.user.UserSummary
-import com.example.map.domain.session.UserDiscoverySession
-import com.example.map.testing.FakeUserDiscoveryRepository
+import com.example.map.domain.session.UserSession
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -28,12 +28,12 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserDiscoveryViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private lateinit var repository: FakeUserDiscoveryRepository
+    private lateinit var repository: FakeUserRepository
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        repository = FakeUserDiscoveryRepository()
+        repository = FakeUserRepository()
     }
 
     @After
@@ -421,7 +421,7 @@ class UserDiscoveryViewModelTest {
 
     private fun createViewModel() =
         UserDiscoveryViewModel(
-            UserDiscoverySession(repository),
+            UserSession(repository),
         )
 
     private fun user(id: String) =

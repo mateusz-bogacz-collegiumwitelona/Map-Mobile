@@ -39,6 +39,7 @@ import com.example.map.ui.viewmodels.settings.SettingsViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import com.example.map.ui.viewmodels.trip.TripsViewModel
+import com.example.map.ui.viewmodels.user.PublicProfileViewModel
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
 import kotlinx.coroutines.delay
 
@@ -71,6 +72,7 @@ fun AppNavigation(
     },
     registerViewModelFactory: @Composable () -> RegisterViewModel = { hiltViewModel() },
     confirmEmailViewModelFactory: @Composable () -> ConfirmEmailViewModel = { hiltViewModel() },
+    publicProfileViewModelFactory: @Composable () -> PublicProfileViewModel = { hiltViewModel() },
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val navController = rememberNavController()
@@ -242,9 +244,18 @@ fun AppNavigation(
                         ?.getString("displayName")
                         .orEmpty()
 
+                val publicProfileViewModel = publicProfileViewModelFactory()
+                val publicProfileState by publicProfileViewModel.uiState.collectAsState()
+
                 PublicProfileScreen(
                     userId = userId,
                     displayName = displayName,
+                    uiState = publicProfileState,
+                    onOpenReportDialog = publicProfileViewModel::openReportDialog,
+                    onDismissReportDialog = publicProfileViewModel::dismissReportDialog,
+                    onReportReasonChange = publicProfileViewModel::onReportReasonChange,
+                    onSubmitReport = { publicProfileViewModel.submitReport(userId) },
+                    onConsumeSuccessMessage = publicProfileViewModel::consumeSuccessMessage,
                     onBackClick = { navController.popBackStack() },
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
