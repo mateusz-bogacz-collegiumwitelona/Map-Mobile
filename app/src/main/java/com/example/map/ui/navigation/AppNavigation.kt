@@ -25,8 +25,8 @@ import com.example.map.ui.screens.auth.RegisterScreen
 import com.example.map.ui.screens.settings.ProfilePrivacySettingsScreen
 import com.example.map.ui.screens.settings.SettingsScreen
 import com.example.map.ui.screens.trip.TripDetailsScreen
-import com.example.map.ui.screens.trip.TripsScreen
 import com.example.map.ui.screens.trip.TripManagerScreen
+import com.example.map.ui.screens.trip.TripsScreen
 import com.example.map.ui.screens.user.PublicProfileScreen
 import com.example.map.ui.screens.user.UserDiscoveryScreen
 import com.example.map.ui.viewmodels.auth.AuthViewModel
@@ -37,8 +37,8 @@ import com.example.map.ui.viewmodels.home.HomeViewModel
 import com.example.map.ui.viewmodels.settings.ProfilePrivacySettingsViewModel
 import com.example.map.ui.viewmodels.settings.SettingsViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
-import com.example.map.ui.viewmodels.trip.TripsViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
+import com.example.map.ui.viewmodels.trip.TripsViewModel
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
 import kotlinx.coroutines.delay
 
@@ -70,7 +70,7 @@ fun AppNavigation(
         hiltViewModel()
     },
     registerViewModelFactory: @Composable () -> RegisterViewModel = { hiltViewModel() },
-    confirmEmailViewModelFactory: @Composable () -> ConfirmEmailViewModel = { hiltViewModel() }
+    confirmEmailViewModelFactory: @Composable () -> ConfirmEmailViewModel = { hiltViewModel() },
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val navController = rememberNavController()
@@ -80,9 +80,10 @@ fun AppNavigation(
         if (uiState.isAuthenticated) HOME_ROUTE else LOGIN_ROUTE
 
     LaunchedEffect(destination) {
-        val currentRoute = navController.currentBackStackEntry
-            ?.destination
-            ?.route
+        val currentRoute =
+            navController.currentBackStackEntry
+                ?.destination
+                ?.route
 
         if (currentRoute != null && currentRoute != destination) {
             navController.navigate(destination) {
@@ -98,9 +99,10 @@ fun AppNavigation(
         NavHost(
             navController = navController,
             startDestination = destination,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             composable(LOGIN_ROUTE) {
                 LaunchedEffect(uiState.requiresEmailVerification) {
@@ -118,7 +120,7 @@ fun AppNavigation(
                     onInputsChanged = viewModel::clearErrors,
                     onRegisterClick = {
                         navController.navigate(REGISTER_ROUTE)
-                    }
+                    },
                 )
             }
 
@@ -137,7 +139,7 @@ fun AppNavigation(
                     onNavigateBackToLogin = {
                         navController.popBackStack()
                     },
-                    viewModel = registerViewModel
+                    viewModel = registerViewModel,
                 )
             }
 
@@ -160,7 +162,7 @@ fun AppNavigation(
                     onBackClick = {
                         confirmEmailViewModel.leaveScreen()
                         navController.popBackStack(LOGIN_ROUTE, inclusive = false)
-                    }
+                    },
                 )
             }
 
@@ -186,7 +188,7 @@ fun AppNavigation(
                     onDiscoverUsersClick = {
                         navController.navigate(USER_DISCOVERY_ROUTE)
                     },
-                    onRetryProfileClick = homeViewModel::loadProfile
+                    onRetryProfileClick = homeViewModel::loadProfile,
                 )
             }
 
@@ -204,7 +206,7 @@ fun AppNavigation(
                     onUserClick = { user ->
                         navController.navigate(
                             "$PUBLIC_PROFILE_ROUTE/${Uri.encode(user.id)}" +
-                                "?displayName=${Uri.encode(user.displayName)}"
+                                "?displayName=${Uri.encode(user.displayName)}",
                         )
                     },
                     onBackClick = { navController.popBackStack() },
@@ -214,28 +216,31 @@ fun AppNavigation(
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
                     },
-                    onLogoutClick = viewModel::logout
+                    onLogoutClick = viewModel::logout,
                 )
             }
 
             composable(
                 route = "$PUBLIC_PROFILE_ROUTE/{userId}?displayName={displayName}",
-                arguments = listOf(
-                    navArgument("userId") {
-                        type = NavType.StringType
-                    },
-                    navArgument("displayName") {
-                        type = NavType.StringType
-                        defaultValue = ""
-                    }
-                )
+                arguments =
+                    listOf(
+                        navArgument("userId") {
+                            type = NavType.StringType
+                        },
+                        navArgument("displayName") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
+                    ),
             ) { backStackEntry ->
-                val userId = backStackEntry.arguments
-                    ?.getString("userId")
-                    .orEmpty()
-                val displayName = backStackEntry.arguments
-                    ?.getString("displayName")
-                    .orEmpty()
+                val userId =
+                    backStackEntry.arguments
+                        ?.getString("userId")
+                        .orEmpty()
+                val displayName =
+                    backStackEntry.arguments
+                        ?.getString("displayName")
+                        .orEmpty()
 
                 PublicProfileScreen(
                     userId = userId,
@@ -244,7 +249,7 @@ fun AppNavigation(
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
                     },
-                    onLogoutClick = viewModel::logout
+                    onLogoutClick = viewModel::logout,
                 )
             }
 
@@ -270,7 +275,7 @@ fun AppNavigation(
                             .firstOrNull { it.id == tripId }
                             ?.let { trip ->
                                 navController.navigate(
-                                    "$TRIP_DETAILS_ROUTE/${trip.id}?totalDistanceKm=${trip.totalDistance}"
+                                    "$TRIP_DETAILS_ROUTE/${trip.id}?totalDistanceKm=${trip.totalDistance}",
                                 )
                             }
                     },
@@ -288,29 +293,32 @@ fun AppNavigation(
                     onDeleteTripClick = tripsViewModel::deleteTrip,
                     onCreateTripClick = {
                         navController.navigate(TRIP_MANAGER_ROUTE)
-                    }
+                    },
                 )
             }
 
             composable(
                 route = "$TRIP_DETAILS_ROUTE/{tripId}?totalDistanceKm={totalDistanceKm}",
-                arguments = listOf(
-                    navArgument("tripId") {
-                        type = NavType.StringType
-                    },
-                    navArgument("totalDistanceKm") {
-                        type = NavType.StringType
-                        defaultValue = "0.0"
-                    }
-                )
+                arguments =
+                    listOf(
+                        navArgument("tripId") {
+                            type = NavType.StringType
+                        },
+                        navArgument("totalDistanceKm") {
+                            type = NavType.StringType
+                            defaultValue = "0.0"
+                        },
+                    ),
             ) { backStackEntry ->
-                val tripId = backStackEntry.arguments
-                    ?.getString("tripId")
-                    .orEmpty()
-                val totalDistanceKm = backStackEntry.arguments
-                    ?.getString("totalDistanceKm")
-                    ?.toDoubleOrNull()
-                    ?: 0.0
+                val tripId =
+                    backStackEntry.arguments
+                        ?.getString("tripId")
+                        .orEmpty()
+                val totalDistanceKm =
+                    backStackEntry.arguments
+                        ?.getString("totalDistanceKm")
+                        ?.toDoubleOrNull()
+                        ?: 0.0
 
                 val tripDetailsViewModel = tripDetailsViewModelFactory()
                 val tripDetailsState by tripDetailsViewModel.uiState.collectAsState()
@@ -328,19 +336,20 @@ fun AppNavigation(
                     onLogoutClick = viewModel::logout,
                     onRetryClick = {
                         tripDetailsViewModel.loadTrip(tripId, totalDistanceKm)
-                    }
+                    },
                 )
             }
 
             composable(
                 route = "$TRIP_MANAGER_ROUTE?tripId={tripId}",
-                arguments = listOf(
-                    navArgument("tripId") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    }
-                )
+                arguments =
+                    listOf(
+                        navArgument("tripId") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
             ) { backStackEntry ->
                 val tripId = backStackEntry.arguments?.getString("tripId")
                 val tripManagerViewModel = tripManagerViewModelFactory()
@@ -382,7 +391,7 @@ fun AppNavigation(
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
                     },
-                    onLogoutClick = viewModel::logout
+                    onLogoutClick = viewModel::logout,
                 )
             }
 
@@ -398,7 +407,7 @@ fun AppNavigation(
                     onSaveClick = profileViewModel::save,
                     onBackClick = {
                         navController.popBackStack()
-                    }
+                    },
                 )
             }
 
@@ -423,7 +432,7 @@ fun AppNavigation(
                     onDismissDeleteDialog =
                         settingsViewModel::dismissDeleteDialog,
                     onConfirmDeleteAccount =
-                        settingsViewModel::deleteAccount
+                        settingsViewModel::deleteAccount,
                 )
             }
 
@@ -446,10 +455,10 @@ fun AppNavigation(
                     onDone = {
                         navController.popBackStack(
                             SETTINGS_ROUTE,
-                            inclusive = false
+                            inclusive = false,
                         )
                     },
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
                 )
             }
         }
@@ -463,10 +472,11 @@ private fun UserProfile.displayName(): String =
         .ifEmpty { "Użytkownik" }
 
 private fun UserProfile.displayInitials(): String {
-    val initials = listOf(firstName.trim(), lastName.trim())
-        .filter { it.isNotEmpty() }
-        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-        .joinToString("")
+    val initials =
+        listOf(firstName.trim(), lastName.trim())
+            .filter { it.isNotEmpty() }
+            .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+            .joinToString("")
 
     return initials.ifEmpty { "?" }
 }

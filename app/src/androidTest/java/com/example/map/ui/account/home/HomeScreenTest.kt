@@ -15,7 +15,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -28,13 +27,14 @@ class HomeScreenTest {
             HomeScreen(
                 onProfileClick = {},
                 onLogoutClick = {},
-                uiState = HomeUiState(
-                    firstName = "Tomasz",
-                    lastName = "Kot",
-                    isLoading = false
-                ),
+                uiState =
+                    HomeUiState(
+                        firstName = "Tomasz",
+                        lastName = "Kot",
+                        isLoading = false,
+                    ),
                 onMyTripsClick = { tripsClicked = true },
-                onNewTripClick = { createTripClicked = true }
+                onNewTripClick = { createTripClicked = true },
             )
         }
 
@@ -59,7 +59,7 @@ class HomeScreenTest {
                 onProfileClick = {},
                 onLogoutClick = {},
                 uiState = HomeUiState(isLoading = false),
-                onDiscoverUsersClick = { discoverClicked = true }
+                onDiscoverUsersClick = { discoverClicked = true },
             )
         }
 
@@ -78,11 +78,12 @@ class HomeScreenTest {
             HomeScreen(
                 onProfileClick = {},
                 onLogoutClick = {},
-                uiState = HomeUiState(
-                    isLoading = false,
-                    errorMessage = "Nie udało się pobrać danych profilu."
-                ),
-                onRetryProfileClick = { retryClicked = true }
+                uiState =
+                    HomeUiState(
+                        isLoading = false,
+                        errorMessage = "Nie udało się pobrać danych profilu.",
+                    ),
+                onRetryProfileClick = { retryClicked = true },
             )
         }
 

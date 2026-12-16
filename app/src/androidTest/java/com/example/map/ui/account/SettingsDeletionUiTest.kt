@@ -32,7 +32,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SettingsDeletionUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -45,13 +44,14 @@ class SettingsDeletionUiTest {
     fun setUp() {
         repository = FakeAccountRepository()
         profileStorage = FakeProfileStorage("user@example.com")
-        viewModel = SettingsViewModel(
-            AccountSession(
-                accountRepository = repository,
-                profileRepository = FakeUserProfileRepository(),
-                profileStorage = profileStorage
+        viewModel =
+            SettingsViewModel(
+                AccountSession(
+                    accountRepository = repository,
+                    profileRepository = FakeUserProfileRepository(),
+                    profileStorage = profileStorage,
+                ),
             )
-        )
         changeEmailClicks = 0
 
         composeRule.setContent {
@@ -62,7 +62,7 @@ class SettingsDeletionUiTest {
                 onChangeEmailClick = { changeEmailClicks++ },
                 onDeleteAccountClick = viewModel::showDeleteDialog,
                 onDismissDeleteDialog = viewModel::dismissDeleteDialog,
-                onConfirmDeleteAccount = viewModel::deleteAccount
+                onConfirmDeleteAccount = viewModel::deleteAccount,
             )
         }
     }
@@ -122,7 +122,8 @@ class SettingsDeletionUiTest {
             viewModel.uiState.value.deleteErrorMessage != null
         }
         composeRule.onNodeWithText("Usunąć konto?").assertIsDisplayed()
-        composeRule.onNodeWithText("Brak połączenia z internetem. Spróbuj ponownie.")
+        composeRule
+            .onNodeWithText("Brak połączenia z internetem. Spróbuj ponownie.")
             .assertIsDisplayed()
         assertTrue(viewModel.uiState.value.isDeleteDialogVisible)
         assertFalse(viewModel.uiState.value.isAccountDeleted)
@@ -161,9 +162,10 @@ class SettingsDeletionUiTest {
         }
         composeRule.onNodeWithTag("settings_delete_confirm").assertIsNotEnabled()
         composeRule.onNodeWithTag("settings_delete_cancel").assertIsNotEnabled()
-        composeRule.onNode(
-            hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
-        ).assertIsDisplayed()
+        composeRule
+            .onNode(
+                hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate),
+            ).assertIsDisplayed()
 
         composeRule.runOnIdle {
             repository.deletionGate?.complete(Unit)

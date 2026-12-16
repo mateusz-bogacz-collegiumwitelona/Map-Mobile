@@ -24,7 +24,7 @@ fun PrimaryButton(
     enabled: Boolean = true,
     isLoading: Boolean = false,
     textColor: Color = Black,
-    border: BorderStroke? = null
+    border: BorderStroke? = null,
 ) {
     Button(
         onClick = onClick,
@@ -32,13 +32,13 @@ fun PrimaryButton(
         enabled = enabled && !isLoading,
         colors = ButtonDefaults.buttonColors(containerColor = ButtonLight),
         shape = RoundedCornerShape(8.dp),
-        border = border
+        border = border,
     ) {
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
                 color = TextGray,
-                strokeWidth = 2.dp
+                strokeWidth = 2.dp,
             )
         } else {
             Text(text = text, color = textColor, fontSize = 16.sp)

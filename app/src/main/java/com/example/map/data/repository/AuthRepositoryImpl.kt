@@ -28,178 +28,176 @@ import retrofit2.Response
 import java.io.IOException
 import javax.inject.Inject
 
-class AuthRepositoryImpl @Inject constructor(
-    private val authApi: AuthApiService,
-    private val json: Json
-) : AuthRepository {
+class AuthRepositoryImpl
+    @Inject
+    constructor(
+        private val authApi: AuthApiService,
+        private val json: Json,
+    ) : AuthRepository {
+        override suspend fun login(
+            email: String,
+            password: String,
+        ): AuthenticatedAccount =
+            executeAuthCall {
+                authApi.login(LoginRequest(email = email, password = password))
+            }.toDomain()
 
-    override suspend fun login(
-        email: String,
-        password: String
-    ): AuthenticatedAccount =
-        executeAuthCall {
-            authApi.login(LoginRequest(email = email, password = password))
-        }.toDomain()
+        override suspend fun refresh(refreshToken: String): AuthenticatedAccount =
+            executeAuthCall {
+                authApi.refresh(RefreshTokenRequest(refreshToken))
+            }.toDomain()
 
-    override suspend fun refresh(
-        refreshToken: String
-    ): AuthenticatedAccount =
-        executeAuthCall {
-            authApi.refresh(RefreshTokenRequest(refreshToken))
-        }.toDomain()
+        private suspend fun <T : Any> executeAuthCall(apiCall: suspend () -> Response<ApiEnvelope<T>>): T {
+            val response =
+                try {
+                    apiCall()
+                } catch (error: IOException) {
+                    throw AuthException(AuthFailure.NETWORK_ERROR, error)
+                } catch (error: SerializationException) {
+                    throw AuthException(AuthFailure.INVALID_RESPONSE, error)
+                }
 
-    private suspend fun <T : Any> executeAuthCall(
-        apiCall: suspend () -> Response<ApiEnvelope<T>>
-    ): T {
-        val response = try {
-            apiCall()
-        } catch (error: IOException) {
-            throw AuthException(AuthFailure.NETWORK_ERROR, error)
-        } catch (error: SerializationException) {
-            throw AuthException(AuthFailure.INVALID_RESPONSE, error)
+            if (!response.isSuccessful) {
+                throw mapAuthException(
+                    errorCode = response.parseErrorEnvelope(json)?.errorCode,
+                    statusCode = response.code(),
+                )
+            }
+
+            val envelope =
+                response.body()
+                    ?: throw AuthException(AuthFailure.INVALID_RESPONSE)
+
+            if (!envelope.isSuccess) {
+                throw mapAuthException(
+                    errorCode = envelope.errorCode,
+                    statusCode = envelope.statusCode ?: response.code(),
+                )
+            }
+
+            return envelope.data
+                ?: throw AuthException(AuthFailure.INVALID_RESPONSE)
         }
 
-        if (!response.isSuccessful) {
-            throw mapAuthException(
-                errorCode = response.parseErrorEnvelope(json)?.errorCode,
-                statusCode = response.code()
+        override suspend fun logout(
+            accessToken: String,
+            refreshToken: String,
+        ) {
+            val response =
+                try {
+                    authApi.logout(
+                        authorization = "Bearer $accessToken",
+                        request = LogoutRequest(refreshToken),
+                    )
+                } catch (error: IOException) {
+                    throw AuthException(AuthFailure.NETWORK_ERROR, error)
+                }
+
+            if (!response.isSuccessful) {
+                val errorCode = response.parseErrorEnvelope(json)?.errorCode
+
+                if (response.code() == 401 || errorCode == "AUTH_003") {
+                    throw AuthException(AuthFailure.INVALID_SESSION)
+                }
+
+                throw mapAuthException(
+                    errorCode = errorCode,
+                    statusCode = response.code(),
+                )
+            }
+
+            response.body()?.close()
+        }
+
+        override suspend fun register(
+            firstName: String,
+            lastName: String,
+            email: String,
+            password: String,
+            confirmPassword: String,
+            bio: String?,
+            isPublic: Boolean,
+        ): RegistrationResult =
+            executeUnitApiCall(
+                json = json,
+                request = {
+                    authApi.register(
+                        RegisterRequest(
+                            firstName = firstName,
+                            lastName = lastName,
+                            email = email,
+                            password = password,
+                            confirmPassword = confirmPassword,
+                            bio = bio?.takeIf { it.isNotBlank() },
+                            isPublic = isPublic,
+                        ),
+                    )
+                },
+                onSuccess = { RegistrationResult.Success },
+                onApiError = { status, code, msg ->
+                    RegistrationResult.Failure(mapRegistrationError(status, code), msg)
+                },
+                onNetworkError = { RegistrationResult.Failure(RegistrationError.NETWORK) },
+                onUnknownError = { msg -> RegistrationResult.Failure(RegistrationError.UNKNOWN, msg) },
             )
-        }
 
-        val envelope = response.body()
-            ?: throw AuthException(AuthFailure.INVALID_RESPONSE)
-
-        if (!envelope.isSuccess) {
-            throw mapAuthException(
-                errorCode = envelope.errorCode,
-                statusCode = envelope.statusCode ?: response.code()
+        override suspend fun confirmEmail(
+            email: String,
+            code: String,
+        ): EmailVerificationResult =
+            executeUnitApiCall(
+                json = json,
+                request = {
+                    authApi.confirmEmail(
+                        ConfirmEmailRequest(
+                            email = email.trim(),
+                            code = code.trim(),
+                        ),
+                    )
+                },
+                onSuccess = { EmailVerificationResult.Success },
+                onApiError = { status, codeValue, msg ->
+                    EmailVerificationResult.Failure(
+                        error = mapEmailVerificationError(status, codeValue),
+                        message = msg,
+                    )
+                },
+                onNetworkError = {
+                    EmailVerificationResult.Failure(error = EmailVerificationError.NETWORK)
+                },
+                onUnknownError = { msg ->
+                    EmailVerificationResult.Failure(
+                        error = EmailVerificationError.UNKNOWN,
+                        message = msg,
+                    )
+                },
             )
-        }
 
-        return envelope.data
-            ?: throw AuthException(AuthFailure.INVALID_RESPONSE)
+        override suspend fun resendVerificationCode(email: String): EmailVerificationResult =
+            executeUnitApiCall(
+                json = json,
+                request = {
+                    authApi.resendVerificationCode(
+                        ResendVerificationCodeRequest(
+                            email = email.trim(),
+                        ),
+                    )
+                },
+                onSuccess = { EmailVerificationResult.Success },
+                onApiError = { status, codeValue, msg ->
+                    EmailVerificationResult.Failure(
+                        error = mapEmailVerificationError(status, codeValue),
+                        message = msg,
+                    )
+                },
+                onNetworkError = {
+                    EmailVerificationResult.Failure(error = EmailVerificationError.NETWORK)
+                },
+                onUnknownError = { msg ->
+                    EmailVerificationResult.Failure(
+                        error = EmailVerificationError.UNKNOWN,
+                        message = msg,
+                    )
+                },
+            )
     }
-
-    override suspend fun logout(
-        accessToken: String,
-        refreshToken: String
-    ) {
-        val response = try {
-            authApi.logout(
-                authorization = "Bearer $accessToken",
-                request = LogoutRequest(refreshToken)
-            )
-        } catch (error: IOException) {
-            throw AuthException(AuthFailure.NETWORK_ERROR, error)
-        }
-
-        if (!response.isSuccessful) {
-            val errorCode = response.parseErrorEnvelope(json)?.errorCode
-
-            if (response.code() == 401 || errorCode == "AUTH_003") {
-                throw AuthException(AuthFailure.INVALID_SESSION)
-            }
-
-            throw mapAuthException(
-                errorCode = errorCode,
-                statusCode = response.code()
-            )
-        }
-
-        response.body()?.close()
-    }
-
-    override suspend fun register(
-        firstName: String,
-        lastName: String,
-        email: String,
-        password: String,
-        confirmPassword: String,
-        bio: String?,
-        isPublic: Boolean
-    ): RegistrationResult =
-        executeUnitApiCall(
-            json = json,
-            request = {
-                authApi.register(
-                    RegisterRequest(
-                        firstName = firstName,
-                        lastName = lastName,
-                        email = email,
-                        password = password,
-                        confirmPassword = confirmPassword,
-                        bio = bio?.takeIf { it.isNotBlank() },
-                        isPublic = isPublic
-                    )
-                )
-            },
-            onSuccess = { RegistrationResult.Success },
-            onApiError = { status, code, msg ->
-                RegistrationResult.Failure(mapRegistrationError(status, code), msg)
-            },
-            onNetworkError = { RegistrationResult.Failure(RegistrationError.NETWORK) },
-            onUnknownError = { msg -> RegistrationResult.Failure(RegistrationError.UNKNOWN, msg) }
-        )
-
-    override suspend fun confirmEmail(
-        email: String,
-        code: String
-    ): EmailVerificationResult =
-        executeUnitApiCall(
-            json = json,
-            request = {
-                authApi.confirmEmail(
-                    ConfirmEmailRequest(
-                        email = email.trim(),
-                        code = code.trim()
-                    )
-                )
-            },
-            onSuccess = { EmailVerificationResult.Success },
-            onApiError = { status, codeValue, msg ->
-                EmailVerificationResult.Failure(
-                    error = mapEmailVerificationError(status, codeValue),
-                    message = msg
-                )
-            },
-            onNetworkError = {
-                EmailVerificationResult.Failure(error = EmailVerificationError.NETWORK)
-            },
-            onUnknownError = { msg ->
-                EmailVerificationResult.Failure(
-                    error = EmailVerificationError.UNKNOWN,
-                    message = msg
-                )
-            }
-        )
-
-    override suspend fun resendVerificationCode(
-        email: String
-    ): EmailVerificationResult =
-        executeUnitApiCall(
-            json = json,
-            request = {
-                authApi.resendVerificationCode(
-                    ResendVerificationCodeRequest(
-                        email = email.trim()
-                    )
-                )
-            },
-            onSuccess = { EmailVerificationResult.Success },
-            onApiError = { status, codeValue, msg ->
-                EmailVerificationResult.Failure(
-                    error = mapEmailVerificationError(status, codeValue),
-                    message = msg
-                )
-            },
-            onNetworkError = {
-                EmailVerificationResult.Failure(error = EmailVerificationError.NETWORK)
-            },
-            onUnknownError = { msg ->
-                EmailVerificationResult.Failure(
-                    error = EmailVerificationError.UNKNOWN,
-                    message = msg
-                )
-            }
-        )
-}

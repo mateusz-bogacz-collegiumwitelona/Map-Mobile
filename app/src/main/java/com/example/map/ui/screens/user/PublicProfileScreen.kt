@@ -41,83 +41,89 @@ fun PublicProfileScreen(
     displayName: String,
     onBackClick: () -> Unit,
     onSettingsClick: () -> Unit = {},
-    onLogoutClick: () -> Unit = {}
+    onLogoutClick: () -> Unit = {},
 ) {
     val safeDisplayName = displayName.ifBlank { "Użytkownik" }
-    val initials = safeDisplayName
-        .split(" ")
-        .filter { it.isNotBlank() }
-        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-        .joinToString("")
-        .ifEmpty { "?" }
+    val initials =
+        safeDisplayName
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+            .joinToString("")
+            .ifEmpty { "?" }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
-            .testTag("public_profile_$userId")
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark)
+                .testTag("public_profile_$userId"),
     ) {
         Header(
             title = "Map",
             onSettingsClick = onSettingsClick,
-            onLogoutClick = onLogoutClick
+            onLogoutClick = onLogoutClick,
         )
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = "Profil użytkownika",
                 color = TextGray,
                 fontSize = 28.sp,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
 
             Surface(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onBackClick)
-                    .testTag("public_profile_back_button"),
+                modifier =
+                    Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onBackClick)
+                        .testTag("public_profile_back_button"),
                 color = ButtonLight,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Wróć",
                     tint = TextGray,
-                    modifier = Modifier.padding(9.dp)
+                    modifier = Modifier.padding(9.dp),
                 )
             }
         }
 
         Box(
             modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp)
-                    .testTag("public_profile_screen"),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp)
+                        .testTag("public_profile_screen"),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceGray),
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier
+                            .size(80.dp)
+                            .clip(CircleShape)
+                            .background(SurfaceGray),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = initials,
                         color = ButtonLight,
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
                     )
                 }
 
@@ -128,7 +134,7 @@ fun PublicProfileScreen(
                     color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -136,7 +142,7 @@ fun PublicProfileScreen(
                 Text(
                     text = "Profil publiczny",
                     color = ButtonLight,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -145,7 +151,7 @@ fun PublicProfileScreen(
                     text = "Szczegóły tego profilu i jego podróże będą dostępne wkrótce.",
                     color = TextGray,
                     fontSize = 15.sp,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
             }
         }

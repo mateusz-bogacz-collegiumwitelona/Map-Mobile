@@ -13,7 +13,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TokenManagerIntegrationTest {
-
     private val context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -32,10 +31,11 @@ class TokenManagerIntegrationTest {
 
     @Test
     fun savesTokensAndReadsThemFromANewInstance() {
-        val expected = AuthTokens(
-            accessToken = "access-test-token",
-            refreshToken = "refresh-test-token"
-        )
+        val expected =
+            AuthTokens(
+                accessToken = "access-test-token",
+                refreshToken = "refresh-test-token",
+            )
 
         tokenManager.saveTokens(expected)
 
@@ -60,7 +60,7 @@ class TokenManagerIntegrationTest {
     @Test
     fun clearTokensRemovesTheStoredPair() {
         tokenManager.saveTokens(
-            AuthTokens("access-test-token", "refresh-test-token")
+            AuthTokens("access-test-token", "refresh-test-token"),
         )
 
         tokenManager.clearTokens()

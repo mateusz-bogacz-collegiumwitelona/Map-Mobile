@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class UserDiscoveryScreenUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -30,9 +29,10 @@ class UserDiscoveryScreenUiTest {
         setContent(UserDiscoveryUiState())
 
         composeRule.onNodeWithTag("user_discovery_initial").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Wpisz imię lub nazwisko, aby znaleźć innych użytkowników."
-        ).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(
+                "Wpisz imię lub nazwisko, aby znaleźć innych użytkowników.",
+            ).assertIsDisplayed()
     }
 
     @Test
@@ -41,8 +41,8 @@ class UserDiscoveryScreenUiTest {
             UserDiscoveryUiState(
                 searchTerm = "ala",
                 isLoading = true,
-                hasSearched = true
-            )
+                hasSearched = true,
+            ),
         )
 
         composeRule.onNodeWithTag("user_discovery_loading").assertIsDisplayed()
@@ -54,12 +54,13 @@ class UserDiscoveryScreenUiTest {
         val user = user("user-1", "Jan", "Kowalski")
 
         setContent(
-            state = UserDiscoveryUiState(
-                searchTerm = "jan",
-                users = listOf(user),
-                hasSearched = true
-            ),
-            onUserClick = { selectedUser = it }
+            state =
+                UserDiscoveryUiState(
+                    searchTerm = "jan",
+                    users = listOf(user),
+                    hasSearched = true,
+                ),
+            onUserClick = { selectedUser = it },
         )
 
         composeRule.onNodeWithText("Jan Kowalski").assertIsDisplayed()
@@ -75,14 +76,15 @@ class UserDiscoveryScreenUiTest {
         setContent(
             UserDiscoveryUiState(
                 searchTerm = "nieistniejacy",
-                hasSearched = true
-            )
+                hasSearched = true,
+            ),
         )
 
         composeRule.onNodeWithTag("user_discovery_empty").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Brak użytkowników pasujących do wyszukiwania."
-        ).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(
+                "Brak użytkowników pasujących do wyszukiwania.",
+            ).assertIsDisplayed()
     }
 
     @Test
@@ -90,12 +92,13 @@ class UserDiscoveryScreenUiTest {
         var retryClicks = 0
 
         setContent(
-            state = UserDiscoveryUiState(
-                searchTerm = "ala",
-                hasSearched = true,
-                error = UserSearchError.NETWORK
-            ),
-            onRetry = { retryClicks++ }
+            state =
+                UserDiscoveryUiState(
+                    searchTerm = "ala",
+                    hasSearched = true,
+                    error = UserSearchError.NETWORK,
+                ),
+            onRetry = { retryClicks++ },
         )
 
         composeRule.onNodeWithTag("user_discovery_error").assertIsDisplayed()
@@ -110,20 +113,22 @@ class UserDiscoveryScreenUiTest {
         var retryClicks = 0
 
         setContent(
-            state = UserDiscoveryUiState(
-                searchTerm = "ala",
-                users = listOf(user("user-1")),
-                hasSearched = true,
-                hasNextPage = true,
-                currentPage = 1,
-                error = UserSearchError.UNKNOWN,
-                errorMessage = "Nie udało się pobrać kolejnej strony."
-            ),
-            onRetry = { retryClicks++ }
+            state =
+                UserDiscoveryUiState(
+                    searchTerm = "ala",
+                    users = listOf(user("user-1")),
+                    hasSearched = true,
+                    hasNextPage = true,
+                    currentPage = 1,
+                    error = UserSearchError.UNKNOWN,
+                    errorMessage = "Nie udało się pobrać kolejnej strony.",
+                ),
+            onRetry = { retryClicks++ },
         )
 
         composeRule.onNodeWithTag("user_discovery_error_banner").assertIsDisplayed()
-        composeRule.onNodeWithText("Nie udało się pobrać kolejnej strony.")
+        composeRule
+            .onNodeWithText("Nie udało się pobrać kolejnej strony.")
             .assertIsDisplayed()
         composeRule.onNodeWithTag("user_discovery_retry").performClick()
 
@@ -136,7 +141,7 @@ class UserDiscoveryScreenUiTest {
 
         setContent(
             state = UserDiscoveryUiState(),
-            onSearchTermChange = { searchTerm = it }
+            onSearchTermChange = { searchTerm = it },
         )
 
         composeRule.onNodeWithTag("user_search_input").performTextInput("Ala")
@@ -150,7 +155,7 @@ class UserDiscoveryScreenUiTest {
 
         setContent(
             state = UserDiscoveryUiState(searchTerm = "Ala"),
-            onClearSearch = { clearClicks++ }
+            onClearSearch = { clearClicks++ },
         )
 
         composeRule.onNodeWithTag("user_search_clear").performClick()
@@ -167,8 +172,8 @@ class UserDiscoveryScreenUiTest {
                 hasSearched = true,
                 hasNextPage = true,
                 isLoadingMore = true,
-                currentPage = 1
-            )
+                currentPage = 1,
+            ),
         )
 
         composeRule.onNodeWithTag("user_discovery_loading_more").assertIsDisplayed()
@@ -183,11 +188,12 @@ class UserDiscoveryScreenUiTest {
                 hasSearched = true,
                 hasNextPage = false,
                 isLoadingMore = false,
-                currentPage = 1
-            )
+                currentPage = 1,
+            ),
         )
 
-        composeRule.onAllNodesWithTag("user_discovery_loading_more")
+        composeRule
+            .onAllNodesWithTag("user_discovery_loading_more")
             .assertCountEquals(0)
     }
 
@@ -196,15 +202,16 @@ class UserDiscoveryScreenUiTest {
         var loadMoreCalls = 0
 
         setContent(
-            state = UserDiscoveryUiState(
-                searchTerm = "ala",
-                users = (1..30).map { user("user-$it") },
-                hasSearched = true,
-                hasNextPage = true,
-                isLoadingMore = false,
-                currentPage = 1
-            ),
-            onLoadMore = { loadMoreCalls++ }
+            state =
+                UserDiscoveryUiState(
+                    searchTerm = "ala",
+                    users = (1..30).map { user("user-$it") },
+                    hasSearched = true,
+                    hasNextPage = true,
+                    isLoadingMore = false,
+                    currentPage = 1,
+                ),
+            onLoadMore = { loadMoreCalls++ },
         )
 
         composeRule.onNodeWithTag("user_discovery_list").performScrollToIndex(29)
@@ -217,15 +224,16 @@ class UserDiscoveryScreenUiTest {
         var loadMoreCalls = 0
 
         setContent(
-            state = UserDiscoveryUiState(
-                searchTerm = "ala",
-                users = (1..30).map { user("user-$it") },
-                hasSearched = true,
-                hasNextPage = false,
-                isLoadingMore = false,
-                currentPage = 1
-            ),
-            onLoadMore = { loadMoreCalls++ }
+            state =
+                UserDiscoveryUiState(
+                    searchTerm = "ala",
+                    users = (1..30).map { user("user-$it") },
+                    hasSearched = true,
+                    hasNextPage = false,
+                    isLoadingMore = false,
+                    currentPage = 1,
+                ),
+            onLoadMore = { loadMoreCalls++ },
         )
 
         composeRule.onNodeWithTag("user_discovery_list").performScrollToIndex(29)
@@ -240,7 +248,7 @@ class UserDiscoveryScreenUiTest {
 
         setContent(
             state = UserDiscoveryUiState(),
-            onBackClick = { backClicks++ }
+            onBackClick = { backClicks++ },
         )
 
         composeRule.onNodeWithTag("user_discovery_back_button").performClick()
@@ -255,7 +263,7 @@ class UserDiscoveryScreenUiTest {
         onLoadMore: () -> Unit = {},
         onRetry: () -> Unit = {},
         onUserClick: (UserSummary) -> Unit = {},
-        onBackClick: () -> Unit = {}
+        onBackClick: () -> Unit = {},
     ) {
         composeRule.setContent {
             UserDiscoveryScreen(
@@ -265,7 +273,7 @@ class UserDiscoveryScreenUiTest {
                 onLoadMore = onLoadMore,
                 onRetry = onRetry,
                 onUserClick = onUserClick,
-                onBackClick = onBackClick
+                onBackClick = onBackClick,
             )
         }
     }
@@ -273,10 +281,10 @@ class UserDiscoveryScreenUiTest {
     private fun user(
         id: String,
         firstName: String = "Jan",
-        lastName: String = "Kowalski"
+        lastName: String = "Kowalski",
     ) = UserSummary(
         id = id,
         firstName = firstName,
-        lastName = lastName
+        lastName = lastName,
     )
 }

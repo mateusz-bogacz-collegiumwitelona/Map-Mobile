@@ -6,6 +6,6 @@ interface UserDiscoveryRepository {
     suspend fun searchUsers(
         searchTerm: String,
         pageNumber: Int? = null,
-        pageSize: Int? = null
+        pageSize: Int? = null,
     ): UserSearchResult
 }

@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.ktlint)
 }
 
 val localProperties = Properties()
@@ -20,21 +21,23 @@ if (localPropertiesFile.isFile) {
 }
 
 fun readApiBaseUrl(propertyName: String): String {
-    val value = providers.gradleProperty(propertyName).orNull
-        ?: providers.environmentVariable(propertyName).orNull
-        ?: localProperties.getProperty(propertyName)
-        ?: throw org.gradle.api.GradleException(
-            "Brak $propertyName. Ustaw tę wartość w local.properties, zmiennej środowiskowej albo przez -P."
-        )
+    val value =
+        providers.gradleProperty(propertyName).orNull
+            ?: providers.environmentVariable(propertyName).orNull
+            ?: localProperties.getProperty(propertyName)
+            ?: throw org.gradle.api.GradleException(
+                "Brak $propertyName. Ustaw tę wartość w local.properties, zmiennej środowiskowej albo przez -P.",
+            )
 
-    val parsedUrl = try {
-        URI(value)
-    } catch (error: URISyntaxException) {
-        throw org.gradle.api.GradleException(
-            "$propertyName nie jest poprawnym adresem URL: $value",
-            error
-        )
-    }
+    val parsedUrl =
+        try {
+            URI(value)
+        } catch (error: URISyntaxException) {
+            throw org.gradle.api.GradleException(
+                "$propertyName nie jest poprawnym adresem URL: $value",
+                error,
+            )
+        }
 
     check(parsedUrl.scheme == "http" || parsedUrl.scheme == "https") {
         "$propertyName musi zaczynać się od http:// albo https://."
@@ -56,17 +59,19 @@ fun readApiBaseUrl(propertyName: String): String {
 }
 
 fun asBuildConfigString(value: String): String {
-    val escapedValue = value
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
+    val escapedValue =
+        value
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
 
     return "\"$escapedValue\""
 }
 
 fun readPhotonBaseUrl(): String {
-    val value = providers.gradleProperty("MAP_PHOTON_BASE_URL").orNull
-        ?: providers.environmentVariable("MAP_PHOTON_BASE_URL").orNull
-        ?: DEFAULT_PHOTON_BASE_URL
+    val value =
+        providers.gradleProperty("MAP_PHOTON_BASE_URL").orNull
+            ?: providers.environmentVariable("MAP_PHOTON_BASE_URL").orNull
+            ?: defaultPhotonBaseUrl
 
     check(value.startsWith("http://") || value.startsWith("https://")) {
         "MAP_PHOTON_BASE_URL musi zaczynać się od http:// albo https://."
@@ -78,7 +83,7 @@ fun readPhotonBaseUrl(): String {
     return value
 }
 
-val DEFAULT_PHOTON_BASE_URL = "https://photon.komoot.io/"
+val defaultPhotonBaseUrl = "https://photon.komoot.io/"
 
 val developmentApiBaseUrl =
     readApiBaseUrl("MAP_API_BASE_URL_DEVELOPMENT")
@@ -104,7 +109,7 @@ android {
         buildConfigField(
             "String",
             "PHOTON_BASE_URL",
-            asBuildConfigString(photonBaseUrl)
+            asBuildConfigString(photonBaseUrl),
         )
     }
 
@@ -116,7 +121,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                asBuildConfigString(developmentApiBaseUrl)
+                asBuildConfigString(developmentApiBaseUrl),
             )
         }
 
@@ -125,7 +130,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                asBuildConfigString(productionApiBaseUrl)
+                asBuildConfigString(productionApiBaseUrl),
             )
         }
     }
@@ -206,4 +211,24 @@ tasks.withType<AbstractTestTask>().configureEach {
         showStackTraces = true
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+}
+
+tasks.register("verifyAll") {
+    group = "verification"
+    description = "Uruchamia ktlintCheck oraz testy jednostkowe"
+    dependsOn("ktlintCheck", "testDevelopmentDebugUnitTest")
+}
+
+tasks.register("fixAndVerify") {
+    group = "verification"
+    description = "Formatuje kod (ktlintFormat), sprawdza styl i uruchamia testy jednostkowe"
+    dependsOn("ktlintFormat", "ktlintCheck", "testDevelopmentDebugUnitTest")
+}
+
+tasks.matching { it.name == "ktlintCheck" }.configureEach {
+    mustRunAfter("ktlintFormat")
+}
+
+tasks.matching { it.name == "testDevelopmentDebugUnitTest" }.configureEach {
+    mustRunAfter("ktlintCheck")
 }

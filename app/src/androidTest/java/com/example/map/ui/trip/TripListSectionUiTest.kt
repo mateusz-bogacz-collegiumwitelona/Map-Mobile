@@ -23,21 +23,21 @@ import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class TripListSectionUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
     fun rendersTripCardDetailsAndTransportIcons() {
-        val trip = sampleTrip(
-            id = "trip-1",
-            title = "Wyprawa w Alpy",
-            description = "Piękne widoki i górskie trasy",
-            startDate = "2026-07-01T10:00:00Z",
-            endDate = "2026-07-10T18:00:00Z",
-            totalDistance = 1245.5,
-            transportTypes = listOf(TransportType.PLANE, TransportType.CAR, TransportType.TRAIN)
-        )
+        val trip =
+            sampleTrip(
+                id = "trip-1",
+                title = "Wyprawa w Alpy",
+                description = "Piękne widoki i górskie trasy",
+                startDate = "2026-07-01T10:00:00Z",
+                endDate = "2026-07-10T18:00:00Z",
+                totalDistance = 1245.5,
+                transportTypes = listOf(TransportType.PLANE, TransportType.CAR, TransportType.TRAIN),
+            )
 
         composeRule.setContent {
             TripListSection(
@@ -46,7 +46,7 @@ class TripListSectionUiTest {
                 onRefresh = {},
                 onLoadMore = {},
                 onRetry = {},
-                onViewOnMapClick = {}
+                onViewOnMapClick = {},
             )
         }
 
@@ -80,7 +80,7 @@ class TripListSectionUiTest {
                     mapClickCount++
                 },
                 onEditTripClick = { editedId = it },
-                onDeleteTripClick = { deletedId = it }
+                onDeleteTripClick = { deletedId = it },
             )
         }
 
@@ -105,7 +105,7 @@ class TripListSectionUiTest {
                 onRefresh = {},
                 onLoadMore = {},
                 onRetry = {},
-                onViewOnMapClick = { mappedId = it }
+                onViewOnMapClick = { mappedId = it },
             )
         }
 
@@ -123,7 +123,7 @@ class TripListSectionUiTest {
                 onRefresh = {},
                 onLoadMore = {},
                 onRetry = {},
-                onViewOnMapClick = {}
+                onViewOnMapClick = {},
             )
         }
 
@@ -142,7 +142,7 @@ class TripListSectionUiTest {
                 onLoadMore = {},
                 onRetry = {},
                 onViewOnMapClick = {},
-                onCreateTripClick = { createClicks++ }
+                onCreateTripClick = { createClicks++ },
             )
         }
 
@@ -161,11 +161,12 @@ class TripListSectionUiTest {
                 onRefresh = {},
                 onLoadMore = {},
                 onRetry = {},
-                onViewOnMapClick = {}
+                onViewOnMapClick = {},
             )
         }
 
-        composeRule.onNodeWithText("Ten użytkownik nie ma jeszcze żadnych podróży.")
+        composeRule
+            .onNodeWithText("Ten użytkownik nie ma jeszcze żadnych podróży.")
             .assertIsDisplayed()
         composeRule.onAllNodesWithTag("trips_create_first").assertCountEquals(0)
     }
@@ -176,14 +177,15 @@ class TripListSectionUiTest {
 
         composeRule.setContent {
             TripListSection(
-                uiState = TripsUiState(
-                    items = emptyList(),
-                    error = TripsError.NETWORK
-                ),
+                uiState =
+                    TripsUiState(
+                        items = emptyList(),
+                        error = TripsError.NETWORK,
+                    ),
                 onRefresh = {},
                 onLoadMore = {},
                 onRetry = { retryClicks++ },
-                onViewOnMapClick = {}
+                onViewOnMapClick = {},
             )
         }
 
@@ -200,17 +202,18 @@ class TripListSectionUiTest {
 
         composeRule.setContent {
             TripListSection(
-                uiState = TripsUiState(
-                    items = (1..30).map { sampleTrip(id = "trip-$it") },
-                    hasNextPage = true,
-                    isLoadingMore = false,
-                    currentPage = 1
-                ),
+                uiState =
+                    TripsUiState(
+                        items = (1..30).map { sampleTrip(id = "trip-$it") },
+                        hasNextPage = true,
+                        isLoadingMore = false,
+                        currentPage = 1,
+                    ),
                 isReadOnly = false,
                 onRefresh = {},
                 onLoadMore = { loadMoreCalls++ },
                 onRetry = {},
-                onViewOnMapClick = {}
+                onViewOnMapClick = {},
             )
         }
 
@@ -226,7 +229,7 @@ class TripListSectionUiTest {
         startDate: String = "2026-07-01T10:00:00Z",
         endDate: String? = null,
         totalDistance: Double = 100.0,
-        transportTypes: List<TransportType> = emptyList()
+        transportTypes: List<TransportType> = emptyList(),
     ) = TripSummary(
         id = id,
         title = title,
@@ -234,6 +237,6 @@ class TripListSectionUiTest {
         startDate = startDate,
         endDate = endDate,
         totalDistance = totalDistance,
-        transportTypes = transportTypes
+        transportTypes = transportTypes,
     )
 }

@@ -8,5 +8,5 @@ data class TripSegmentDetails(
     val destinationName: String,
     val transportType: TripTransportType,
     val distanceKm: Double,
-    val isFallbackRoute: Boolean
+    val isFallbackRoute: Boolean,
 )

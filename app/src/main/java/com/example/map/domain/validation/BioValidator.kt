@@ -1,7 +1,7 @@
 package com.example.map.domain.validation
 
 enum class BioError {
-    TOO_LONG
+    TOO_LONG,
 }
 
 object BioValidator {

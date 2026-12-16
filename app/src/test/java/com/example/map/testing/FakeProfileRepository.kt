@@ -5,13 +5,13 @@ import com.example.map.domain.model.user.UserProfile
 import com.example.map.domain.repository.ProfileRepository
 
 class FakeProfileRepository(
-    var profile: UserProfile? = UserProfile(
-        firstName = "Jan",
-        lastName = "Kowalski",
-        isPublic = false
-    )
+    var profile: UserProfile? =
+        UserProfile(
+            firstName = "Jan",
+            lastName = "Kowalski",
+            isPublic = false,
+        ),
 ) : ProfileRepository {
-
     var updateNamesResult: ProfileUpdateResult = ProfileUpdateResult.Success
     var setVisibilityResult: ProfileUpdateResult = ProfileUpdateResult.Success
 
@@ -26,7 +26,7 @@ class FakeProfileRepository(
 
     override suspend fun updateNames(
         firstName: String,
-        lastName: String
+        lastName: String,
     ): ProfileUpdateResult {
         updateNamesCalls++
         lastUpdatedFirstName = firstName

@@ -7,7 +7,6 @@ import org.junit.Test
 import kotlin.math.abs
 
 class AntimeridianTest {
-
     @Test
     fun keepsLineThatDoesNotCrossInOnePart() {
         val points = listOf(GeoPoint(52.2, 21.0), GeoPoint(50.0, 19.9), GeoPoint(48.8, 2.3))
@@ -22,9 +21,9 @@ class AntimeridianTest {
         assertEquals(
             listOf(
                 listOf(GeoPoint(10.0, 170.0), GeoPoint(15.0, 180.0)),
-                listOf(GeoPoint(15.0, -180.0), GeoPoint(20.0, -170.0))
+                listOf(GeoPoint(15.0, -180.0), GeoPoint(20.0, -170.0)),
             ),
-            parts
+            parts,
         )
     }
 
@@ -35,9 +34,9 @@ class AntimeridianTest {
         assertEquals(
             listOf(
                 listOf(GeoPoint(20.0, -170.0), GeoPoint(15.0, -180.0)),
-                listOf(GeoPoint(15.0, 180.0), GeoPoint(10.0, 170.0))
+                listOf(GeoPoint(15.0, 180.0), GeoPoint(10.0, 170.0)),
             ),
-            parts
+            parts,
         )
     }
 
@@ -57,12 +56,13 @@ class AntimeridianTest {
 
     @Test
     fun keepsLineAlongTheEdgeInOnePart() {
-        val points = listOf(
-            GeoPoint(10.0, 180.0),
-            GeoPoint(20.0, -180.0),
-            GeoPoint(30.0, 180.0),
-            GeoPoint(40.0, -180.0)
-        )
+        val points =
+            listOf(
+                GeoPoint(10.0, 180.0),
+                GeoPoint(20.0, -180.0),
+                GeoPoint(30.0, 180.0),
+                GeoPoint(40.0, -180.0),
+            )
 
         val parts = Antimeridian.split(points)
 
@@ -73,9 +73,10 @@ class AntimeridianTest {
 
     @Test
     fun returnsOnlyPartsWithAtLeastTwoPoints() {
-        val parts = Antimeridian.split(
-            listOf(GeoPoint(5.0, -180.0), GeoPoint(6.0, 179.0), GeoPoint(7.0, -179.0))
-        )
+        val parts =
+            Antimeridian.split(
+                listOf(GeoPoint(5.0, -180.0), GeoPoint(6.0, 179.0), GeoPoint(7.0, -179.0)),
+            )
 
         assertTrue(parts.isNotEmpty())
         assertTrue(parts.all { it.size >= 2 })

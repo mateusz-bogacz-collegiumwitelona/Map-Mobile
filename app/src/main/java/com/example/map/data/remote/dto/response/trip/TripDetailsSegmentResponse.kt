@@ -10,5 +10,5 @@ data class TripDetailsSegmentResponse(
     val distanceKm: Double = 0.0,
     val isFallbackRoute: Boolean = false,
     val origin: TripPointResponse,
-    val destination: TripPointResponse
+    val destination: TripPointResponse,
 )

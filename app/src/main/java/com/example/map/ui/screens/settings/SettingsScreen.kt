@@ -44,34 +44,37 @@ fun SettingsScreen(
     onChangeEmailClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
     onDismissDeleteDialog: () -> Unit,
-    onConfirmDeleteAccount: () -> Unit
+    onConfirmDeleteAccount: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark),
     ) {
         Header(title = "Ustawienia", onBackClick = onBackClick)
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
         ) {
             Text(text = "Konto", color = TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(SurfaceGray)
-                    .testTag("settings_change_email_row")
-                    .clickable(onClick = onChangeEmailClick)
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SurfaceGray)
+                        .testTag("settings_change_email_row")
+                        .clickable(onClick = onChangeEmailClick)
+                        .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Zmień adres e-mail", color = Color.White, fontSize = 16.sp)
@@ -79,14 +82,14 @@ fun SettingsScreen(
                     Text(
                         text = uiState.email.ifBlank { "Nie ustawiono" },
                         color = TextGray,
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
                     )
                 }
 
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = ButtonLight
+                    tint = ButtonLight,
                 )
             }
 
@@ -96,32 +99,31 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(SurfaceGray)
-                    .border(
-                        width = 1.dp,
-                        color = DangerRed.copy(alpha = 0.6f),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .testTag("settings_delete_row")
-                    .clickable(
-                        enabled = !uiState.isDeletingAccount,
-                        onClick = onDeleteAccountClick
-                    )
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SurfaceGray)
+                        .border(
+                            width = 1.dp,
+                            color = DangerRed.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(12.dp),
+                        ).testTag("settings_delete_row")
+                        .clickable(
+                            enabled = !uiState.isDeletingAccount,
+                            onClick = onDeleteAccountClick,
+                        ).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteForever,
                         contentDescription = null,
-                        tint = DangerRed
+                        tint = DangerRed,
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
@@ -130,7 +132,7 @@ fun SettingsScreen(
                         Text(
                             text = "Trwale usuń konto i wszystkie dane",
                             color = TextGray,
-                            fontSize = 14.sp
+                            fontSize = 14.sp,
                         )
                     }
                 }
@@ -138,7 +140,7 @@ fun SettingsScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = DangerRed
+                    tint = DangerRed,
                 )
             }
         }
@@ -149,8 +151,7 @@ fun SettingsScreen(
             isDeleting = uiState.isDeletingAccount,
             errorMessage = uiState.deleteErrorMessage,
             onDismiss = onDismissDeleteDialog,
-            onConfirm = onConfirmDeleteAccount
+            onConfirm = onConfirmDeleteAccount,
         )
     }
 }
-

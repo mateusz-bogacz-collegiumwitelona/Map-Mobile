@@ -11,10 +11,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class PlaceSearchModule {
-
     @Binds
     @Singleton
-    abstract fun bindPlaceSearchRepository(
-        repository: PhotonPlaceRepository
-    ): PlaceSearchRepository
+    abstract fun bindPlaceSearchRepository(repository: PhotonPlaceRepository): PlaceSearchRepository
 }

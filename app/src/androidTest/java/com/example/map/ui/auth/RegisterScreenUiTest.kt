@@ -33,7 +33,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class RegisterScreenUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -47,18 +46,19 @@ class RegisterScreenUiTest {
         backClicks = 0
         registeredEmail = null
         repository = FakeAuthRepository()
-        viewModel = RegisterViewModel(
-            AuthSession(
-                tokenStorage = FakeTokenStorage(),
-                authRepository = repository
+        viewModel =
+            RegisterViewModel(
+                AuthSession(
+                    tokenStorage = FakeTokenStorage(),
+                    authRepository = repository,
+                ),
             )
-        )
 
         composeRule.setContent {
             RegisterScreen(
                 onRegisterSuccess = { email -> registeredEmail = email },
                 onNavigateBackToLogin = { backClicks++ },
-                viewModel = viewModel
+                viewModel = viewModel,
             )
         }
     }
@@ -154,7 +154,7 @@ class RegisterScreenUiTest {
             } catch (ex: ComposeTimeoutException) {
                 throw AssertionError(
                     "Timeout czekania na start rejestracji. registerCalls=${repository.registerCalls}, uiState=${viewModel.uiState.value}",
-                    ex
+                    ex,
                 )
             }
 
@@ -166,9 +166,10 @@ class RegisterScreenUiTest {
             composeRule.onNodeWithTag("register_bio").assertIsNotEnabled()
             composeRule.onNodeWithTag("register_visibility_toggle").assertIsNotEnabled()
             composeRule.onNodeWithTag("register_submit").assertIsNotEnabled()
-            composeRule.onNode(
-                hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
-            ).assertIsDisplayed()
+            composeRule
+                .onNode(
+                    hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate),
+                ).assertIsDisplayed()
 
             composeRule.runOnIdle {
                 gate.complete(Unit)
@@ -226,12 +227,18 @@ class RegisterScreenUiTest {
 
     private fun fillValidForm(email: String = "jan@example.com") {
         composeRule.onNodeWithTag("register_first_name").performScrollTo().performTextInput("Jan")
-        composeRule.onNodeWithTag("register_last_name").performScrollTo()
+        composeRule
+            .onNodeWithTag("register_last_name")
+            .performScrollTo()
             .performTextInput("Kowalski")
         composeRule.onNodeWithTag("register_email").performScrollTo().performTextInput(email)
-        composeRule.onNodeWithTag("register_password").performScrollTo()
+        composeRule
+            .onNodeWithTag("register_password")
+            .performScrollTo()
             .performTextInput("Password1!")
-        composeRule.onNodeWithTag("register_confirm_password").performScrollTo()
+        composeRule
+            .onNodeWithTag("register_confirm_password")
+            .performScrollTo()
             .performTextInput("Password1!")
     }
 }

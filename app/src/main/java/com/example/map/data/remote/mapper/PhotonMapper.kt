@@ -43,7 +43,7 @@ object PhotonMapper {
             countryName = properties.country?.trim().orEmpty(),
             countryCode = countryCode,
             latitude = latitude,
-            longitude = longitude
+            longitude = longitude,
         )
     }
 

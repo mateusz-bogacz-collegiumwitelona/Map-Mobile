@@ -19,64 +19,62 @@ import retrofit2.Response
 import java.io.IOException
 import javax.inject.Inject
 
-class AccountRepositoryImpl @Inject constructor(
-    private val userApiService: UserApiService,
-    private val json: Json
-) : AccountRepository {
+class AccountRepositoryImpl
+    @Inject
+    constructor(
+        private val userApiService: UserApiService,
+        private val json: Json,
+    ) : AccountRepository {
+        override suspend fun getCurrentUserProfile(): UserProfile {
+            val response = userApiService.getProfile()
+            val body = response.body()
+            val profile = body?.data
 
-    override suspend fun getCurrentUserProfile(): UserProfile {
-        val response = userApiService.getProfile()
-        val body = response.body()
-        val profile = body?.data
-
-        if (!response.isSuccessful || body?.isSuccess != true || profile == null) {
-            throw IOException(
-                body?.message ?: "Nie udało się pobrać danych profilu."
-            )
-        }
-
-        return profile.toDomain()
-    }
-
-    override suspend fun requestEmailChange(newEmail: String): EmailChangeResult =
-        executeEmailChange {
-            userApiService.requestEmailChange(ChangeEmailRequest(newEmail))
-        }
-
-    override suspend fun confirmEmailChange(code: String): EmailChangeResult =
-        executeEmailChange {
-            userApiService.confirmEmailChange(ConfirmEmailChangeRequest(code))
-        }
-
-    override suspend fun deleteAccount(): AccountDeletionResult =
-        executeUnitApiCall(
-            json = json,
-            request = { userApiService.deleteAccount() },
-            onSuccess = { AccountDeletionResult.Success },
-            onApiError = { status, code, msg ->
-                AccountDeletionResult.Failure(mapDeletionError(status, code), msg)
-            },
-            onNetworkError = { AccountDeletionResult.Failure(AccountDeletionError.NETWORK) },
-            onUnknownError = { msg ->
-                AccountDeletionResult.Failure(
-                    AccountDeletionError.UNKNOWN,
-                    msg
+            if (!response.isSuccessful || body?.isSuccess != true || profile == null) {
+                throw IOException(
+                    body?.message ?: "Nie udało się pobrać danych profilu.",
                 )
             }
-        )
 
+            return profile.toDomain()
+        }
 
-    private suspend fun executeEmailChange(
-        request: suspend () -> Response<ApiEnvelope<Unit>>
-    ): EmailChangeResult =
-        executeUnitApiCall(
-            json = json,
-            request = request,
-            onSuccess = { EmailChangeResult.Success },
-            onApiError = { status, code, msg ->
-                EmailChangeResult.Failure(mapEmailError(status, code), msg)
-            },
-            onNetworkError = { EmailChangeResult.Failure(EmailChangeError.NETWORK) },
-            onUnknownError = { msg -> EmailChangeResult.Failure(EmailChangeError.UNKNOWN, msg) }
-        )
-}
+        override suspend fun requestEmailChange(newEmail: String): EmailChangeResult =
+            executeEmailChange {
+                userApiService.requestEmailChange(ChangeEmailRequest(newEmail))
+            }
+
+        override suspend fun confirmEmailChange(code: String): EmailChangeResult =
+            executeEmailChange {
+                userApiService.confirmEmailChange(ConfirmEmailChangeRequest(code))
+            }
+
+        override suspend fun deleteAccount(): AccountDeletionResult =
+            executeUnitApiCall(
+                json = json,
+                request = { userApiService.deleteAccount() },
+                onSuccess = { AccountDeletionResult.Success },
+                onApiError = { status, code, msg ->
+                    AccountDeletionResult.Failure(mapDeletionError(status, code), msg)
+                },
+                onNetworkError = { AccountDeletionResult.Failure(AccountDeletionError.NETWORK) },
+                onUnknownError = { msg ->
+                    AccountDeletionResult.Failure(
+                        AccountDeletionError.UNKNOWN,
+                        msg,
+                    )
+                },
+            )
+
+        private suspend fun executeEmailChange(request: suspend () -> Response<ApiEnvelope<Unit>>): EmailChangeResult =
+            executeUnitApiCall(
+                json = json,
+                request = request,
+                onSuccess = { EmailChangeResult.Success },
+                onApiError = { status, code, msg ->
+                    EmailChangeResult.Failure(mapEmailError(status, code), msg)
+                },
+                onNetworkError = { EmailChangeResult.Failure(EmailChangeError.NETWORK) },
+                onUnknownError = { msg -> EmailChangeResult.Failure(EmailChangeError.UNKNOWN, msg) },
+            )
+    }

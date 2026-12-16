@@ -6,14 +6,16 @@ enum class UserSearchError {
     UNAUTHORIZED,
     RATE_LIMITED,
     NETWORK,
-    UNKNOWN
+    UNKNOWN,
 }
 
 sealed interface UserSearchResult {
-    data class Success(val data: PagedData<UserSummary>) : UserSearchResult
+    data class Success(
+        val data: PagedData<UserSummary>,
+    ) : UserSearchResult
 
     data class Failure(
         val error: UserSearchError,
-        val message: String? = null
+        val message: String? = null,
     ) : UserSearchResult
 }

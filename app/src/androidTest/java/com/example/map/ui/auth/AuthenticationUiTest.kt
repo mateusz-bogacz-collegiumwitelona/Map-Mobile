@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AuthenticationUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -39,7 +38,7 @@ class AuthenticationUiTest {
                     receivedEmail = email
                     receivedPassword = password
                 },
-                onInputsChanged = {}
+                onInputsChanged = {},
             )
         }
 
@@ -57,13 +56,14 @@ class AuthenticationUiTest {
     fun loginDisplaysValidationErrorsFromUiState() {
         composeRule.setContent {
             LoginScreen(
-                state = AuthUiState(
-                    isAuthenticated = false,
-                    emailError = "Wpisz poprawny adres e-mail.",
-                    passwordError = "Wpisz hasło."
-                ),
+                state =
+                    AuthUiState(
+                        isAuthenticated = false,
+                        emailError = "Wpisz poprawny adres e-mail.",
+                        passwordError = "Wpisz hasło.",
+                    ),
                 onLoginClick = { _, _ -> },
-                onInputsChanged = {}
+                onInputsChanged = {},
             )
         }
 
@@ -75,12 +75,13 @@ class AuthenticationUiTest {
     fun loginDisplaysServerOrNetworkError() {
         composeRule.setContent {
             LoginScreen(
-                state = AuthUiState(
-                    isAuthenticated = false,
-                    errorMessage = "Brak połączenia z serwerem."
-                ),
+                state =
+                    AuthUiState(
+                        isAuthenticated = false,
+                        errorMessage = "Brak połączenia z serwerem.",
+                    ),
                 onLoginClick = { _, _ -> },
-                onInputsChanged = {}
+                onInputsChanged = {},
             )
         }
 
@@ -99,15 +100,18 @@ class AuthenticationUiTest {
                     submittedEmail = email
                     submittedPassword = password
                 },
-                onInputsChanged = {}
+                onInputsChanged = {},
             )
         }
 
-        composeRule.onNodeWithText("E-mail")
+        composeRule
+            .onNodeWithText("E-mail")
             .performTextInput("user@example.com")
-        composeRule.onNodeWithText("Hasło")
+        composeRule
+            .onNodeWithText("Hasło")
             .performTextInput("Password123!")
-        composeRule.onNode(hasImeAction(ImeAction.Done))
+        composeRule
+            .onNode(hasImeAction(ImeAction.Done))
             .performImeAction()
 
         composeRule.runOnIdle {
@@ -124,11 +128,12 @@ class AuthenticationUiTest {
             HomeScreen(
                 onProfileClick = {},
                 onLogoutClick = { logoutCalled = true },
-                uiState = HomeUiState(
-                    firstName = "Jan",
-                    lastName = "Kowalski",
-                    isLoading = false
-                )
+                uiState =
+                    HomeUiState(
+                        firstName = "Jan",
+                        lastName = "Kowalski",
+                        isLoading = false,
+                    ),
             )
         }
 
@@ -144,12 +149,13 @@ class AuthenticationUiTest {
     fun loadingStateDisablesLoginInputs() {
         composeRule.setContent {
             LoginScreen(
-                state = AuthUiState(
-                    isAuthenticated = false,
-                    isLoading = true
-                ),
+                state =
+                    AuthUiState(
+                        isAuthenticated = false,
+                        isLoading = true,
+                    ),
                 onLoginClick = { _, _ -> },
-                onInputsChanged = {}
+                onInputsChanged = {},
             )
         }
 

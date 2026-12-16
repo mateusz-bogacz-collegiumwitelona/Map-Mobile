@@ -4,7 +4,6 @@ import com.example.map.domain.model.geo.GeoPoint
 import kotlin.math.abs
 
 object Antimeridian {
-
     private const val EDGE_LONGITUDE = 180.0
     private const val EDGE_EPSILON = 1e-9
 
@@ -45,18 +44,23 @@ object Antimeridian {
         return parts.filter { it.size >= 2 }
     }
 
-    private fun isOnEdge(point: GeoPoint): Boolean =
-        abs(abs(point.longitude) - EDGE_LONGITUDE) < EDGE_EPSILON
+    private fun isOnEdge(point: GeoPoint): Boolean = abs(abs(point.longitude) - EDGE_LONGITUDE) < EDGE_EPSILON
 
     private fun isEast(point: GeoPoint): Boolean = point.longitude > 0.0
 
     private fun GeoPoint.onEdgeSideOf(other: GeoPoint): GeoPoint =
         GeoPoint(latitude, if (isEast(other)) EDGE_LONGITUDE else -EDGE_LONGITUDE)
 
-    private fun crosses(previous: GeoPoint, next: GeoPoint): Boolean =
-        abs(next.longitude - previous.longitude) > EDGE_LONGITUDE
+    private fun crosses(
+        previous: GeoPoint,
+        next: GeoPoint,
+    ): Boolean = abs(next.longitude - previous.longitude) > EDGE_LONGITUDE
 
-    private fun crossingLatitude(previous: GeoPoint, next: GeoPoint, edge: Double): Double {
+    private fun crossingLatitude(
+        previous: GeoPoint,
+        next: GeoPoint,
+        edge: Double,
+    ): Double {
         val unwrappedNextLongitude =
             if (edge > 0.0) next.longitude + 360.0 else next.longitude - 360.0
         val longitudeSpan = unwrappedNextLongitude - previous.longitude

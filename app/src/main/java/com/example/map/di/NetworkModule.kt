@@ -24,7 +24,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-
     @Provides
     @Singleton
     fun provideJson(): Json =
@@ -35,22 +34,23 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(
-        authInterceptor: AuthInterceptor
-    ): OkHttpClient {
-        val builder = OkHttpClient.Builder()
-            .addInterceptor(authInterceptor)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .callTimeout(45, TimeUnit.SECONDS)
-            .retryOnConnectionFailure(true)
+    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient {
+        val builder =
+            OkHttpClient
+                .Builder()
+                .addInterceptor(authInterceptor)
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .callTimeout(45, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
 
         if (BuildConfig.DEBUG) {
-            val loggingInterceptor = HttpLoggingInterceptor().apply {
-                redactHeader("Authorization")
-                level = HttpLoggingInterceptor.Level.BASIC
-            }
+            val loggingInterceptor =
+                HttpLoggingInterceptor().apply {
+                    redactHeader("Authorization")
+                    level = HttpLoggingInterceptor.Level.BASIC
+                }
 
             builder.addInterceptor(loggingInterceptor)
         }
@@ -62,11 +62,12 @@ object NetworkModule {
     @Singleton
     fun provideRetrofit(
         json: Json,
-        okHttpClient: OkHttpClient
+        okHttpClient: OkHttpClient,
     ): Retrofit {
         val contentType = "application/json; charset=utf-8".toMediaType()
 
-        return Retrofit.Builder()
+        return Retrofit
+            .Builder()
             .baseUrl(BuildConfig.API_BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory(contentType))
@@ -75,44 +76,40 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideAuthApiService(retrofit: Retrofit): AuthApiService =
-        retrofit.create(AuthApiService::class.java)
+    fun provideAuthApiService(retrofit: Retrofit): AuthApiService = retrofit.create(AuthApiService::class.java)
 
     @Provides
     @Singleton
-    fun provideUserApiService(retrofit: Retrofit): UserApiService =
-        retrofit.create(UserApiService::class.java)
+    fun provideUserApiService(retrofit: Retrofit): UserApiService = retrofit.create(UserApiService::class.java)
 
     @Provides
     @Singleton
-    fun provideTripApi(retrofit: Retrofit): TripApiService =
-        retrofit.create(TripApiService::class.java)
+    fun provideTripApi(retrofit: Retrofit): TripApiService = retrofit.create(TripApiService::class.java)
 
     @Provides
     @Singleton
-    fun provideUserDiscoveryApiService(retrofit: Retrofit): UserDiscoveryApiService =
-        retrofit.create(UserDiscoveryApiService::class.java)
+    fun provideUserDiscoveryApiService(retrofit: Retrofit): UserDiscoveryApiService = retrofit.create(UserDiscoveryApiService::class.java)
 
     @Provides
     @Singleton
-    fun providePlaceApi(retrofit: Retrofit): PlaceApi =
-        retrofit.create(PlaceApi::class.java)
+    fun providePlaceApi(retrofit: Retrofit): PlaceApi = retrofit.create(PlaceApi::class.java)
 
     @Provides
     @Singleton
     @PhotonClient
     fun providePhotonOkHttpClient(): OkHttpClient =
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .addInterceptor { chain ->
                 chain.proceed(
-                    chain.request()
+                    chain
+                        .request()
                         .newBuilder()
                         .header("User-Agent", PHOTON_USER_AGENT)
                         .header("Accept", "application/json")
-                        .build()
+                        .build(),
                 )
-            }
-            .connectTimeout(10, TimeUnit.SECONDS)
+            }.connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .callTimeout(20, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
@@ -123,11 +120,12 @@ object NetworkModule {
     @PhotonClient
     fun providePhotonRetrofit(
         json: Json,
-        @PhotonClient okHttpClient: OkHttpClient
+        @PhotonClient okHttpClient: OkHttpClient,
     ): Retrofit {
         val contentType = "application/json; charset=utf-8".toMediaType()
 
-        return Retrofit.Builder()
+        return Retrofit
+            .Builder()
             .baseUrl(BuildConfig.PHOTON_BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory(contentType))
@@ -136,8 +134,9 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun providePhotonApi(@PhotonClient retrofit: Retrofit): PhotonApi =
-        retrofit.create(PhotonApi::class.java)
+    fun providePhotonApi(
+        @PhotonClient retrofit: Retrofit,
+    ): PhotonApi = retrofit.create(PhotonApi::class.java)
 
     private const val PHOTON_USER_AGENT = "MapMobile/1.0 (Android)"
 }

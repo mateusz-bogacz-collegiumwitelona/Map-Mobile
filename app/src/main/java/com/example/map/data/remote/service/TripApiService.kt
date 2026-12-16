@@ -4,8 +4,8 @@ import com.example.map.data.remote.dto.common.ApiEnvelope
 import com.example.map.data.remote.dto.common.PagedResponse
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
-import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
 import kotlinx.serialization.json.JsonObject
 import retrofit2.Response
@@ -24,7 +24,7 @@ interface TripApiService {
         @Query("pageSize") pageSize: Int = 100,
         @Query("sortBy") sortBy: String? = "startDate",
         @Query("sortDescending") sortDescending: Boolean = true,
-        @Query("searchTerm") searchTerm: String? = null
+        @Query("searchTerm") searchTerm: String? = null,
     ): Response<ApiEnvelope<TripPageResponse>>
 
     @GET("api/trip")
@@ -33,32 +33,32 @@ interface TripApiService {
         @Query("pageSize") pageSize: Int? = null,
         @Query("sortBy") sortBy: String? = null,
         @Query("sortDescending") sortDescending: Boolean = true,
-        @Query("searchTerm") searchTerm: String? = null
+        @Query("searchTerm") searchTerm: String? = null,
     ): Response<ApiEnvelope<PagedResponse<TripSummaryResponse>>>
 
     @GET("api/trip/details/{tripId}")
     suspend fun getTripDetails(
-        @Path("tripId") tripId: String
+        @Path("tripId") tripId: String,
     ): Response<ApiEnvelope<TripDetailsResponse>>
 
     @GET("api/trip/routes")
     suspend fun getTripRoutes(
-        @Query("year") year: Int? = null
+        @Query("year") year: Int? = null,
     ): Response<ApiEnvelope<List<TripRouteResponse>>>
 
     @POST("api/trip/create")
     suspend fun createTrip(
-        @Body request: UpsertTripRequest
+        @Body request: UpsertTripRequest,
     ): Response<ApiEnvelope<JsonObject>>
 
     @PUT("api/trip/update/{tripId}")
     suspend fun updateTrip(
         @Path("tripId") tripId: String,
-        @Body request: UpsertTripRequest
+        @Body request: UpsertTripRequest,
     ): Response<ApiEnvelope<JsonObject>>
 
     @DELETE("api/trip/delete/{tripId}")
     suspend fun deleteTrip(
-        @Path("tripId") tripId: String
+        @Path("tripId") tripId: String,
     ): Response<ApiEnvelope<Unit>>
 }

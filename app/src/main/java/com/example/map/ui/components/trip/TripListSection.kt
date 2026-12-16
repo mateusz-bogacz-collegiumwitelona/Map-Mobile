@@ -1,6 +1,8 @@
 package com.example.map.ui.components.trip
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +25,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -60,8 +60,6 @@ import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
 import com.example.map.ui.viewmodels.trip.TripsUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import kotlinx.coroutines.flow.filter
 import java.util.Locale
 
@@ -77,7 +75,7 @@ fun TripListSection(
     onEditTripClick: (tripId: String) -> Unit = {},
     onDeleteTripClick: (tripId: String) -> Unit = {},
     onCreateTripClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
 
@@ -87,8 +85,7 @@ fun TripListSection(
             val totalItems = layoutInfo.totalItemsCount
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             totalItems > 0 && lastVisible >= totalItems - 3
-        }
-            .distinctUntilChanged()
+        }.distinctUntilChanged()
             .filter { it }
             .collect {
                 if (uiState.hasNextPage && !uiState.isLoadingMore && !uiState.isLoading) {
@@ -100,16 +97,17 @@ fun TripListSection(
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
         onRefresh = onRefresh,
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("trips_pull_to_refresh")
+        modifier =
+            modifier
+                .fillMaxSize()
+                .testTag("trips_pull_to_refresh"),
     ) {
         when {
             uiState.isLoading && uiState.items.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         color = ButtonLight,
-                        modifier = Modifier.testTag("trips_loading")
+                        modifier = Modifier.testTag("trips_loading"),
                     )
                 }
             }
@@ -120,7 +118,7 @@ fun TripListSection(
                         error = uiState.error,
                         backendMessage = uiState.errorMessage,
                         onRetry = onRetry,
-                        modifier = Modifier.padding(16.dp)
+                        modifier = Modifier.padding(16.dp),
                     )
                 }
             }
@@ -129,7 +127,7 @@ fun TripListSection(
                 TripsEmptyState(
                     hasSearchQuery = uiState.searchTerm.isNotBlank(),
                     isReadOnly = isReadOnly,
-                    onCreateTripClick = onCreateTripClick
+                    onCreateTripClick = onCreateTripClick,
                 )
             }
 
@@ -139,28 +137,30 @@ fun TripListSection(
                         LinearProgressIndicator(
                             color = ButtonLight,
                             trackColor = SurfaceGray,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp)
-                                .testTag("trips_loading_bar")
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp)
+                                    .testTag("trips_loading_bar"),
                         )
                     }
 
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .testTag("trips_list"),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .testTag("trips_list"),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 16.dp)
+                        contentPadding = PaddingValues(bottom = 16.dp),
                     ) {
                         if (uiState.error != null) {
                             item(key = "error_banner") {
                                 TripsErrorBanner(
                                     error = uiState.error,
                                     backendMessage = uiState.errorMessage,
-                                    onRetry = onRetry
+                                    onRetry = onRetry,
                                 )
                             }
                         }
@@ -171,24 +171,26 @@ fun TripListSection(
                                 isReadOnly = isReadOnly,
                                 onViewOnMapClick = { onViewOnMapClick(trip.id) },
                                 onEditClick = { onEditTripClick(trip.id) },
-                                onDeleteClick = { onDeleteTripClick(trip.id) }
+                                onDeleteClick = { onDeleteTripClick(trip.id) },
                             )
                         }
 
                         if (uiState.isLoadingMore) {
                             item(key = "loading_more") {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     CircularProgressIndicator(
                                         color = ButtonLight,
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .testTag("trips_loading_more"),
-                                        strokeWidth = 2.5.dp
+                                        modifier =
+                                            Modifier
+                                                .size(28.dp)
+                                                .testTag("trips_loading_more"),
+                                        strokeWidth = 2.5.dp,
                                     )
                                 }
                             }
@@ -207,23 +209,24 @@ fun TripCard(
     onViewOnMapClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val cardShape = RoundedCornerShape(12.dp)
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(SurfaceGray)
-            .clickable(onClick = onViewOnMapClick)
-            .padding(16.dp)
-            .testTag("trip_card_${trip.id}")
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(SurfaceGray)
+                .clickable(onClick = onViewOnMapClick)
+                .padding(16.dp)
+                .testTag("trip_card_${trip.id}"),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = trip.title,
@@ -232,14 +235,14 @@ fun TripCard(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = formatDistance(trip.totalDistance),
                 color = ButtonLight,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
             )
         }
 
@@ -248,7 +251,7 @@ fun TripCard(
         Text(
             text = formatDateRange(trip.startDate, trip.endDate),
             color = TextGray,
-            fontSize = 13.sp
+            fontSize = 13.sp,
         )
 
         if (!trip.description.isNullOrBlank()) {
@@ -258,7 +261,7 @@ fun TripCard(
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 14.sp,
                 maxLines = 3,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -266,25 +269,26 @@ fun TripCard(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             ) {
                 trip.transportTypes.distinct().forEach { type ->
                     Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(BackgroundDark)
-                            .padding(6.dp)
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(BackgroundDark)
+                                .padding(6.dp),
                     ) {
                         Icon(
                             imageVector = type.toIcon(),
                             contentDescription = type.toContentDescription(),
                             tint = ButtonLight,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
@@ -293,43 +297,43 @@ fun TripCard(
             if (!isReadOnly) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
                         onClick = onEditClick,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(
-                                width = 1.5.dp,
-                                color = TextGray,
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .testTag("trip_edit_${trip.id}")
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .border(
+                                    width = 1.5.dp,
+                                    color = TextGray,
+                                    shape = RoundedCornerShape(10.dp),
+                                ).testTag("trip_edit_${trip.id}"),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Edytuj podróż",
-                            tint = TextGray
+                            tint = TextGray,
                         )
                     }
 
                     IconButton(
                         onClick = onDeleteClick,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(
-                                width = 1.5.dp,
-                                color = DangerRed,
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .testTag("trip_delete_${trip.id}")
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .border(
+                                    width = 1.5.dp,
+                                    color = DangerRed,
+                                    shape = RoundedCornerShape(10.dp),
+                                ).testTag("trip_delete_${trip.id}"),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Usuń podróż",
-                            tint = DangerRed
+                            tint = DangerRed,
                         )
                     }
                 }
@@ -342,25 +346,27 @@ fun TripCard(
 private fun TripsEmptyState(
     hasSearchQuery: Boolean,
     isReadOnly: Boolean,
-    onCreateTripClick: () -> Unit
+    onCreateTripClick: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .testTag("trips_empty"),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+                .testTag("trips_empty"),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = when {
-                hasSearchQuery -> "Brak podróży pasujących do wyszukiwania."
-                isReadOnly -> "Ten użytkownik nie ma jeszcze żadnych podróży."
-                else -> "Nie masz jeszcze żadnych podróży."
-            },
+            text =
+                when {
+                    hasSearchQuery -> "Brak podróży pasujących do wyszukiwania."
+                    isReadOnly -> "Ten użytkownik nie ma jeszcze żadnych podróży."
+                    else -> "Nie masz jeszcze żadnych podróży."
+                },
             color = TextGray,
             fontSize = 15.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
 
         if (!hasSearchQuery && !isReadOnly) {
@@ -368,9 +374,10 @@ private fun TripsEmptyState(
             PrimaryButton(
                 text = "Dodaj pierwszą podróż",
                 onClick = onCreateTripClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("trips_create_first")
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("trips_create_first"),
             )
         }
     }
@@ -381,59 +388,65 @@ private fun TripsErrorBanner(
     error: TripsError,
     backendMessage: String?,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    val message = when (error) {
-        TripsError.NETWORK -> "Brak połączenia z internetem."
-        TripsError.UNAUTHORIZED -> "Sesja wygasła. Zaloguj się ponownie."
-        TripsError.RATE_LIMITED -> "Zbyt wiele żądań. Odczekaj chwilę."
-        TripsError.UNKNOWN -> backendMessage ?: "Nie udało się pobrać podróży."
-    }
+    val message =
+        when (error) {
+            TripsError.NETWORK -> "Brak połączenia z internetem."
+            TripsError.UNAUTHORIZED -> "Sesja wygasła. Zaloguj się ponownie."
+            TripsError.RATE_LIMITED -> "Zbyt wiele żądań. Odczekaj chwilę."
+            TripsError.UNKNOWN -> backendMessage ?: "Nie udało się pobrać podróży."
+        }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(SurfaceGray)
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .testTag("trips_error_banner"),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(SurfaceGray)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .testTag("trips_error_banner"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = message,
             color = ErrorRed,
             fontSize = 13.sp,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         TextButton(
             onClick = onRetry,
-            modifier = Modifier.testTag("trips_retry")
+            modifier = Modifier.testTag("trips_retry"),
         ) {
             Text(text = "Ponów", color = ButtonLight)
         }
     }
 }
 
-private fun formatDistance(distanceKm: Double): String =
-    String.format(Locale.getDefault(), "%.1f km", distanceKm)
+private fun formatDistance(distanceKm: Double): String = String.format(Locale.getDefault(), "%.1f km", distanceKm)
 
-private fun formatDateRange(startDate: String, endDate: String?): String {
+private fun formatDateRange(
+    startDate: String,
+    endDate: String?,
+): String {
     val start = startDate.substringBefore("T")
     val end = endDate?.substringBefore("T")
     return if (end.isNullOrBlank() || end == start) start else "$start – $end"
 }
 
-private fun TransportType.toIcon(): ImageVector = when (this) {
-    TransportType.CAR -> Icons.Default.DirectionsCar
-    TransportType.PLANE -> Icons.Default.Flight
-    TransportType.TRAIN -> Icons.Default.Train
-    TransportType.OTHER -> Icons.Default.Commute
-}
+private fun TransportType.toIcon(): ImageVector =
+    when (this) {
+        TransportType.CAR -> Icons.Default.DirectionsCar
+        TransportType.PLANE -> Icons.Default.Flight
+        TransportType.TRAIN -> Icons.Default.Train
+        TransportType.OTHER -> Icons.Default.Commute
+    }
 
-private fun TransportType.toContentDescription(): String = when (this) {
-    TransportType.CAR -> "Samochód"
-    TransportType.PLANE -> "Samolot"
-    TransportType.TRAIN -> "Pociąg"
-    TransportType.OTHER -> "Inny środek transportu"
-}
+private fun TransportType.toContentDescription(): String =
+    when (this) {
+        TransportType.CAR -> "Samochód"
+        TransportType.PLANE -> "Samolot"
+        TransportType.TRAIN -> "Pociąg"
+        TransportType.OTHER -> "Inny środek transportu"
+    }

@@ -15,13 +15,9 @@ import javax.inject.Singleton
 abstract class StorageModule {
     @Binds
     @Singleton
-    abstract fun bindTokenStorage(
-        tokenManager: TokenManager
-    ): TokenStorage
+    abstract fun bindTokenStorage(tokenManager: TokenManager): TokenStorage
 
     @Binds
     @Singleton
-    abstract fun bindProfileStorage(
-        profileManager: ProfileManager
-    ): ProfileStorage
+    abstract fun bindProfileStorage(profileManager: ProfileManager): ProfileStorage
 }

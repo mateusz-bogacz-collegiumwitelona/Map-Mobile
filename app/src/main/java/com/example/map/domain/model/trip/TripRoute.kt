@@ -5,7 +5,7 @@ import com.example.map.domain.model.geo.GeoPoint
 
 data class TripRoute(
     val tripId: String,
-    val segments: List<TripRouteSegment>
+    val segments: List<TripRouteSegment>,
 )
 
 data class TripRouteSegment(
@@ -16,5 +16,5 @@ data class TripRouteSegment(
     val isFallbackRoute: Boolean,
     val originName: String,
     val destinationName: String,
-    val coordinates: List<GeoPoint>
+    val coordinates: List<GeoPoint>,
 )

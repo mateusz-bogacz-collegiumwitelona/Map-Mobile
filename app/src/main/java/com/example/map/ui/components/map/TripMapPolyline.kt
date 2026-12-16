@@ -6,5 +6,5 @@ data class TripMapPolyline(
     val id: String,
     val points: List<GeoPoint>,
     val color: String = "#168BFF",
-    val width: Float = 5f
+    val width: Float = 5f,
 )

@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EditUserNamesRequest(
     val firstName: String,
-    val lastName: String
+    val lastName: String,
 )

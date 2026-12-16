@@ -3,7 +3,7 @@ package com.example.map.domain.validation
 enum class ProfileNameError {
     BLANK,
     TOO_SHORT,
-    TOO_LONG
+    TOO_LONG,
 }
 
 object ProfileNameValidator {

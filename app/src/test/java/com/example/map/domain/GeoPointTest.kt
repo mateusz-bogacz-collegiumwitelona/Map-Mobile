@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class GeoPointTest {
-
     @Test
     fun acceptsBoundaryCoordinates() {
         val point = GeoPoint(-90.0, 180.0)

@@ -7,7 +7,6 @@ import org.junit.Test
 import kotlin.math.PI
 
 class GreatCircleTest {
-
     private val warsaw = GeoPoint(52.2297, 21.0122)
     private val losAngeles = GeoPoint(34.0522, -118.2437)
     private val tokyo = GeoPoint(35.5494, 139.7798)
@@ -29,8 +28,8 @@ class GreatCircleTest {
             assertTrue(
                 GeoDistance.haversineKm(
                     from,
-                    to
-                ) <= GreatCircle.MAX_SEGMENT_LENGTH_KM + 1e-6
+                    to,
+                ) <= GreatCircle.MAX_SEGMENT_LENGTH_KM + 1e-6,
             )
         }
     }
@@ -116,13 +115,16 @@ class GreatCircleTest {
 
                 assertHalfCircleRoute(
                     GeoPoint(latitude, longitude),
-                    GeoPoint(-latitude, antipodeLongitude)
+                    GeoPoint(-latitude, antipodeLongitude),
                 )
             }
         }
     }
 
-    private fun assertHalfCircleRoute(from: GeoPoint, to: GeoPoint) {
+    private fun assertHalfCircleRoute(
+        from: GeoPoint,
+        to: GeoPoint,
+    ) {
         val arc = GreatCircle.arc(from, to)
         val pathLength = arc.zipWithNext().sumOf { (a, b) -> GeoDistance.haversineKm(a, b) }
 
@@ -153,19 +155,20 @@ class GreatCircleTest {
 
     @Test
     fun acceptsTheMinimumSegmentLength() {
-        val arc = GreatCircle.arc(
-            GeoPoint(0.0, 0.0),
-            GeoPoint(0.0, 1.0),
-            maxSegmentLengthKm = GreatCircle.MIN_SEGMENT_LENGTH_KM
-        )
+        val arc =
+            GreatCircle.arc(
+                GeoPoint(0.0, 0.0),
+                GeoPoint(0.0, 1.0),
+                maxSegmentLengthKm = GreatCircle.MIN_SEGMENT_LENGTH_KM,
+            )
 
         assertEquals(113, arc.size)
         arc.zipWithNext().forEach { (from, to) ->
             assertTrue(
                 GeoDistance.haversineKm(
                     from,
-                    to
-                ) <= GreatCircle.MIN_SEGMENT_LENGTH_KM + 1e-6
+                    to,
+                ) <= GreatCircle.MIN_SEGMENT_LENGTH_KM + 1e-6,
             )
         }
     }

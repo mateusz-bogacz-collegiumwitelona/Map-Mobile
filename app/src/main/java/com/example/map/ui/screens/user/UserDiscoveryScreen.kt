@@ -73,48 +73,51 @@ fun UserDiscoveryScreen(
     onBackClick: () -> Unit,
     onProfileClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    onLogoutClick: () -> Unit = {}
+    onLogoutClick: () -> Unit = {},
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark),
     ) {
         Header(
             title = "Map",
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
-            onLogoutClick = onLogoutClick
+            onLogoutClick = onLogoutClick,
         )
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = "Inni użytkownicy",
                 color = TextGray,
                 fontSize = 28.sp,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
 
             Surface(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onBackClick)
-                    .testTag("user_discovery_back_button"),
+                modifier =
+                    Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onBackClick)
+                        .testTag("user_discovery_back_button"),
                 color = ButtonLight,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Wróć",
                     tint = TextGray,
-                    modifier = Modifier.padding(9.dp)
+                    modifier = Modifier.padding(9.dp),
                 )
             }
         }
@@ -122,7 +125,7 @@ fun UserDiscoveryScreen(
         UserSearchField(
             searchTerm = uiState.searchTerm,
             onSearchTermChange = onSearchTermChange,
-            onClearSearch = onClearSearch
+            onClearSearch = onClearSearch,
         )
 
         Box(modifier = Modifier.fillMaxSize()) {
@@ -132,11 +135,11 @@ fun UserDiscoveryScreen(
                 uiState.isLoading && uiState.users.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(
                             color = ButtonLight,
-                            modifier = Modifier.testTag("user_discovery_loading")
+                            modifier = Modifier.testTag("user_discovery_loading"),
                         )
                     }
                 }
@@ -145,18 +148,19 @@ fun UserDiscoveryScreen(
                     UserDiscoveryErrorState(
                         error = uiState.error,
                         backendMessage = uiState.errorMessage,
-                        onRetry = onRetry
+                        onRetry = onRetry,
                     )
                 }
 
                 uiState.isEmpty -> UserDiscoveryEmptyState()
 
-                else -> UserDiscoveryResults(
-                    uiState = uiState,
-                    onLoadMore = onLoadMore,
-                    onRetry = onRetry,
-                    onUserClick = onUserClick
-                )
+                else ->
+                    UserDiscoveryResults(
+                        uiState = uiState,
+                        onLoadMore = onLoadMore,
+                        onRetry = onRetry,
+                        onUserClick = onUserClick,
+                    )
             }
         }
     }
@@ -166,78 +170,83 @@ fun UserDiscoveryScreen(
 private fun UserSearchField(
     searchTerm: String,
     onSearchTermChange: (String) -> Unit,
-    onClearSearch: () -> Unit
+    onClearSearch: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
 
     OutlinedTextField(
         value = searchTerm,
         onValueChange = onSearchTermChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .testTag("user_search_input"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .testTag("user_search_input"),
         placeholder = {
             Text(
                 text = "Szukaj po imieniu lub nazwisku",
-                color = TextGray
+                color = TextGray,
             )
         },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
-                tint = TextGray
+                tint = TextGray,
             )
         },
-        trailingIcon = if (searchTerm.isNotEmpty()) {
-            {
-                IconButton(
-                    onClick = onClearSearch,
-                    modifier = Modifier.testTag("user_search_clear")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Wyczyść",
-                        tint = TextGray
-                    )
+        trailingIcon =
+            if (searchTerm.isNotEmpty()) {
+                {
+                    IconButton(
+                        onClick = onClearSearch,
+                        modifier = Modifier.testTag("user_search_clear"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Wyczyść",
+                            tint = TextGray,
+                        )
+                    }
                 }
-            }
-        } else {
-            null
-        },
+            } else {
+                null
+            },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(
-            onSearch = { focusManager.clearFocus() }
-        ),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            focusedBorderColor = ButtonLight,
-            unfocusedBorderColor = SurfaceGray,
-            focusedLabelColor = ButtonLight,
-            unfocusedLabelColor = TextGray,
-            cursorColor = ButtonLight
-        )
+        keyboardActions =
+            KeyboardActions(
+                onSearch = { focusManager.clearFocus() },
+            ),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedBorderColor = ButtonLight,
+                unfocusedBorderColor = SurfaceGray,
+                focusedLabelColor = ButtonLight,
+                unfocusedLabelColor = TextGray,
+                cursorColor = ButtonLight,
+            ),
     )
 }
 
 @Composable
 private fun UserDiscoveryInitialState() {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .testTag("user_discovery_initial"),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+                .testTag("user_discovery_initial"),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
             imageVector = Icons.Default.Search,
             contentDescription = null,
             tint = TextGray,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.size(48.dp),
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -246,7 +255,7 @@ private fun UserDiscoveryInitialState() {
             text = "Wpisz imię lub nazwisko, aby znaleźć innych użytkowników.",
             color = TextGray,
             fontSize = 15.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -254,18 +263,19 @@ private fun UserDiscoveryInitialState() {
 @Composable
 private fun UserDiscoveryEmptyState() {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .testTag("user_discovery_empty"),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+                .testTag("user_discovery_empty"),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = "Brak użytkowników pasujących do wyszukiwania.",
             color = TextGray,
             fontSize = 15.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -274,28 +284,29 @@ private fun UserDiscoveryEmptyState() {
 private fun UserDiscoveryErrorState(
     error: UserSearchError,
     backendMessage: String?,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .testTag("user_discovery_error"),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+                .testTag("user_discovery_error"),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = userSearchErrorMessage(error, backendMessage),
             color = ErrorRed,
             fontSize = 15.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
         TextButton(
             onClick = onRetry,
-            modifier = Modifier.testTag("user_discovery_retry")
+            modifier = Modifier.testTag("user_discovery_retry"),
         ) {
             Text(text = "Spróbuj ponownie", color = ButtonLight)
         }
@@ -307,7 +318,7 @@ private fun UserDiscoveryResults(
     uiState: UserDiscoveryUiState,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
-    onUserClick: (UserSummary) -> Unit
+    onUserClick: (UserSummary) -> Unit,
 ) {
     val listState = rememberLazyListState()
 
@@ -316,15 +327,14 @@ private fun UserDiscoveryResults(
         uiState.hasNextPage,
         uiState.isLoadingMore,
         uiState.isLoading,
-        uiState.error
+        uiState.error,
     ) {
         snapshotFlow {
             val layoutInfo = listState.layoutInfo
             val totalItems = layoutInfo.totalItemsCount
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             totalItems > 0 && lastVisible >= totalItems - 3
-        }
-            .distinctUntilChanged()
+        }.distinctUntilChanged()
             .filter { it }
             .collect {
                 if (
@@ -343,10 +353,11 @@ private fun UserDiscoveryResults(
             LinearProgressIndicator(
                 color = ButtonLight,
                 trackColor = SurfaceGray,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .testTag("user_discovery_loading_bar")
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .testTag("user_discovery_loading_bar"),
             )
         }
 
@@ -354,40 +365,43 @@ private fun UserDiscoveryResults(
             UserDiscoveryErrorBanner(
                 error = uiState.error,
                 backendMessage = uiState.errorMessage,
-                onRetry = onRetry
+                onRetry = onRetry,
             )
         }
 
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .testTag("user_discovery_list"),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag("user_discovery_list"),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(16.dp)
+            contentPadding = PaddingValues(16.dp),
         ) {
             items(items = uiState.users, key = { it.id }) { user ->
                 UserCard(
                     user = user,
-                    onClick = { onUserClick(user) }
+                    onClick = { onUserClick(user) },
                 )
             }
 
             if (uiState.isLoadingMore) {
                 item(key = "loading_more") {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(
                             color = ButtonLight,
-                            modifier = Modifier
-                                .size(28.dp)
-                                .testTag("user_discovery_loading_more"),
-                            strokeWidth = 2.5.dp
+                            modifier =
+                                Modifier
+                                    .size(28.dp)
+                                    .testTag("user_discovery_loading_more"),
+                            strokeWidth = 2.5.dp,
                         )
                     }
                 }
@@ -400,37 +414,40 @@ private fun UserDiscoveryResults(
 private fun UserCard(
     user: UserSummary,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(SurfaceGray)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(14.dp)
-            .testTag("user_card_${user.id}"),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(SurfaceGray)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(14.dp)
+                .testTag("user_card_${user.id}"),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(BackgroundDark),
-            contentAlignment = Alignment.Center
+            modifier =
+                Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(BackgroundDark),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = user.initials,
                 color = ButtonLight,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
             )
         }
 
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp)
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
         ) {
             Text(
                 text = user.displayName,
@@ -438,7 +455,7 @@ private fun UserCard(
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -446,14 +463,14 @@ private fun UserCard(
             Text(
                 text = "Zobacz profil",
                 color = TextGray,
-                fontSize = 13.sp
+                fontSize = 13.sp,
             )
         }
 
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = TextGray
+            tint = TextGray,
         )
     }
 }
@@ -462,29 +479,30 @@ private fun UserCard(
 private fun UserDiscoveryErrorBanner(
     error: UserSearchError,
     backendMessage: String?,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(SurfaceGray)
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .testTag("user_discovery_error_banner"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(SurfaceGray)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .testTag("user_discovery_error_banner"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = userSearchErrorMessage(error, backendMessage),
             color = ErrorRed,
             fontSize = 13.sp,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
 
         TextButton(
             onClick = onRetry,
-            modifier = Modifier.testTag("user_discovery_retry")
+            modifier = Modifier.testTag("user_discovery_retry"),
         ) {
             Text(text = "Ponów", color = ButtonLight)
         }
@@ -493,10 +511,11 @@ private fun UserDiscoveryErrorBanner(
 
 private fun userSearchErrorMessage(
     error: UserSearchError,
-    backendMessage: String?
-): String = when (error) {
-    UserSearchError.NETWORK -> "Brak połączenia z internetem."
-    UserSearchError.UNAUTHORIZED -> "Sesja wygasła. Zaloguj się ponownie."
-    UserSearchError.RATE_LIMITED -> "Zbyt wiele żądań. Odczekaj chwilę."
-    UserSearchError.UNKNOWN -> backendMessage ?: "Nie udało się wyszukać użytkowników."
-}
+    backendMessage: String?,
+): String =
+    when (error) {
+        UserSearchError.NETWORK -> "Brak połączenia z internetem."
+        UserSearchError.UNAUTHORIZED -> "Sesja wygasła. Zaloguj się ponownie."
+        UserSearchError.RATE_LIMITED -> "Zbyt wiele żądań. Odczekaj chwilę."
+        UserSearchError.UNKNOWN -> backendMessage ?: "Nie udało się wyszukać użytkowników."
+    }

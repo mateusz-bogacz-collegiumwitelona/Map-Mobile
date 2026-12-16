@@ -7,7 +7,7 @@ enum class ProfileUpdateError {
     NOT_FOUND,
     RATE_LIMITED,
     NETWORK,
-    UNKNOWN
+    UNKNOWN,
 }
 
 sealed interface ProfileUpdateResult {
@@ -15,6 +15,6 @@ sealed interface ProfileUpdateResult {
 
     data class Failure(
         val error: ProfileUpdateError,
-        val message: String? = null
+        val message: String? = null,
     ) : ProfileUpdateResult
 }

@@ -21,12 +21,11 @@ import retrofit2.http.Body
 import retrofit2.http.POST
 
 class NetworkModuleTest {
-
     private lateinit var mockWebServer: MockWebServer
 
     private fun clientWithNoToken(): okhttp3.OkHttpClient =
         NetworkModule.provideOkHttpClient(
-            AuthInterceptor(FakeTokenStorage())
+            AuthInterceptor(FakeTokenStorage()),
         )
 
     @Before
@@ -48,7 +47,7 @@ class NetworkModuleTest {
 
         assertEquals(
             BuildConfig.API_BASE_URL,
-            retrofit.baseUrl().toString()
+            retrofit.baseUrl().toString(),
         )
         assertTrue(BuildConfig.API_BASE_URL.endsWith("/"))
     }
@@ -59,12 +58,13 @@ class NetworkModuleTest {
 
         assertEquals(
             """{"name":"Map"}""",
-            json.encodeToString(JsonSample(name = "Map"))
+            json.encodeToString(JsonSample(name = "Map")),
         )
 
-        val decoded = json.decodeFromString<JsonSample>(
-            """{"name":"Map","newBackendField":true}"""
-        )
+        val decoded =
+            json.decodeFromString<JsonSample>(
+                """{"name":"Map","newBackendField":true}""",
+            )
 
         assertEquals("Map", decoded.name)
     }
@@ -86,7 +86,7 @@ class NetworkModuleTest {
             assertEquals(1, loggingInterceptors.size)
             assertEquals(
                 HttpLoggingInterceptor.Level.BASIC,
-                loggingInterceptors.single().level
+                loggingInterceptors.single().level,
             )
         } else {
             assertTrue(loggingInterceptors.isEmpty())
@@ -99,16 +99,17 @@ class NetworkModuleTest {
             MockResponse()
                 .setResponseCode(200)
                 .setHeader("Content-Type", "application/json")
-                .setBody("""{"name":"server"}""")
+                .setBody("""{"name":"server"}"""),
         )
 
-        val retrofit = NetworkModule.provideRetrofit(
-            NetworkModule.provideJson(),
-            clientWithNoToken()
-        )
-            .newBuilder()
-            .baseUrl(mockWebServer.url("/"))
-            .build()
+        val retrofit =
+            NetworkModule
+                .provideRetrofit(
+                    NetworkModule.provideJson(),
+                    clientWithNoToken(),
+                ).newBuilder()
+                .baseUrl(mockWebServer.url("/"))
+                .build()
 
         val api = retrofit.create(ProbeApi::class.java)
         val response = api.probe(JsonSample(name = "client")).execute()
@@ -124,52 +125,59 @@ class NetworkModuleTest {
 
     @Test
     fun clientAttachesBearerTokenOnlyToAuthenticatedEndpoints() {
-        val tokenStorage = FakeTokenStorage(
-            AuthTokens(
-                accessToken = "access-test",
-                refreshToken = "refresh-test"
+        val tokenStorage =
+            FakeTokenStorage(
+                AuthTokens(
+                    accessToken = "access-test",
+                    refreshToken = "refresh-test",
+                ),
             )
-        )
         val client = NetworkModule.provideOkHttpClient(AuthInterceptor(tokenStorage))
 
         mockWebServer.enqueue(MockResponse().setResponseCode(200))
-        client.newCall(
-            Request.Builder().url(mockWebServer.url("/api/user")).build()
-        ).execute().close()
+        client
+            .newCall(
+                Request.Builder().url(mockWebServer.url("/api/user")).build(),
+            ).execute()
+            .close()
 
         assertEquals(
             "Bearer access-test",
-            mockWebServer.takeRequest().getHeader("Authorization")
+            mockWebServer.takeRequest().getHeader("Authorization"),
         )
 
         mockWebServer.enqueue(MockResponse().setResponseCode(200))
-        client.newCall(
-            Request.Builder().url(mockWebServer.url("/api/auth/login")).build()
-        ).execute().close()
+        client
+            .newCall(
+                Request.Builder().url(mockWebServer.url("/api/auth/login")).build(),
+            ).execute()
+            .close()
 
         assertNull(mockWebServer.takeRequest().getHeader("Authorization"))
     }
 
     @Test
     fun providesUserApiServiceFromTheSharedRetrofit() {
-        val retrofit = NetworkModule.provideRetrofit(
-            NetworkModule.provideJson(),
-            clientWithNoToken()
-        )
+        val retrofit =
+            NetworkModule.provideRetrofit(
+                NetworkModule.provideJson(),
+                clientWithNoToken(),
+            )
 
         assertNotNull(NetworkModule.provideUserApiService(retrofit))
     }
 
     @Test
     fun photonRetrofitUsesTheConfiguredPhotonBaseUrl() {
-        val retrofit = NetworkModule.providePhotonRetrofit(
-            NetworkModule.provideJson(),
-            NetworkModule.providePhotonOkHttpClient()
-        )
+        val retrofit =
+            NetworkModule.providePhotonRetrofit(
+                NetworkModule.provideJson(),
+                NetworkModule.providePhotonOkHttpClient(),
+            )
 
         assertEquals(
             BuildConfig.PHOTON_BASE_URL,
-            retrofit.baseUrl().toString()
+            retrofit.baseUrl().toString(),
         )
         assertTrue(BuildConfig.PHOTON_BASE_URL.endsWith("/"))
     }
@@ -183,23 +191,27 @@ class NetworkModuleTest {
         assertEquals(20_000, client.callTimeoutMillis)
 
         mockWebServer.enqueue(MockResponse().setResponseCode(200))
-        client.newCall(
-            Request.Builder().url(mockWebServer.url("/api")).build()
-        ).execute().close()
+        client
+            .newCall(
+                Request.Builder().url(mockWebServer.url("/api")).build(),
+            ).execute()
+            .close()
 
         assertEquals(
             "MapMobile/1.0 (Android)",
-            mockWebServer.takeRequest().getHeader("User-Agent")
+            mockWebServer.takeRequest().getHeader("User-Agent"),
         )
     }
 
     @Serializable
     private data class JsonSample(
-        val name: String
+        val name: String,
     )
 
     private interface ProbeApi {
         @POST("probe")
-        fun probe(@Body sample: JsonSample): Call<JsonSample>
+        fun probe(
+            @Body sample: JsonSample,
+        ): Call<JsonSample>
     }
 }

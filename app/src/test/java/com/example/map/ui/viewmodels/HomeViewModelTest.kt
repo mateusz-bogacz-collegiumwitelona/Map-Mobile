@@ -22,7 +22,6 @@ import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
 
     @Before
@@ -36,50 +35,57 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun loadProfileDisplaysNameAndInitials() = runTest(dispatcher) {
-        val repository = FakeAccountRepository().apply {
-            currentUserProfile = UserProfile(
-                firstName = "Tomasz",
-                lastName = "Kot"
-            )
+    fun loadProfileDisplaysNameAndInitials() =
+        runTest(dispatcher) {
+            val repository =
+                FakeAccountRepository().apply {
+                    currentUserProfile =
+                        UserProfile(
+                            firstName = "Tomasz",
+                            lastName = "Kot",
+                        )
+                }
+            val accountSession =
+                AccountSession(
+                    accountRepository = repository,
+                    profileRepository = FakeProfileRepository(),
+                    profileStorage = FakeProfileStorage(),
+                )
+            val viewModel = HomeViewModel(accountSession)
+
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+
+            assertEquals("Tomasz Kot", state.fullName)
+            assertEquals("TK", state.initials)
+            assertFalse(state.isLoading)
+            assertEquals(null, state.errorMessage)
         }
-        val accountSession = AccountSession(
-            accountRepository = repository,
-            profileRepository = FakeProfileRepository(),
-            profileStorage = FakeProfileStorage()
-        )
-        val viewModel = HomeViewModel(accountSession)
-
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-
-        assertEquals("Tomasz Kot", state.fullName)
-        assertEquals("TK", state.initials)
-        assertFalse(state.isLoading)
-        assertEquals(null, state.errorMessage)
-    }
 
     @Test
-    fun loadProfileShowsErrorWhenRepositoryFails() = runTest(dispatcher) {
-        val repository = FakeAccountRepository().apply {
-            currentUserProfileError = IOException("Offline")
+    fun loadProfileShowsErrorWhenRepositoryFails() =
+        runTest(dispatcher) {
+            val repository =
+                FakeAccountRepository().apply {
+                    currentUserProfileError = IOException("Offline")
+                }
+            val accountSession =
+                AccountSession(
+                    accountRepository = repository,
+                    profileRepository = FakeProfileRepository(),
+                    profileStorage = FakeProfileStorage(),
+                )
+            val viewModel = HomeViewModel(accountSession)
+
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+
+            assertFalse(state.isLoading)
+            assertEquals(
+                "Nie udało się pobrać danych profilu.",
+                state.errorMessage,
+            )
         }
-        val accountSession = AccountSession(
-            accountRepository = repository,
-            profileRepository = FakeProfileRepository(),
-            profileStorage = FakeProfileStorage()
-        )
-        val viewModel = HomeViewModel(accountSession)
-
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-
-        assertFalse(state.isLoading)
-        assertEquals(
-            "Nie udało się pobrać danych profilu.",
-            state.errorMessage
-        )
-    }
 }

@@ -2,8 +2,8 @@ package com.example.map.ui.viewmodels.trip
 
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.PlaceSearchError
-import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.domain.model.trip.TripRouteSegment
+import com.example.map.domain.model.trip.TripSegmentDraft
 import kotlin.math.abs
 
 data class TripManagerUiState(
@@ -25,7 +25,7 @@ data class TripManagerUiState(
     val placeResults: List<PlaceOption> = emptyList(),
     val isSearchingPlaces: Boolean = false,
     val isResolvingPlace: Boolean = false,
-    val placeSearchError: PlaceSearchError? = null
+    val placeSearchError: PlaceSearchError? = null,
 ) {
     val validationError: String?
         get() {
@@ -37,8 +37,9 @@ data class TripManagerUiState(
                 return "Opis może mieć maksymalnie 2000 znaków."
             }
 
-            val startDate = startDateMillis
-                ?: return "Wybierz datę rozpoczęcia."
+            val startDate =
+                startDateMillis
+                    ?: return "Wybierz datę rozpoczęcia."
 
             if (hasEndDate && endDateMillis == null) {
                 return "Wybierz datę zakończenia albo wyłącz tę opcję."

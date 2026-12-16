@@ -4,5 +4,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PhotonSearchResponseDto(
-    val features: List<PhotonFeatureDto> = emptyList()
+    val features: List<PhotonFeatureDto> = emptyList(),
 )
