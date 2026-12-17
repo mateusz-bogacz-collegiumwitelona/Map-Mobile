@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.domain.model.TripTransportType
@@ -99,7 +100,10 @@ class UserDiscoveryNavigationUiTest {
         }
 
         composeRule.onNodeWithText("Silent Disco").assertIsDisplayed()
-        composeRule.onNodeWithText("Wrocław → Warszawa").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Wrocław → Warszawa")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
