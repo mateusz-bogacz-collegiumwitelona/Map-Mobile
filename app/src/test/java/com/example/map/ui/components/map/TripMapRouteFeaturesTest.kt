@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
 
 class TripMapRouteFeaturesTest {
     private val warsaw = GeoPoint(52.23, 21.01)
@@ -26,12 +27,7 @@ class TripMapRouteFeaturesTest {
                 icon = Icons.Default.Train,
             )
 
-        val feature =
-            listOf(line)
-                .toRouteFeatures()
-                .features()
-                .orEmpty()
-                .single()
+        val (feature, badge) = listOf(line).toRouteFeatures().features().orEmpty()
         val coordinates = (feature.geometry() as LineString).coordinates()
 
         assertEquals(listOf(21.01, 13.40), coordinates.map { it.longitude() })
@@ -39,11 +35,13 @@ class TripMapRouteFeaturesTest {
         assertEquals("#12875A", feature.getStringProperty(ROUTE_COLOR_PROPERTY))
         assertEquals(5f, feature.getNumberProperty(ROUTE_WIDTH_PROPERTY).toFloat())
         assertEquals("DASHED", feature.getStringProperty(ROUTE_PATTERN_PROPERTY))
-        assertEquals(line.toRouteBadge()?.id, feature.getStringProperty(ROUTE_ICON_PROPERTY))
+        assertFalse(feature.hasProperty(ROUTE_ICON_PROPERTY))
+        assertEquals(line.toRouteBadge()?.id, badge.getStringProperty(ROUTE_ICON_PROPERTY))
+        assertEquals(17.205, (badge.geometry() as Point).longitude(), 1e-3)
     }
 
     @Test
-    fun routeWithoutIconHasNoIconProperty() {
+    fun routeWithoutIconHasNoBadge() {
         val line =
             TripMapPolyline(
                 id = "segment-1",

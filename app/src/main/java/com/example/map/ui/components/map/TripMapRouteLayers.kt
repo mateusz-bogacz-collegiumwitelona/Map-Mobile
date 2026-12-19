@@ -57,7 +57,5 @@ private fun createIconLayer(): SymbolLayer =
     SymbolLayer(ROUTE_ICON_LAYER_ID, ROUTE_SOURCE_ID)
         .withFilter(Expression.has(ROUTE_ICON_PROPERTY))
         .withProperties(
-            PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_LINE_CENTER),
             PropertyFactory.iconImage(Expression.get(ROUTE_ICON_PROPERTY)),
-            PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_VIEWPORT),
         )

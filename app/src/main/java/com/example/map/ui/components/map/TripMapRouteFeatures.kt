@@ -1,6 +1,7 @@
 package com.example.map.ui.components.map
 
 import androidx.compose.ui.graphics.toArgb
+import com.example.map.domain.geo.RouteMidpoint
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
@@ -11,9 +12,10 @@ internal const val ROUTE_WIDTH_PROPERTY = "width"
 internal const val ROUTE_PATTERN_PROPERTY = "pattern"
 internal const val ROUTE_ICON_PROPERTY = "icon"
 
-internal fun List<TripMapPolyline>.toRouteFeatures(): FeatureCollection = FeatureCollection.fromFeatures(map { it.toRouteFeature() })
+internal fun List<TripMapPolyline>.toRouteFeatures(): FeatureCollection =
+    FeatureCollection.fromFeatures(flatMap { listOfNotNull(it.toLineFeature(), it.toBadgeFeature()) })
 
-private fun TripMapPolyline.toRouteFeature(): Feature =
+private fun TripMapPolyline.toLineFeature(): Feature =
     Feature
         .fromGeometry(
             LineString.fromLngLats(points.map { it.toMapLibrePoint() }),
@@ -24,5 +26,13 @@ private fun TripMapPolyline.toRouteFeature(): Feature =
             )
             addNumberProperty(ROUTE_WIDTH_PROPERTY, width)
             addStringProperty(ROUTE_PATTERN_PROPERTY, pattern.name)
-            toRouteBadge()?.let { addStringProperty(ROUTE_ICON_PROPERTY, it.id) }
         }
+
+private fun TripMapPolyline.toBadgeFeature(): Feature? {
+    val badge = toRouteBadge() ?: return null
+    val midpoint = RouteMidpoint.of(points) ?: return null
+
+    return Feature
+        .fromGeometry(midpoint.toMapLibrePoint())
+        .apply { addStringProperty(ROUTE_ICON_PROPERTY, badge.id) }
+}
