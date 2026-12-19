@@ -1,12 +1,12 @@
 package com.example.map.ui.components.map
 
 import com.example.map.domain.helper.RouteGeometryCalculator
-import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.geo.GeoPoint
+import com.example.map.domain.model.toTransportType
 import com.example.map.domain.model.trip.PlaceOption
-import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.ui.components.transport.style
 
 private val routeGeometryCalculator = RouteGeometryCalculator()
 
@@ -27,6 +27,9 @@ fun tripSegmentsToMapLines(
         val destinationPoint =
             destination.toValidGeoPointOrNull() ?: return@mapNotNull null
 
+        val transportType = segment.transportType.toTransportType()
+        val style = transportType.style
+
         val savedPoints =
             segment.serverSegmentId
                 ?.let { savedRoutesById[it]?.coordinates }
@@ -35,7 +38,7 @@ fun tripSegmentsToMapLines(
         val points =
             savedPoints ?: routeGeometryCalculator
                 .calculate(
-                    segment.transportType.toGeometryTransportType(),
+                    transportType,
                     originPoint,
                     destinationPoint,
                 ).points
@@ -43,8 +46,9 @@ fun tripSegmentsToMapLines(
         TripMapPolyline(
             id = "segment-${segment.id}",
             points = points,
-            color = segment.transportType.mapColor,
-            width = 5f,
+            color = style.color,
+            pattern = style.linePattern,
+            icon = style.icon,
         )
     }
 }
@@ -86,20 +90,3 @@ private fun PlaceOption.toMapMarker(
         point = GeoPoint(latitude, longitude),
         color = color,
     )
-
-private fun TripTransportType.toGeometryTransportType(): TransportType =
-    when (this) {
-        TripTransportType.CAR -> TransportType.CAR
-        TripTransportType.PLANE -> TransportType.PLANE
-        TripTransportType.TRAIN -> TransportType.TRAIN
-        TripTransportType.OTHER -> TransportType.OTHER
-    }
-
-private val TripTransportType.mapColor: String
-    get() =
-        when (this) {
-            TripTransportType.CAR -> "#168BFF"
-            TripTransportType.PLANE -> "#FFD43B"
-            TripTransportType.TRAIN -> "#32D583"
-            TripTransportType.OTHER -> "#D46BFF"
-        }

@@ -5,6 +5,7 @@ import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.ui.components.transport.style
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -229,6 +230,30 @@ class TripMapDataTest {
             listOf(GeoPoint(52.2297, 21.0122), GeoPoint(52.52, 13.40)),
             lines[1].points,
         )
+    }
+
+    @Test
+    fun linesUseTheStyleOfTheirTransportType() {
+        val warsaw = place("warsaw", "Warszawa", 52.23, 21.01)
+        val berlin = place("berlin", "Berlin", 52.52, 13.40)
+
+        val segments =
+            TripTransportType.entries.mapIndexed { index, type ->
+                TripSegmentDraft(
+                    id = index.toLong(),
+                    origin = warsaw,
+                    destination = berlin,
+                    transportType = type,
+                )
+            }
+
+        val lines = tripSegmentsToMapLines(segments, savedRouteSegments = emptyList())
+
+        TripTransportType.entries.zip(lines).forEach { (type, line) ->
+            assertEquals(type.style.color, line.color)
+            assertEquals(type.style.linePattern, line.pattern)
+            assertEquals(type.style.icon, line.icon)
+        }
     }
 
     private fun place(

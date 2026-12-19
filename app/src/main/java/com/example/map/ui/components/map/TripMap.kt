@@ -441,7 +441,9 @@ private fun MapLibreSurface(
         source.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
-    LaunchedEffect(mapLibreMap, loadedStyle, polylines, markers, polygons) {
+    val routeBadgeImages = rememberRouteBadgeImages(polylines)
+
+    LaunchedEffect(mapLibreMap, loadedStyle, polylines, markers, polygons, routeBadgeImages) {
         val map = mapLibreMap ?: return@LaunchedEffect
         val style = loadedStyle ?: return@LaunchedEffect
 
@@ -463,17 +465,16 @@ private fun MapLibreSurface(
             layerId: String,
             layer: Layer,
         ) {
-            val linePrefix = OVERLAY_ID_PREFIX + "-line-layer-"
             val markerPrefix = OVERLAY_ID_PREFIX + "-marker-layer-"
             val belowLayerId =
                 when {
                     layerId.startsWith(OVERLAY_ID_PREFIX + "-polygon-layer-") ->
                         style.layers
                             .firstOrNull {
-                                it.id.startsWith(linePrefix) || it.id.startsWith(markerPrefix)
+                                it.id.startsWith(ROUTE_LAYER_ID_PREFIX) || it.id.startsWith(markerPrefix)
                             }?.id
 
-                    layerId.startsWith(linePrefix) ->
+                    layerId.startsWith(ROUTE_LAYER_ID_PREFIX) ->
                         style.layers.firstOrNull { it.id.startsWith(markerPrefix) }?.id
 
                     else -> null
@@ -527,49 +528,23 @@ private fun MapLibreSurface(
             newOverlayIds += layerId to sourceId
         }
 
-        polylines.forEachIndexed { index, line ->
-            if (
-                line.points.size < 2 ||
-                line.points.any { !it.isValidForMap() }
-            ) {
-                if (line.points.isNotEmpty()) {
+        val drawablePolylines =
+            polylines.filter { line ->
+                val isDrawable =
+                    line.points.size >= 2 && line.points.all { it.isValidForMap() }
+
+                if (!isDrawable && line.points.isNotEmpty()) {
                     Log.e("TripMap", "Skipping polyline with invalid or insufficient points.")
                 }
-                return@forEachIndexed
+
+                isDrawable
             }
 
-            val points = line.points.map { it.toMapLibrePoint() }
-            if (points.size < 2) return@forEachIndexed
+        routeBadgeImages.forEach { (id, image) -> style.addImage(id, image) }
+        upsertSource(ROUTE_SOURCE_ID, drawablePolylines.toRouteFeatures())
 
-            val sourceId = "$OVERLAY_ID_PREFIX-line-source-$index"
-            val layerId = "$OVERLAY_ID_PREFIX-line-layer-$index"
-            val data =
-                FeatureCollection.fromFeatures(
-                    arrayOf(Feature.fromGeometry(LineString.fromLngLats(points))),
-                )
-            upsertSource(sourceId, data)
-
-            val existingLayer = style.getLayer(layerId)
-            if (existingLayer is LineLayer) {
-                existingLayer.setProperties(
-                    PropertyFactory.lineColor(line.color),
-                    PropertyFactory.lineWidth(line.width),
-                    PropertyFactory.lineCap("round"),
-                    PropertyFactory.lineJoin("round"),
-                )
-            } else {
-                if (existingLayer != null) style.removeLayer(existingLayer)
-                addLayerInOverlayOrder(
-                    layerId,
-                    LineLayer(layerId, sourceId).withProperties(
-                        PropertyFactory.lineColor(line.color),
-                        PropertyFactory.lineWidth(line.width),
-                        PropertyFactory.lineCap("round"),
-                        PropertyFactory.lineJoin("round"),
-                    ),
-                )
-            }
-            newOverlayIds += layerId to sourceId
+        if (style.getLayer(ROUTE_OUTLINE_LAYER_ID) == null) {
+            createRouteLayers().forEach { addLayerInOverlayOrder(it.id, it) }
         }
 
         markers.forEachIndexed { index, marker ->
@@ -755,7 +730,7 @@ private fun fitMapToPoints(
     }
 }
 
-private fun GeoPoint.toMapLibrePoint(): Point = Point.fromLngLat(longitude, latitude)
+internal fun GeoPoint.toMapLibrePoint(): Point = Point.fromLngLat(longitude, latitude)
 
 private fun GeoPoint.isValidForMap(): Boolean =
     latitude.isFinite() &&

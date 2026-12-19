@@ -20,12 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Commute
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,7 +47,7 @@ import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.TripSummary
 import com.example.map.domain.model.trip.TripsError
 import com.example.map.ui.components.PrimaryButton
-import com.example.map.ui.theme.BackgroundDark
+import com.example.map.ui.components.transport.style
 import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.ErrorRed
@@ -281,13 +276,13 @@ fun TripCard(
                         modifier =
                             Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(BackgroundDark)
+                                .background(type.style.color)
                                 .padding(6.dp),
                     ) {
                         Icon(
-                            imageVector = type.toIcon(),
+                            imageVector = type.style.icon,
                             contentDescription = type.toContentDescription(),
-                            tint = ButtonLight,
+                            tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -434,14 +429,6 @@ private fun formatDateRange(
     val end = endDate?.substringBefore("T")
     return if (end.isNullOrBlank() || end == start) start else "$start – $end"
 }
-
-private fun TransportType.toIcon(): ImageVector =
-    when (this) {
-        TransportType.CAR -> Icons.Default.DirectionsCar
-        TransportType.PLANE -> Icons.Default.Flight
-        TransportType.TRAIN -> Icons.Default.Train
-        TransportType.OTHER -> Icons.Default.Commute
-    }
 
 private fun TransportType.toContentDescription(): String =
     when (this) {
