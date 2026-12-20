@@ -54,7 +54,7 @@ class FakeUserRepository :
         searchTerm: String,
         pageNumber: Int?,
         pageSize: Int?,
-    ): UserSearchResult {
+        ): UserSearchResult {
         calls +=
             RecordedUserSearchCall(
                 searchTerm = searchTerm,

@@ -243,3 +243,14 @@ tasks.matching { it.name == "ktlintCheck" }.configureEach {
 tasks.matching { it.name == "testDevelopmentDebugUnitTest" }.configureEach {
     mustRunAfter("ktlintCheck")
 }
+
+tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.KtLintCheckTask>().configureEach {
+    if (name == "ktlintTestSourceSetCheck") {
+        source("src/sharedTest/java")
+    }
+}
+tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.KtLintFormatTask>().configureEach {
+    if (name == "ktlintTestSourceSetFormat") {
+        source("src/sharedTest/java")
+    }
+}
