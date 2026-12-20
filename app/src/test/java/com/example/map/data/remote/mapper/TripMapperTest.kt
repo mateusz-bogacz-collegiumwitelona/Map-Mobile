@@ -1,10 +1,17 @@
 package com.example.map.data.remote.mapper
 
+import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
+import com.example.map.data.remote.dto.response.trip.TripDetailsSegmentResponse
+import com.example.map.data.remote.dto.response.trip.TripPointResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteCoordinateResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteSegmentResponse
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.geo.GeoPoint
+import com.example.map.domain.model.trip.TripDraft
+import com.example.map.domain.model.trip.TripWaypoint
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,4 +76,80 @@ class TripMapperTest {
         )
         assertEquals(TripTransportType.TRAIN, result.segments[1].transportType)
     }
+
+    @Test
+    fun readsWaypointsFromDetailsInOrder() {
+        val waypoints =
+            detailsResponse(
+                TripRouteCoordinateResponse(50.8661, 20.6286),
+                TripRouteCoordinateResponse(50.0614, 19.9372),
+            ).toDomain()
+                .draft
+                .segments
+                .single()
+                .waypoints
+
+        assertEquals(
+            listOf(
+                TripWaypoint(id = 1L, point = GeoPoint(50.8661, 20.6286)),
+                TripWaypoint(id = 2L, point = GeoPoint(50.0614, 19.9372)),
+            ),
+            waypoints,
+        )
+    }
+
+    @Test
+    fun sendsTheSameWaypointsBackWhenTheTripIsEdited() {
+        val request =
+            detailsResponse(
+                TripRouteCoordinateResponse(50.866077, 20.628568),
+                TripRouteCoordinateResponse(50.0614, 19.9372),
+            ).toDomain().draft.toRequest()
+
+        assertEquals(
+            """[{"latitude":50.866077,"longitude":20.628568},{"latitude":50.0614,"longitude":19.9372}]""",
+            Json.encodeToString(request.segments.single().waypoints),
+        )
+    }
+
+    @Test
+    fun sendsNoWaypointsForOtherTransportTypesOrEmptyLists() {
+        val segment =
+            detailsResponse(TripRouteCoordinateResponse(50.8661, 20.6286))
+                .toDomain()
+                .draft.segments
+                .single()
+        val draft =
+            TripDraft(
+                title = "Wyjazd",
+                description = null,
+                startDateMillis = 0L,
+                endDateMillis = null,
+                segments =
+                    listOf(
+                        segment.copy(transportType = TripTransportType.TRAIN),
+                        segment.copy(waypoints = emptyList()),
+                    ),
+            )
+
+        assertEquals(listOf(null, null), draft.toRequest().segments.map { it.waypoints })
+    }
+
+    private fun detailsResponse(vararg waypoints: TripRouteCoordinateResponse) =
+        TripDetailsResponse(
+            id = "trip-1",
+            title = "Wyjazd",
+            startDate = "2026-05-01T00:00:00Z",
+            segments =
+                listOf(
+                    TripDetailsSegmentResponse(
+                        orderIndex = 0,
+                        segmentId = "segment-1",
+                        transportType = "Car",
+                        origin = TripPointResponse("1", "Warszawa", 52.2297, 21.0122),
+                        destination = TripPointResponse("2", "Zakopane", 49.2992, 19.9496),
+                        waypoints = waypoints.toList(),
+                    ),
+                ),
+        )
 }

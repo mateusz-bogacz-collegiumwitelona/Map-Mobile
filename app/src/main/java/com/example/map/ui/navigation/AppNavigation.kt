@@ -380,6 +380,9 @@ fun AppNavigation(
                         tripManagerViewModel::onTransportTypeChange,
                     onOpenPlacePicker =
                         tripManagerViewModel::openPlacePicker,
+                    onAddWaypoint = tripManagerViewModel::openWaypointPicker,
+                    onRemoveWaypoint = tripManagerViewModel::removeWaypoint,
+                    onMoveWaypoint = tripManagerViewModel::moveWaypoint,
                     onClosePlacePicker =
                         tripManagerViewModel::closePlacePicker,
                     onPlaceQueryChange =

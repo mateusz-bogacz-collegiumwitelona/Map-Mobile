@@ -1,12 +1,15 @@
 package com.example.map.domain.session
 
 import com.example.map.domain.model.TripSummary
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.PlaceResolutionResult
 import com.example.map.domain.model.trip.PlaceSearchResult
+import com.example.map.domain.model.trip.TownNameResult
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
+import com.example.map.domain.model.trip.TripSaveResult
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.repository.PlaceSearchRepository
@@ -20,6 +23,8 @@ class TripSession(
 
     suspend fun resolvePlace(place: PlaceOption): PlaceResolutionResult = placeSearchRepository.resolve(place)
 
+    suspend fun findTownName(point: GeoPoint): TownNameResult = placeSearchRepository.findTownName(point)
+
     suspend fun getTrips(
         searchTerm: String? = null,
         sortBy: String = "startDate",
@@ -30,16 +35,12 @@ class TripSession(
 
     suspend fun getTripRoutes(year: Int? = null): List<TripRoute> = tripRepository.getTripRoutes(year)
 
-    suspend fun createTrip(trip: TripDraft) {
-        tripRepository.createTrip(trip)
-    }
+    suspend fun createTrip(trip: TripDraft): TripSaveResult = tripRepository.createTrip(trip)
 
     suspend fun updateTrip(
         tripId: String,
         trip: TripDraft,
-    ) {
-        tripRepository.updateTrip(tripId, trip)
-    }
+    ): TripSaveResult = tripRepository.updateTrip(tripId, trip)
 
     suspend fun deleteTrip(tripId: String) {
         tripRepository.deleteTrip(tripId)

@@ -1,12 +1,18 @@
 package com.example.map.ui.components.map
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.example.map.domain.helper.RouteGeometryCalculator
 import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.toTransportType
 import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.ui.components.transport.style
+
+private const val WAYPOINT_MARKER_RADIUS = 5f
+private const val APPROXIMATE_ROUTE_LIGHTENING = 0.55f
 
 private val routeGeometryCalculator = RouteGeometryCalculator()
 
@@ -30,23 +36,32 @@ fun tripSegmentsToMapLines(
         val transportType = segment.transportType.toTransportType()
         val style = transportType.style
 
-        val savedPoints =
+        val savedRoute =
             segment.serverSegmentId
-                ?.let { savedRoutesById[it]?.coordinates }
-                ?.takeIf { it.size >= 2 }
+                ?.let { savedRoutesById[it] }
+                ?.takeIf { it.coordinates.size >= 2 }
 
         val points =
-            savedPoints ?: routeGeometryCalculator
+            savedRoute?.coordinates ?: routeGeometryCalculator
                 .calculate(
                     transportType,
                     originPoint,
                     destinationPoint,
+                    segment.waypoints.map { it.point },
                 ).points
+
+        val isApproximate =
+            transportType == TransportType.CAR && savedRoute?.isFallbackRoute != false
 
         TripMapPolyline(
             id = "segment-${segment.id}",
             points = points,
-            color = style.color,
+            color =
+                if (isApproximate) {
+                    lerp(style.color, Color.White, APPROXIMATE_ROUTE_LIGHTENING)
+                } else {
+                    style.color
+                },
             pattern = style.linePattern,
             icon = style.icon,
         )
@@ -69,9 +84,21 @@ fun tripSegmentsToMapMarkers(segments: List<TripSegmentDraft>): List<TripMapMark
             }.distinctBy { (place, _) -> place.id }
             .filter { (place, _) -> place.toValidGeoPointOrNull() != null }
 
-    return places.mapIndexed { index, (place, color) ->
-        place.toMapMarker(index, color)
-    }
+    val waypointMarkers =
+        segments.flatMap { segment ->
+            segment.waypoints.map { waypoint ->
+                TripMapMarker(
+                    id = "waypoint-${segment.id}-${waypoint.id}",
+                    point = waypoint.point,
+                    radius = WAYPOINT_MARKER_RADIUS,
+                )
+            }
+        }
+
+    return waypointMarkers +
+        places.mapIndexed { index, (place, color) ->
+            place.toMapMarker(index, color)
+        }
 }
 
 private fun PlaceOption.toValidGeoPointOrNull(): GeoPoint? {

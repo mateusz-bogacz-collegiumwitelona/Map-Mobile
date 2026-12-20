@@ -11,6 +11,7 @@ class RouteGeometryCalculator {
         transportType: TransportType,
         origin: GeoPoint,
         destination: GeoPoint,
+        waypoints: List<GeoPoint> = emptyList(),
     ): RouteGeometry {
         val distanceKm = GeoDistance.haversineKm(origin, destination)
 
@@ -29,12 +30,18 @@ class RouteGeometryCalculator {
                     isFallbackRoute = false,
                 )
 
-            TransportType.CAR ->
+            TransportType.CAR -> {
+                val points = listOf(origin) + waypoints + destination
+
                 RouteGeometry(
-                    points = listOf(origin, destination),
-                    distanceKm = distanceKm,
+                    points = points,
+                    distanceKm =
+                        points.zipWithNext().sumOf { (from, to) ->
+                            GeoDistance.haversineKm(from, to)
+                        },
                     isFallbackRoute = true,
                 )
+            }
         }
     }
 }

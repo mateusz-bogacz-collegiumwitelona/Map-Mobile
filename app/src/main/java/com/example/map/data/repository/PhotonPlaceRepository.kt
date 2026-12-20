@@ -1,14 +1,17 @@
 package com.example.map.data.repository
 
 import com.example.map.data.remote.dto.request.trip.ResolvePlaceRequestDto
+import com.example.map.data.remote.dto.response.trip.PhotonPropertiesDto
 import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.mapper.PhotonMapper
 import com.example.map.data.remote.service.PhotonApi
 import com.example.map.data.remote.service.PlaceApi
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.PlaceResolutionResult
 import com.example.map.domain.model.trip.PlaceSearchError
 import com.example.map.domain.model.trip.PlaceSearchResult
+import com.example.map.domain.model.trip.TownNameResult
 import com.example.map.domain.repository.PlaceSearchRepository
 import com.example.map.domain.validation.PlaceValidation
 import kotlinx.coroutines.CancellationException
@@ -72,6 +75,26 @@ class PhotonPlaceRepository
                 PlaceResolutionResult.Failure(exception.toPlaceSearchErrorOrRethrow())
             }
 
+        override suspend fun findTownName(point: GeoPoint): TownNameResult =
+            try {
+                val response = photonApi.reverse(point.latitude, point.longitude)
+
+                if (response.isSuccessful) {
+                    response
+                        .body()
+                        ?.features
+                        ?.firstNotNullOfOrNull { it.properties?.townName() }
+                        ?.let { TownNameResult.Success(it) }
+                        ?: TownNameResult.Empty
+                } else {
+                    TownNameResult.Failure
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                TownNameResult.Failure
+            }
+
         private fun Exception.toPlaceSearchErrorOrRethrow(): PlaceSearchError =
             when (this) {
                 is CancellationException -> throw this
@@ -79,6 +102,11 @@ class PhotonPlaceRepository
                 is IOException -> PlaceSearchError.NETWORK
                 else -> PlaceSearchError.UNKNOWN
             }
+
+        private fun PhotonPropertiesDto.townName(): String? =
+            (city ?: name.takeIf { type == PHOTON_TOWN_TYPE })
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
 
         private fun PlaceOption.toRequest() =
             ResolvePlaceRequestDto(
@@ -113,5 +141,6 @@ class PhotonPlaceRepository
 
         private companion object {
             const val HTTP_TOO_MANY_REQUESTS = 429
+            const val PHOTON_TOWN_TYPE = "city"
         }
     }

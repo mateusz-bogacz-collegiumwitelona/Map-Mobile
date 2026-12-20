@@ -1,8 +1,10 @@
 package com.example.map.testing
 
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.PlaceResolutionResult
 import com.example.map.domain.model.trip.PlaceSearchResult
+import com.example.map.domain.model.trip.TownNameResult
 import com.example.map.domain.repository.PlaceSearchRepository
 
 class FakePlaceSearchRepository : PlaceSearchRepository {
@@ -15,6 +17,9 @@ class FakePlaceSearchRepository : PlaceSearchRepository {
 
     var resolveHandler: (suspend (PlaceOption) -> PlaceResolutionResult)? = null
     var defaultResolveResult: PlaceResolutionResult? = null
+
+    val townResults = mutableMapOf<GeoPoint, TownNameResult>()
+    val townLookups = mutableListOf<GeoPoint>()
 
     override suspend fun search(query: String): PlaceSearchResult {
         searchCalls += 1
@@ -29,5 +34,11 @@ class FakePlaceSearchRepository : PlaceSearchRepository {
         return resolveHandler?.invoke(place)
             ?: defaultResolveResult
             ?: PlaceResolutionResult.Success(place)
+    }
+
+    override suspend fun findTownName(point: GeoPoint): TownNameResult {
+        townLookups += point
+
+        return townResults[point] ?: TownNameResult.Empty
     }
 }

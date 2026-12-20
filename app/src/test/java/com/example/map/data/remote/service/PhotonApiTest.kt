@@ -52,6 +52,34 @@ class PhotonApiTest {
             assertTrue(request.path.orEmpty().contains("Wroc%C5%82aw"))
         }
 
+    @Test
+    fun readsTheCityOfTheNearestAddress() =
+        runTest {
+            mockWebServer.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody("""{"features":[{"properties":{"name":"Zamek Wawel","city":"Kraków"}}]}"""),
+            )
+
+            val response = photonApi().reverse(latitude = 50.0544, longitude = 19.9354)
+
+            val url = mockWebServer.takeRequest().requestUrl
+            assertEquals("/reverse", url?.encodedPath)
+            assertEquals("50.0544", url?.queryParameter("lat"))
+            assertEquals("19.9354", url?.queryParameter("lon"))
+            assertEquals("5", url?.queryParameter("limit"))
+            assertEquals(
+                "Kraków",
+                response
+                    .body()
+                    ?.features
+                    ?.single()
+                    ?.properties
+                    ?.city,
+            )
+        }
+
     private fun photonApi(): PhotonApi {
         val retrofit: Retrofit =
             NetworkModule
