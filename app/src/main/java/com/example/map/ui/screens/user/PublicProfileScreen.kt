@@ -50,6 +50,7 @@ fun PublicProfileScreen(
     uiState: PublicProfileUiState,
     onBackClick: () -> Unit,
     onRetryClick: () -> Unit,
+    onRefresh: () -> Unit = {},
     onViewTripClick: (tripId: String) -> Unit,
     onProfileClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
@@ -110,13 +111,15 @@ fun PublicProfileScreen(
             }
         }
 
-        ProfileDetailsSection(
-            isReadOnly = true,
-            displayName = displayName,
-            initials = initials,
-            bio = uiState.profile?.bio,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        if (!uiState.isUnavailable) {
+            ProfileDetailsSection(
+                isReadOnly = true,
+                displayName = displayName,
+                initials = initials,
+                bio = uiState.profile?.bio,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
 
         Box(
             modifier =
@@ -148,6 +151,7 @@ fun PublicProfileScreen(
                     ProfileContent(
                         uiState = uiState,
                         onRetryClick = onRetryClick,
+                        onRefresh = onRefresh,
                         onViewTripClick = onViewTripClick,
                     )
             }
@@ -159,6 +163,7 @@ fun PublicProfileScreen(
 private fun ProfileContent(
     uiState: PublicProfileUiState,
     onRetryClick: () -> Unit,
+    onRefresh: () -> Unit,
     onViewTripClick: (tripId: String) -> Unit,
 ) {
     Column(
@@ -210,7 +215,7 @@ private fun ProfileContent(
         TripListSection(
             uiState = uiState.tripsUiState,
             isReadOnly = true,
-            onRefresh = onRetryClick,
+            onRefresh = onRefresh,
             onLoadMore = {},
             onRetry = onRetryClick,
             onViewOnMapClick = onViewTripClick,

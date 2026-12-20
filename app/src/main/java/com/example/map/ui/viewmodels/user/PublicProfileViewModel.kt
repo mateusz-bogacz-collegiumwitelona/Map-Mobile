@@ -9,6 +9,7 @@ import com.example.map.domain.model.user.PublicTripsResult
 import com.example.map.domain.session.PublicProfileSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,8 +32,7 @@ class PublicProfileViewModel
 
         fun loadProfile(userId: String) {
             if (userId.isBlank()) {
-                loadJobs.forEach { it.cancel() }
-                loadJobs.clear()
+                cancelLoads()
                 loadToken++
                 loadedUserId = null
                 _uiState.value =
@@ -42,119 +42,176 @@ class PublicProfileViewModel
                 return
             }
 
-            if (userId == loadedUserId && _uiState.value.isLoading) return
+            val state = _uiState.value
+            if (userId == loadedUserId && (state.isLoading || state.isRefreshing)) return
 
             loadedUserId = userId
-            startLoad(
+            startFullLoad(
                 userId = userId,
-                loadProfile = true,
-                loadTrips = true,
-                loadCountries = true,
                 reset = true,
+                refreshing = false,
+            )
+        }
+
+        fun refresh() {
+            val userId = loadedUserId ?: return
+            val state = _uiState.value
+            if (state.isLoading || state.isRefreshing) return
+
+            startFullLoad(
+                userId = userId,
+                reset = false,
+                refreshing = true,
             )
         }
 
         fun retry() {
             val userId = loadedUserId ?: return
             val state = _uiState.value
+            if (state.isLoading || state.isRefreshing) return
 
-            val reloadProfile =
-                state.profileError != null ||
-                    state.profile == null ||
-                    state.isLoadingProfile
-            val reloadTrips = state.tripsError != null || state.isLoadingTrips
-            val reloadCountries =
-                state.countriesError != null ||
-                    state.isLoadingCountries
+            if (state.profileError != null || state.profile == null) {
+                startFullLoad(
+                    userId = userId,
+                    reset = false,
+                    refreshing = false,
+                )
+                return
+            }
 
-            if (!reloadProfile && !reloadTrips && !reloadCountries) return
+            val reloadTrips = state.tripsError != null
+            val reloadCountries = state.countriesError != null
+            if (!reloadTrips && !reloadCountries) return
 
-            startLoad(
+            startSectionLoad(
                 userId = userId,
-                loadProfile = reloadProfile,
-                loadTrips = reloadTrips,
-                loadCountries = reloadCountries,
-                reset = false,
+                reloadTrips = reloadTrips,
+                reloadCountries = reloadCountries,
             )
         }
 
-        private fun startLoad(
+        private fun startFullLoad(
             userId: String,
-            loadProfile: Boolean,
-            loadTrips: Boolean,
-            loadCountries: Boolean,
             reset: Boolean,
+            refreshing: Boolean,
         ) {
-            loadJobs.forEach { it.cancel() }
-            loadJobs.clear()
+            cancelLoads()
 
             val token = ++loadToken
 
             _uiState.update { current ->
                 if (reset) {
                     PublicProfileUiState(
-                        isLoadingProfile = loadProfile,
-                        isLoadingTrips = loadTrips,
-                        isLoadingCountries = loadCountries,
+                        isLoadingProfile = true,
+                        isRefreshing = refreshing,
                     )
                 } else {
                     current.copy(
-                        isLoadingProfile = loadProfile,
-                        isLoadingTrips = loadTrips,
-                        isLoadingCountries = loadCountries,
-                        profileError = if (loadProfile) null else current.profileError,
-                        profileErrorMessage =
-                            if (loadProfile) {
-                                null
-                            } else {
-                                current.profileErrorMessage
-                            },
-                        tripsError = if (loadTrips) null else current.tripsError,
-                        tripsErrorMessage =
-                            if (loadTrips) {
-                                null
-                            } else {
-                                current.tripsErrorMessage
-                            },
-                        countriesError = if (loadCountries) null else current.countriesError,
+                        isLoadingProfile = true,
+                        isLoadingTrips = false,
+                        isLoadingCountries = false,
+                        isRefreshing = refreshing,
+                        profileError = null,
+                        profileErrorMessage = null,
+                        tripsError = null,
+                        tripsErrorMessage = null,
+                        countriesError = null,
                     )
                 }
             }
 
-            if (loadProfile) {
-                loadJobs += viewModelScope.launch { loadProfileData(userId, token) }
+            val job =
+                viewModelScope.launch {
+                    when (val result = session.getProfile(userId)) {
+                        is PublicProfileResult.Failure ->
+                            applyProfileFailure(
+                                token = token,
+                                error = result.error,
+                                message = result.message,
+                            )
+
+                        is PublicProfileResult.Success -> {
+                            val profile = result.profile
+                            if (!profile.isPublic) {
+                                applyProfileFailure(
+                                    token = token,
+                                    error = PublicProfileError.UNAVAILABLE,
+                                    message = null,
+                                )
+                            } else {
+                                applyIfCurrent(token) { state ->
+                                    state.copy(
+                                        profile = profile,
+                                        isLoadingProfile = false,
+                                        isLoadingTrips = true,
+                                        isLoadingCountries = true,
+                                        profileError = null,
+                                        profileErrorMessage = null,
+                                    )
+                                }
+                                coroutineScope {
+                                    launch { loadTripsData(userId, token) }
+                                    launch { loadCountriesData(userId, token) }
+                                }
+                            }
+                        }
+                    }
+                }
+            loadJobs += job
+        }
+
+        private fun startSectionLoad(
+            userId: String,
+            reloadTrips: Boolean,
+            reloadCountries: Boolean,
+        ) {
+            cancelLoads()
+
+            val token = ++loadToken
+
+            _uiState.update { current ->
+                current.copy(
+                    isLoadingTrips = reloadTrips,
+                    isLoadingCountries = reloadCountries,
+                    tripsError = if (reloadTrips) null else current.tripsError,
+                    tripsErrorMessage =
+                        if (reloadTrips) {
+                            null
+                        } else {
+                            current.tripsErrorMessage
+                        },
+                    countriesError = if (reloadCountries) null else current.countriesError,
+                )
             }
-            if (loadTrips) {
+
+            if (reloadTrips) {
                 loadJobs += viewModelScope.launch { loadTripsData(userId, token) }
             }
-            if (loadCountries) {
+            if (reloadCountries) {
                 loadJobs += viewModelScope.launch { loadCountriesData(userId, token) }
             }
         }
 
-        private suspend fun loadProfileData(
-            userId: String,
+        private fun applyProfileFailure(
             token: Int,
+            error: PublicProfileError,
+            message: String?,
         ) {
-            when (val result = session.getProfile(userId)) {
-                is PublicProfileResult.Success ->
-                    applyIfCurrent(token) { state ->
-                        state.copy(
-                            profile = result.profile,
-                            isLoadingProfile = false,
-                            profileError = null,
-                            profileErrorMessage = null,
-                        )
-                    }
-
-                is PublicProfileResult.Failure ->
-                    applyIfCurrent(token) { state ->
-                        state.copy(
-                            isLoadingProfile = false,
-                            profileError = result.error,
-                            profileErrorMessage = result.message,
-                        )
-                    }
+            applyIfCurrent(token) { state ->
+                state.copy(
+                    profile = null,
+                    trips = emptyList(),
+                    visitedCountries = emptyList(),
+                    isLoadingProfile = false,
+                    isLoadingTrips = false,
+                    isLoadingCountries = false,
+                    isRefreshing = false,
+                    profileError = error,
+                    profileErrorMessage = message,
+                    tripsError = null,
+                    tripsErrorMessage = null,
+                    countriesError = null,
+                )
             }
         }
 
@@ -165,21 +222,23 @@ class PublicProfileViewModel
             when (val result = session.getTrips(userId)) {
                 is PublicTripsResult.Success ->
                     applyIfCurrent(token) { state ->
-                        state.copy(
-                            trips = result.trips,
-                            isLoadingTrips = false,
-                            tripsError = null,
-                            tripsErrorMessage = null,
-                        )
+                        state
+                            .copy(
+                                trips = result.trips,
+                                isLoadingTrips = false,
+                                tripsError = null,
+                                tripsErrorMessage = null,
+                            ).finishRefreshIfIdle()
                     }
 
                 is PublicTripsResult.Failure ->
                     applyIfCurrent(token) { state ->
-                        state.copy(
-                            isLoadingTrips = false,
-                            tripsError = result.error,
-                            tripsErrorMessage = result.message,
-                        )
+                        state
+                            .copy(
+                                isLoadingTrips = false,
+                                tripsError = result.error,
+                                tripsErrorMessage = result.message,
+                            ).finishRefreshIfIdle()
                     }
             }
         }
@@ -191,22 +250,36 @@ class PublicProfileViewModel
             when (val result = session.getVisitedCountries(userId)) {
                 is PublicCountriesResult.Success ->
                     applyIfCurrent(token) { state ->
-                        state.copy(
-                            visitedCountries = result.countries,
-                            isLoadingCountries = false,
-                            countriesError = null,
-                        )
+                        state
+                            .copy(
+                                visitedCountries = result.countries,
+                                isLoadingCountries = false,
+                                countriesError = null,
+                            ).finishRefreshIfIdle()
                     }
 
                 is PublicCountriesResult.Failure ->
                     applyIfCurrent(token) { state ->
-                        state.copy(
-                            isLoadingCountries = false,
-                            countriesError = result.error,
-                        )
+                        state
+                            .copy(
+                                isLoadingCountries = false,
+                                countriesError = result.error,
+                            ).finishRefreshIfIdle()
                     }
             }
         }
+
+        private fun cancelLoads() {
+            loadJobs.forEach { it.cancel() }
+            loadJobs.clear()
+        }
+
+        private fun PublicProfileUiState.finishRefreshIfIdle(): PublicProfileUiState =
+            if (!isLoadingProfile && !isLoadingTrips && !isLoadingCountries) {
+                copy(isRefreshing = false)
+            } else {
+                this
+            }
 
         private inline fun applyIfCurrent(
             token: Int,

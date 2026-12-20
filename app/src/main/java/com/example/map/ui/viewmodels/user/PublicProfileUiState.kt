@@ -14,6 +14,7 @@ data class PublicProfileUiState(
     val isLoadingProfile: Boolean = false,
     val isLoadingTrips: Boolean = false,
     val isLoadingCountries: Boolean = false,
+    val isRefreshing: Boolean = false,
     val profileError: PublicProfileError? = null,
     val profileErrorMessage: String? = null,
     val tripsError: PublicProfileError? = null,
@@ -21,11 +22,12 @@ data class PublicProfileUiState(
     val countriesError: PublicProfileError? = null,
 ) {
     val isLoading: Boolean
-        get() = isLoadingProfile || isLoadingTrips
+        get() = isLoadingProfile || isLoadingTrips || isLoadingCountries || isRefreshing
 
     val isUnavailable: Boolean
         get() =
             profileError == PublicProfileError.UNAVAILABLE ||
+                profile?.isPublic == false ||
                 tripsError == PublicProfileError.UNAVAILABLE
 
     val tripCount: Int
@@ -45,6 +47,7 @@ data class PublicProfileUiState(
             TripsUiState(
                 items = trips.map { it.toSummary() },
                 isLoading = isLoadingTrips,
+                isRefreshing = isRefreshing,
                 error = tripsError?.toTripsError(),
                 errorMessage = tripsErrorMessage,
             )

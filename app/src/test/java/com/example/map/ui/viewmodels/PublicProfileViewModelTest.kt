@@ -2,7 +2,7 @@ package com.example.map.ui.viewmodels
 
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.PublicTrip
-import com.example.map.domain.model.trip.PublicTripSegment
+import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.VisitedCountrySummary
 import com.example.map.domain.model.user.PublicCountriesResult
 import com.example.map.domain.model.user.PublicProfileError
@@ -56,6 +56,7 @@ class PublicProfileViewModelTest {
                         firstName = "Jan",
                         lastName = "Kowalski",
                         bio = "Podróżnik",
+                        isPublic = true,
                     ),
                 )
             }
@@ -120,6 +121,109 @@ class PublicProfileViewModelTest {
             assertTrue(state.isUnavailable)
             assertEquals(PublicProfileError.UNAVAILABLE, state.profileError)
             assertFalse(state.isLoading)
+            assertTrue(repository.tripsCalls.isEmpty())
+            assertTrue(repository.countriesCalls.isEmpty())
+        }
+
+    @Test
+    fun privateProfileFromSuccessResponseIsUnavailableWithoutLoadingSections() =
+        runTest(dispatcher) {
+            repository.profileResultProvider = {
+                PublicProfileResult.Success(
+                    PublicUserProfile(
+                        id = it,
+                        firstName = "Jan",
+                        lastName = "Kowalski",
+                        bio = "Prywatny",
+                        isPublic = false,
+                    ),
+                )
+            }
+
+            val viewModel = createViewModel()
+            viewModel.loadProfile("user-1")
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertTrue(state.isUnavailable)
+            assertNull(state.profile)
+            assertEquals(PublicProfileError.UNAVAILABLE, state.profileError)
+            assertFalse(state.isLoading)
+            assertTrue(repository.tripsCalls.isEmpty())
+            assertTrue(repository.countriesCalls.isEmpty())
+        }
+
+    @Test
+    fun profileIsFetchedBeforeTripsAndCountries() =
+        runTest(dispatcher) {
+            val profileGate = CompletableDeferred<Unit>()
+            repository.profileGateProvider = { profileGate }
+
+            val viewModel = createViewModel()
+            viewModel.loadProfile("user-1")
+            runCurrent()
+
+            assertEquals(listOf("user-1"), repository.profileCalls)
+            assertTrue(repository.tripsCalls.isEmpty())
+            assertTrue(repository.countriesCalls.isEmpty())
+            assertTrue(viewModel.uiState.value.isLoadingProfile)
+
+            profileGate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf("user-1"), repository.tripsCalls)
+            assertEquals(listOf("user-1"), repository.countriesCalls)
+            assertFalse(viewModel.uiState.value.isLoading)
+        }
+
+    @Test
+    fun loadProfileWhileOnlyCountriesAreLoadingDoesNotRestartRequests() =
+        runTest(dispatcher) {
+            val countriesGate = CompletableDeferred<Unit>()
+            repository.countriesGateProvider = { countriesGate }
+
+            val viewModel = createViewModel()
+            viewModel.loadProfile("user-1")
+            runCurrent()
+
+            assertTrue(viewModel.uiState.value.isLoadingCountries)
+            assertEquals(listOf("user-1"), repository.profileCalls)
+            assertEquals(listOf("user-1"), repository.tripsCalls)
+            assertEquals(listOf("user-1"), repository.countriesCalls)
+
+            viewModel.loadProfile("user-1")
+            runCurrent()
+
+            assertEquals(1, repository.profileCalls.size)
+            assertEquals(1, repository.tripsCalls.size)
+            assertEquals(1, repository.countriesCalls.size)
+
+            countriesGate.complete(Unit)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isLoadingCountries)
+        }
+
+    @Test
+    fun refreshAfterSuccessfulLoadReloadsAllSections() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.loadProfile("user-1")
+            advanceUntilIdle()
+
+            assertEquals(1, repository.profileCalls.size)
+            assertEquals(1, repository.tripsCalls.size)
+            assertEquals(1, repository.countriesCalls.size)
+
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            assertEquals(2, repository.profileCalls.size)
+            assertEquals(2, repository.tripsCalls.size)
+            assertEquals(2, repository.countriesCalls.size)
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isRefreshing)
         }
 
     @Test
@@ -212,6 +316,8 @@ class PublicProfileViewModelTest {
             assertEquals(PublicProfileError.NETWORK, state.profileError)
             assertEquals("offline", state.profileErrorMessage)
             assertFalse(state.isLoading)
+            assertTrue(repository.tripsCalls.isEmpty())
+            assertTrue(repository.countriesCalls.isEmpty())
         }
 
     private fun createViewModel() = PublicProfileViewModel(PublicProfileSession(repository))
@@ -229,13 +335,15 @@ class PublicProfileViewModelTest {
             transportTypes = emptyList(),
             segments =
                 listOf(
-                    PublicTripSegment(
+                    TripRouteSegment(
+                        segmentId = "public-segment-0",
                         orderIndex = 0,
                         originName = "Wrocław",
                         destinationName = "Warszawa",
                         transportType = TripTransportType.TRAIN,
                         distanceKm = distanceKm,
                         isFallbackRoute = false,
+                        coordinates = emptyList(),
                     ),
                 ),
         )

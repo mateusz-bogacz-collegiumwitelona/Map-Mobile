@@ -262,6 +262,7 @@ fun AppNavigation(
                     uiState = publicProfileState,
                     onBackClick = { navController.popBackStack() },
                     onRetryClick = publicProfileViewModel::retry,
+                    onRefresh = publicProfileViewModel::refresh,
                     onViewTripClick = { tripId ->
                         navController.navigate(
                             "$PUBLIC_TRIP_DETAILS_ROUTE/${Uri.encode(userId)}/" +

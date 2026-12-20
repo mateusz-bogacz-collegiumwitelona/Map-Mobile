@@ -7,8 +7,8 @@ import com.example.map.data.remote.dto.response.trip.VisitedCountryResponse
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PublicTrip
-import com.example.map.domain.model.trip.PublicTripSegment
 import com.example.map.domain.model.trip.TransportType
+import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.VisitedCountrySummary
 import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicUserProfile
@@ -42,8 +42,9 @@ fun TripRouteResponse.toPublicDomain(): PublicTrip {
     )
 }
 
-fun TripRouteSegmentResponse.toPublicDomain(): PublicTripSegment =
-    PublicTripSegment(
+fun TripRouteSegmentResponse.toPublicDomain(): TripRouteSegment =
+    TripRouteSegment(
+        segmentId = segmentId.ifBlank { "public-segment-$orderIndex" },
         orderIndex = orderIndex,
         originName = originName,
         destinationName = destinationName,

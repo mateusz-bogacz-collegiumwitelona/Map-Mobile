@@ -4,14 +4,17 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.PublicTrip
-import com.example.map.domain.model.trip.PublicTripSegment
 import com.example.map.domain.model.trip.TransportType
+import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.VisitedCountrySummary
 import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicUserProfile
@@ -85,6 +88,45 @@ class PublicProfileScreenUiTest {
     }
 
     @Test
+    fun privateProfileFromSuccessStateShowsUnavailableWithoutDetails() {
+        setContent(
+            uiState =
+                PublicProfileUiState(
+                    profile = profile().copy(isPublic = false),
+                ),
+        )
+
+        composeRule.onNodeWithTag("public_profile_unavailable").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Ten profil jest prywatny lub niedostępny.")
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithText("Podróżnik").assertCountEquals(0)
+    }
+
+    @Test
+    fun refreshGestureUsesSeparateRefreshAction() {
+        var refreshed = false
+        var retried = false
+
+        setContent(
+            uiState =
+                PublicProfileUiState(
+                    profile = profile(),
+                    trips = listOf(trip("trip-1")),
+                ),
+            onRefresh = { refreshed = true },
+            onRetryClick = { retried = true },
+        )
+
+        composeRule
+            .onNodeWithTag("trips_pull_to_refresh")
+            .performTouchInput { swipeDown() }
+
+        assertTrue(refreshed)
+        assertTrue(!retried)
+    }
+
+    @Test
     fun externalProfileExposesNoProfileEditingControls() {
         setContent(
             uiState = PublicProfileUiState(profile = profile()),
@@ -147,6 +189,7 @@ class PublicProfileScreenUiTest {
         uiState: PublicProfileUiState,
         onBackClick: () -> Unit = {},
         onRetryClick: () -> Unit = {},
+        onRefresh: () -> Unit = {},
         onViewTripClick: (String) -> Unit = {},
     ) {
         composeRule.setContent {
@@ -156,6 +199,7 @@ class PublicProfileScreenUiTest {
                 uiState = uiState,
                 onBackClick = onBackClick,
                 onRetryClick = onRetryClick,
+                onRefresh = onRefresh,
                 onViewTripClick = onViewTripClick,
             )
         }
@@ -180,13 +224,15 @@ class PublicProfileScreenUiTest {
             transportTypes = listOf(TransportType.TRAIN),
             segments =
                 listOf(
-                    PublicTripSegment(
+                    TripRouteSegment(
+                        segmentId = "public-segment-0",
                         orderIndex = 0,
                         originName = "Wrocław",
                         destinationName = "Warszawa",
                         transportType = TripTransportType.TRAIN,
                         distanceKm = 120.0,
                         isFallbackRoute = false,
+                        coordinates = emptyList(),
                     ),
                 ),
         )

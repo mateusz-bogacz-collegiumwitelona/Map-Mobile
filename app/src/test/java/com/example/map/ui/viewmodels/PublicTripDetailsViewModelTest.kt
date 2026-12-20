@@ -3,7 +3,7 @@ package com.example.map.ui.viewmodels
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PublicTrip
-import com.example.map.domain.model.trip.PublicTripSegment
+import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicTripsResult
 import com.example.map.domain.session.PublicProfileSession
@@ -182,7 +182,8 @@ class PublicTripDetailsViewModelTest {
             transportTypes = listOf(com.example.map.domain.model.trip.TransportType.TRAIN),
             segments =
                 listOf(
-                    PublicTripSegment(
+                    TripRouteSegment(
+                        segmentId = "public-segment-0",
                         orderIndex = 0,
                         originName = "Wrocław",
                         destinationName = "Warszawa",

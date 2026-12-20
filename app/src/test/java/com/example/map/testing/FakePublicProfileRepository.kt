@@ -20,6 +20,7 @@ class FakePublicProfileRepository : PublicProfileRepository {
 
     var profileGateProvider: (userId: String) -> CompletableDeferred<Unit>? = { null }
     var tripsGateProvider: (userId: String) -> CompletableDeferred<Unit>? = { null }
+    var countriesGateProvider: (userId: String) -> CompletableDeferred<Unit>? = { null }
 
     var profileResultProvider: (userId: String) -> PublicProfileResult = { userId ->
         PublicProfileResult.Success(
@@ -55,6 +56,7 @@ class FakePublicProfileRepository : PublicProfileRepository {
 
     override suspend fun getVisitedCountries(userId: String): PublicCountriesResult {
         countriesCalls += userId
+        awaitGate(countriesGateProvider(userId)) { }
         return countriesResultProvider(userId)
     }
 

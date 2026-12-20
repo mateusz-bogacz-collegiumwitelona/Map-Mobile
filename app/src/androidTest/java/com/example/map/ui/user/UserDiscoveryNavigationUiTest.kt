@@ -14,8 +14,8 @@ import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.auth.AuthTokens
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.PublicTrip
-import com.example.map.domain.model.trip.PublicTripSegment
 import com.example.map.domain.model.trip.TransportType
+import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicProfileResult
 import com.example.map.domain.model.user.PublicTripsResult
@@ -211,13 +211,15 @@ class UserDiscoveryNavigationUiTest {
             transportTypes = listOf(TransportType.TRAIN),
             segments =
                 listOf(
-                    PublicTripSegment(
+                    TripRouteSegment(
+                        segmentId = "public-segment-0",
                         orderIndex = 0,
                         originName = "Wrocław",
                         destinationName = "Warszawa",
                         transportType = TripTransportType.TRAIN,
                         distanceKm = 301.84,
                         isFallbackRoute = false,
+                        coordinates = emptyList(),
                     ),
                 ),
         )
