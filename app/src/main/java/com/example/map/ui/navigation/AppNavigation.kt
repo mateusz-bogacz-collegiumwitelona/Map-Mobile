@@ -26,6 +26,7 @@ import com.example.map.ui.screens.settings.SettingsScreen
 import com.example.map.ui.screens.trip.TripDetailsScreen
 import com.example.map.ui.screens.trip.TripListScreen
 import com.example.map.ui.screens.trip.TripManagerScreen
+import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
 import com.example.map.ui.viewmodels.auth.ConfirmEmailViewModel
@@ -63,7 +64,10 @@ fun AppNavigation(
         hiltViewModel()
     },
     registerViewModelFactory: @Composable () -> RegisterViewModel = { hiltViewModel() },
-    confirmEmailViewModelFactory: @Composable () -> ConfirmEmailViewModel = { hiltViewModel() }
+    confirmEmailViewModelFactory: @Composable () -> ConfirmEmailViewModel = { hiltViewModel() },
+    travelAnalyticsViewModelFactory: @Composable () -> TravelAnalyticsViewModel = {
+        hiltViewModel()
+    }
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val navController = rememberNavController()
@@ -160,6 +164,12 @@ fun AppNavigation(
             composable(HOME_ROUTE) {
                 val homeViewModel = homeViewModelFactory()
                 val homeState by homeViewModel.uiState.collectAsState()
+                val analyticsViewModel = travelAnalyticsViewModelFactory()
+                val analyticsState by analyticsViewModel.uiState.collectAsState()
+
+                LaunchedEffect(Unit) {
+                    analyticsViewModel.load()
+                }
 
                 HomeScreen(
                     uiState = homeState,
@@ -176,7 +186,10 @@ fun AppNavigation(
                     onNewTripClick = {
                         navController.navigate(TRIP_MANAGER_ROUTE)
                     },
-                    onRetryProfileClick = homeViewModel::loadProfile
+                    onRetryProfileClick = homeViewModel::loadProfile,
+                    analyticsState = analyticsState,
+                    onAnalyticsYearSelected = analyticsViewModel::selectYear,
+                    onAnalyticsRetry = analyticsViewModel::retry
                 )
             }
 

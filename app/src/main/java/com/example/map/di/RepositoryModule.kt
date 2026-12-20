@@ -3,10 +3,12 @@ package com.example.map.di
 import com.example.map.data.repository.AccountRepositoryImpl
 import com.example.map.data.repository.AuthRepositoryImpl
 import com.example.map.data.repository.ProfileRepositoryImpl
+import com.example.map.data.repository.TravelAnalyticsRepositoryImpl
 import com.example.map.data.repository.TripRepositoryImpl
 import com.example.map.domain.repository.AccountRepository
 import com.example.map.domain.repository.AuthRepository
 import com.example.map.domain.repository.ProfileRepository
+import com.example.map.domain.repository.TravelAnalyticsRepository
 import com.example.map.domain.repository.TripRepository
 import dagger.Binds
 import dagger.Module
@@ -41,5 +43,9 @@ abstract class RepositoryModule {
         implementation: TripRepositoryImpl
     ): TripRepository
 
-
+    @Binds
+    @Singleton
+    abstract fun bindTravelAnalyticsRepository(
+        implementation: TravelAnalyticsRepositoryImpl
+    ): TravelAnalyticsRepository
 }

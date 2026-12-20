@@ -38,7 +38,8 @@ interface TripApiService {
         @Query("pageSize") pageSize: Int? = null,
         @Query("sortBy") sortBy: String? = null,
         @Query("sortDescending") sortDescending: Boolean = true,
-        @Query("searchTerm") searchTerm: String? = null
+        @Query("searchTerm") searchTerm: String? = null,
+        @Query("userId") userId: String? = null
     ): Response<ApiEnvelope<PagedResponse<TripSummaryResponse>>>
 
     @GET("api/trip/details/{tripId}")

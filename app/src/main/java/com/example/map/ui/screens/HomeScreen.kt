@@ -35,11 +35,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.map.ui.components.Header
+import com.example.map.ui.components.analytics.TravelAnalyticsSection
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.ErrorRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
+import com.example.map.ui.viewmodels.analytics.TravelAnalyticsUiState
 import com.example.map.ui.viewmodels.home.HomeUiState
 
 @Composable
@@ -50,7 +52,10 @@ fun HomeScreen(
     onMyTripsClick: () -> Unit = {},
     onNewTripClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    onRetryProfileClick: () -> Unit = {}
+    onRetryProfileClick: () -> Unit = {},
+    analyticsState: TravelAnalyticsUiState = TravelAnalyticsUiState(),
+    onAnalyticsYearSelected: (Int?) -> Unit = {},
+    onAnalyticsRetry: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -155,6 +160,14 @@ fun HomeScreen(
                     onClick = {}
                 )
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            TravelAnalyticsSection(
+                uiState = analyticsState,
+                onYearSelected = onAnalyticsYearSelected,
+                onRetry = onAnalyticsRetry
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
         }
