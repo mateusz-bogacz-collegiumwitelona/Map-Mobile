@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.map.domain.model.user.toInitials
 import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.ErrorRed
 import com.example.map.ui.theme.SurfaceGray
@@ -183,10 +184,3 @@ private fun ProfileNameField(
             ),
     )
 }
-
-private fun String.toInitials(): String =
-    split(" ")
-        .filter { it.isNotBlank() }
-        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-        .joinToString("")
-        .ifEmpty { "?" }

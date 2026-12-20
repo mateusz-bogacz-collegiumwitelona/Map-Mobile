@@ -17,6 +17,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.map.domain.model.user.UserProfile
+import com.example.map.domain.model.user.initialsOf
 import com.example.map.ui.screens.HomeScreen
 import com.example.map.ui.screens.auth.ChangeEmailScreen
 import com.example.map.ui.screens.auth.ConfirmEmailScreen
@@ -539,12 +540,4 @@ private fun UserProfile.displayName(): String =
         .joinToString(" ")
         .ifEmpty { "Użytkownik" }
 
-private fun UserProfile.displayInitials(): String {
-    val initials =
-        listOf(firstName.trim(), lastName.trim())
-            .filter { it.isNotEmpty() }
-            .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-            .joinToString("")
-
-    return initials.ifEmpty { "?" }
-}
+private fun UserProfile.displayInitials(): String = initialsOf(firstName, lastName)

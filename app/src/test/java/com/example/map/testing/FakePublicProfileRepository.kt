@@ -1,7 +1,9 @@
 package com.example.map.testing
 
 import com.example.map.domain.model.user.PublicCountriesResult
+import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicProfileResult
+import com.example.map.domain.model.user.PublicTripDetailsResult
 import com.example.map.domain.model.user.PublicTripsResult
 import com.example.map.domain.model.user.PublicUserProfile
 import com.example.map.domain.repository.PublicProfileRepository
@@ -12,8 +14,10 @@ import kotlinx.coroutines.withContext
 
 class FakePublicProfileRepository : PublicProfileRepository {
     val profileCalls = mutableListOf<String>()
+    val tripDetailsCalls = mutableListOf<String>()
     val tripsCalls = mutableListOf<String>()
     val countriesCalls = mutableListOf<String>()
+    val requestedTripYears = mutableListOf<Int?>()
     var cancelledProfileCalls = 0
 
     var ignoreCancellation = false
@@ -34,6 +38,10 @@ class FakePublicProfileRepository : PublicProfileRepository {
         )
     }
 
+    var tripDetailsResultProvider: (tripId: String) -> PublicTripDetailsResult = {
+        PublicTripDetailsResult.Failure(PublicProfileError.UNAVAILABLE)
+    }
+
     var tripsResultProvider: (userId: String) -> PublicTripsResult = {
         PublicTripsResult.Success(emptyList())
     }
@@ -48,8 +56,17 @@ class FakePublicProfileRepository : PublicProfileRepository {
         return profileResultProvider(userId)
     }
 
-    override suspend fun getTrips(userId: String): PublicTripsResult {
+    override suspend fun getTripDetails(tripId: String): PublicTripDetailsResult {
+        tripDetailsCalls += tripId
+        return tripDetailsResultProvider(tripId)
+    }
+
+    override suspend fun getTrips(
+        userId: String,
+        year: Int?,
+    ): PublicTripsResult {
         tripsCalls += userId
+        requestedTripYears += year
         awaitGate(tripsGateProvider(userId)) { }
         return tripsResultProvider(userId)
     }

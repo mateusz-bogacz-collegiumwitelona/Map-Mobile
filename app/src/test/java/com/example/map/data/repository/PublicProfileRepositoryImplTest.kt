@@ -7,7 +7,9 @@ import com.example.map.data.remote.dto.request.profile.EditUserNamesRequest
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.profile.UserProfileDataResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
+import com.example.map.data.remote.dto.response.trip.TripDetailsSegmentResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
+import com.example.map.data.remote.dto.response.trip.TripPointResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteCoordinateResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteSegmentResponse
@@ -20,6 +22,7 @@ import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.VisitedCountrySummary
 import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicProfileResult
+import com.example.map.domain.model.user.PublicTripDetailsResult
 import com.example.map.domain.model.user.PublicTripsResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
@@ -232,6 +235,88 @@ class PublicProfileRepositoryImplTest {
         }
 
     @Test
+    fun forwardsYearAndUserIdWhenFetchingPublicRoutes() =
+        runTest {
+            tripService.routesResponse =
+                Response.success(
+                    ApiEnvelope(
+                        isSuccess = true,
+                        data = emptyList(),
+                    ),
+                )
+
+            repository.getTrips("user-42", year = 2026)
+
+            assertEquals("user-42", tripService.lastUserId)
+            assertEquals(2026, tripService.lastRequestedYear)
+        }
+
+    @Test
+    fun mapsTripDetailsAndForwardsTripId() =
+        runTest {
+            tripService.tripDetailsResponse =
+                Response.success(
+                    ApiEnvelope(
+                        isSuccess = true,
+                        data =
+                            TripDetailsResponse(
+                                id = "trip-1",
+                                title = "Wakacje",
+                                description = "Opis wyjazdu",
+                                startDate = "2026-01-01T00:00:00Z",
+                                endDate = "2026-01-05T00:00:00Z",
+                                segments =
+                                    listOf(
+                                        TripDetailsSegmentResponse(
+                                            orderIndex = 0,
+                                            segmentId = "segment-1",
+                                            transportType = "Train",
+                                            distanceKm = 12.5,
+                                            isFallbackRoute = false,
+                                            origin = TripPointResponse("place-1", "Warszawa", 52.2297, 21.0122),
+                                            destination =
+                                                TripPointResponse(
+                                                    "place-2",
+                                                    "Kraków",
+                                                    50.0647,
+                                                    19.9450,
+                                                ),
+                                        ),
+                                    ),
+                            ),
+                    ),
+                )
+
+            val result = repository.getTripDetails("trip-1")
+
+            assertEquals("trip-1", tripService.lastTripId)
+            val trip = (result as PublicTripDetailsResult.Success).trip
+            assertEquals("trip-1", trip.id)
+            assertEquals("Wakacje", trip.draft.title)
+            assertEquals("Opis wyjazdu", trip.draft.description)
+            assertEquals(
+                "segment-1",
+                trip.draft.segments
+                    .single()
+                    .serverSegmentId,
+            )
+            assertEquals(12.5, trip.segmentDetails.single().distanceKm, 0.0)
+            assertEquals("Warszawa", trip.segmentDetails.single().originName)
+            assertEquals("Kraków", trip.segmentDetails.single().destinationName)
+        }
+
+    @Test
+    fun mapsTripDetailsUnavailableForPrivateOrMissingTrip() =
+        runTest {
+            tripService.tripDetailsResponse = errorResponse(status = 404)
+
+            assertEquals(
+                PublicTripDetailsResult.Failure(PublicProfileError.UNAVAILABLE),
+                repository.getTripDetails("missing"),
+            )
+        }
+
+    @Test
     fun mapsVisitedCountries() =
         runTest {
             tripService.countriesResponse =
@@ -329,14 +414,29 @@ private class FakePublicTripApiService : TripApiService {
         Response.success(ApiEnvelope(isSuccess = true, data = emptyList()))
     var countriesResponse: Response<ApiEnvelope<List<VisitedCountryResponse>>> =
         Response.success(ApiEnvelope(isSuccess = true, data = emptyList()))
+    var tripDetailsResponse: Response<ApiEnvelope<TripDetailsResponse>> =
+        Response.success(
+            ApiEnvelope(
+                isSuccess = true,
+                data =
+                    TripDetailsResponse(
+                        id = "trip-1",
+                        title = "Trip",
+                        startDate = "2026-01-01T00:00:00Z",
+                    ),
+            ),
+        )
     var exception: Exception? = null
     var lastUserId: String? = null
+    var lastRequestedYear: Int? = null
+    var lastTripId: String? = null
 
     override suspend fun getTripRoutes(
         year: Int?,
         userId: String?,
     ): Response<ApiEnvelope<List<TripRouteResponse>>> {
         lastUserId = userId
+        lastRequestedYear = year
         exception?.let { throw it }
         return routesResponse
     }
@@ -364,8 +464,11 @@ private class FakePublicTripApiService : TripApiService {
     ): Response<ApiEnvelope<com.example.map.data.remote.dto.common.PagedResponse<TripSummaryResponse>>> =
         error("Nie używane w testach profilu publicznego.")
 
-    override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<TripDetailsResponse>> =
-        error("Nie używane w testach profilu publicznego.")
+    override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<TripDetailsResponse>> {
+        lastTripId = tripId
+        exception?.let { throw it }
+        return tripDetailsResponse
+    }
 
     override suspend fun createTrip(request: UpsertTripRequest): Response<ApiEnvelope<kotlinx.serialization.json.JsonObject>> =
         error("Nie używane w testach profilu publicznego.")

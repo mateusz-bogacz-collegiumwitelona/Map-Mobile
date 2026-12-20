@@ -25,68 +25,11 @@ data class PublicTrip(
             transportTypes = transportTypes,
         )
 
-    fun toDetails(): TripDetails =
-        TripDetails(
-            id = id,
-            draft =
-                TripDraft(
-                    title = title,
-                    description = null,
-                    startDateMillis = startDateMillis,
-                    endDateMillis = endDateMillis,
-                    segments =
-                        segments.mapIndexed { index, segment ->
-                            TripSegmentDraft(
-                                id = (index + 1).toLong(),
-                                serverSegmentId = segment.segmentId,
-                                origin = segment.originPlaceOption(),
-                                destination = segment.destinationPlaceOption(),
-                                transportType = segment.transportType,
-                            )
-                        },
-                ),
-            segmentDetails = segments.map { it.toDetails() },
-        )
-
     fun toRouteSegments(): List<TripRouteSegment> =
         segments
             .filter { it.coordinates.size >= 2 }
             .sortedBy { it.orderIndex }
 }
-
-private fun TripRouteSegment.toDetails(): TripSegmentDetails =
-    TripSegmentDetails(
-        orderIndex = orderIndex,
-        originName = originName,
-        destinationName = destinationName,
-        transportType = transportType,
-        distanceKm = distanceKm,
-        isFallbackRoute = isFallbackRoute,
-    )
-
-private fun TripRouteSegment.originPlaceOption(): PlaceOption? =
-    coordinates.firstOrNull()?.let { point ->
-        PlaceOption(
-            id = "public-origin-$orderIndex",
-            name = originName,
-            countryName = "",
-            countryCode = "",
-            latitude = point.latitude,
-            longitude = point.longitude,
-        )
-    }
-
-private fun TripRouteSegment.destinationPlaceOption(): PlaceOption? =
-    coordinates.lastOrNull()?.let { point ->
-        PlaceOption(
-            id = "public-destination-$orderIndex",
-            name = destinationName,
-            countryName = "",
-            countryCode = "",
-            latitude = point.latitude,
-            longitude = point.longitude,
-        )
-    }
 
 private fun formatApiDate(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US)

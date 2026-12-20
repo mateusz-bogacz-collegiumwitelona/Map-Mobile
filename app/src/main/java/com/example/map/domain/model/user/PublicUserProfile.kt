@@ -15,13 +15,5 @@ data class PublicUserProfile(
                 .ifEmpty { "Użytkownik" }
 
     val initials: String
-        get() {
-            val initials =
-                listOf(firstName.trim(), lastName.trim())
-                    .filter { it.isNotEmpty() }
-                    .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-                    .joinToString("")
-
-            return initials.ifEmpty { "?" }
-        }
+        get() = initialsOf(firstName, lastName)
 }

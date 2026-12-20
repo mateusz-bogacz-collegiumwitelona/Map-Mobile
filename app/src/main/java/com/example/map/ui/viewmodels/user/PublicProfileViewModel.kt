@@ -43,7 +43,12 @@ class PublicProfileViewModel
             }
 
             val state = _uiState.value
-            if (userId == loadedUserId && (state.isLoading || state.isRefreshing)) return
+            if (
+                userId == loadedUserId &&
+                (state.isLoading || state.isRefreshing || state.profile != null || state.profileError != null)
+            ) {
+                return
+            }
 
             loadedUserId = userId
             startFullLoad(

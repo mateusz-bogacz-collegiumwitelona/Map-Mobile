@@ -30,11 +30,17 @@ data class PublicProfileUiState(
                 profile?.isPublic == false ||
                 tripsError == PublicProfileError.UNAVAILABLE
 
-    val tripCount: Int
-        get() = trips.size
+    val tripCount: Int?
+        get() =
+            trips.size.takeIf {
+                !isLoadingTrips && tripsError == null
+            }
 
-    val totalDistanceKm: Double
-        get() = trips.sumOf { it.totalDistanceKm }
+    val totalDistanceKm: Double?
+        get() =
+            trips.sumOf { it.totalDistanceKm }.takeIf {
+                !isLoadingTrips && tripsError == null
+            }
 
     val countryCount: Int?
         get() =

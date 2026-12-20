@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.map.domain.model.user.toInitials
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.profile.ProfileDetailsSection
 import com.example.map.ui.components.trip.TripListSection
@@ -183,13 +184,13 @@ private fun ProfileContent(
         ) {
             StatCard(
                 label = "Podróże",
-                value = uiState.tripCount.toString(),
+                value = uiState.tripCount?.toString() ?: "—",
                 tag = "public_profile_trip_count",
                 modifier = Modifier.weight(1f),
             )
             StatCard(
                 label = "Dystans",
-                value = formatDistance(uiState.totalDistanceKm),
+                value = uiState.totalDistanceKm?.let(::formatDistance) ?: "—",
                 tag = "public_profile_distance",
                 modifier = Modifier.weight(1f),
             )
@@ -313,10 +314,3 @@ private fun UnavailableState(
 }
 
 private fun formatDistance(distanceKm: Double): String = String.format(Locale("pl", "PL"), "%.1f km", distanceKm)
-
-private fun String.toInitials(): String =
-    split(" ")
-        .filter { it.isNotBlank() }
-        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-        .joinToString("")
-        .ifEmpty { "?" }

@@ -2,6 +2,7 @@ package com.example.map.ui.user
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -149,6 +150,34 @@ class PublicProfileScreenUiTest {
         )
 
         composeRule.onNodeWithText("—").assertIsDisplayed()
+    }
+
+    @Test
+    fun tripStatsShowPlaceholderWhenTripsFail() {
+        setContent(
+            uiState =
+                PublicProfileUiState(
+                    profile = profile(),
+                    tripsError = PublicProfileError.NETWORK,
+                ),
+        )
+
+        composeRule.onNodeWithTag("public_profile_trip_count").assertTextEquals("—")
+        composeRule.onNodeWithTag("public_profile_distance").assertTextEquals("—")
+    }
+
+    @Test
+    fun tripStatsShowPlaceholderWhileTripsAreLoading() {
+        setContent(
+            uiState =
+                PublicProfileUiState(
+                    profile = profile(),
+                    isLoadingTrips = true,
+                ),
+        )
+
+        composeRule.onNodeWithTag("public_profile_trip_count").assertTextEquals("—")
+        composeRule.onNodeWithTag("public_profile_distance").assertTextEquals("—")
     }
 
     @Test

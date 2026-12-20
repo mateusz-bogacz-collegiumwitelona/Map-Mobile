@@ -82,7 +82,7 @@ class PublicProfileViewModelTest {
             assertEquals("Jan Kowalski", state.profile?.displayName)
             assertEquals("Podróżnik", state.profile?.bio)
             assertEquals(2, state.tripCount)
-            assertEquals(200.5, state.totalDistanceKm, 0.0)
+            assertEquals(200.5, requireNotNull(state.totalDistanceKm), 0.0)
             assertEquals(2, state.countryCount)
             assertEquals(
                 listOf("trip-1", "trip-2"),
@@ -203,6 +203,30 @@ class PublicProfileViewModelTest {
 
             assertFalse(viewModel.uiState.value.isLoading)
             assertFalse(viewModel.uiState.value.isLoadingCountries)
+        }
+
+    @Test
+    fun loadProfileForAlreadyLoadedUserDoesNotReload() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.loadProfile("user-1")
+            advanceUntilIdle()
+
+            assertEquals(1, repository.profileCalls.size)
+            assertEquals(1, repository.tripsCalls.size)
+            assertEquals(1, repository.countriesCalls.size)
+
+            viewModel.loadProfile("user-1")
+            advanceUntilIdle()
+
+            assertEquals(
+                "user-1",
+                viewModel.uiState.value.profile
+                    ?.id,
+            )
+            assertEquals(1, repository.profileCalls.size)
+            assertEquals(1, repository.tripsCalls.size)
+            assertEquals(1, repository.countriesCalls.size)
         }
 
     @Test
