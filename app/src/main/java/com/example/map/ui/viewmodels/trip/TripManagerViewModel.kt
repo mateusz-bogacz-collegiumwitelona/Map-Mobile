@@ -73,6 +73,7 @@ class TripManagerViewModel
             viewModelScope.launch {
                 try {
                     val details = tripSession.getTripDetails(tripId)
+                    var isRouteLoadFailed = false
                     val routeSegments =
                         try {
                             tripSession
@@ -88,6 +89,7 @@ class TripManagerViewModel
                         } catch (routeException: CancellationException) {
                             throw routeException
                         } catch (_: Exception) {
+                            isRouteLoadFailed = true
                             emptyList()
                         }
                     nextSegmentId = (details.draft.segments.size + 1).toLong()
@@ -102,6 +104,7 @@ class TripManagerViewModel
                             endDateMillis = details.draft.endDateMillis,
                             segments = details.draft.segments,
                             routeSegments = routeSegments,
+                            isRouteLoadFailed = isRouteLoadFailed,
                             isLoadingTrip = false,
                         )
                     loadWaypointNames()

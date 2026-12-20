@@ -18,6 +18,7 @@ data class TripManagerUiState(
     val segments: List<TripSegmentDraft> = listOf(TripSegmentDraft(id = 1)),
     val routeSegments: List<TripRouteSegment> = emptyList(),
     val changedRouteSegmentIds: Set<String> = emptySet(),
+    val isRouteLoadFailed: Boolean = false,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
     val errorMessage: String? = null,
@@ -40,6 +41,11 @@ data class TripManagerUiState(
                             segment.serverSegmentId in changedRouteSegmentIds
                     )
             }
+
+    val hasMissingCarRoute: Boolean
+        get() =
+            isRouteLoadFailed &&
+                segments.any { it.transportType == TripTransportType.CAR && it.serverSegmentId != null }
 
     val validationError: String?
         get() {

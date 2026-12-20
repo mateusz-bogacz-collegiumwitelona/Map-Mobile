@@ -198,6 +198,10 @@ fun TripDetailsScreen(
                                     },
                         )
 
+                        if (state.hasMissingCarRoute) {
+                            MissingRouteNote()
+                        }
+
                         Text(
                             text = "Odcinki trasy",
                             color = Color.White,

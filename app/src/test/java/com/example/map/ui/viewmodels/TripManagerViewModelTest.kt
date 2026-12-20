@@ -830,9 +830,14 @@ class TripManagerViewModelTest {
             repository.getTripRoutesError = IOException("route fetch failed")
             loadTripWithWaypoints(GeoPoint(50.0544, 19.9354))
             assertFalse(viewModel.uiState.value.hasUnsavedCarRoute)
+            assertTrue(viewModel.uiState.value.hasMissingCarRoute)
 
             viewModel.removeWaypoint(segmentId = 1L, waypointId = 1L)
             assertTrue(viewModel.uiState.value.hasUnsavedCarRoute)
+
+            viewModel.onTransportTypeChange(1L, TripTransportType.TRAIN)
+            assertFalse(viewModel.uiState.value.hasUnsavedCarRoute)
+            assertFalse(viewModel.uiState.value.hasMissingCarRoute)
         }
 
     @Test
@@ -840,6 +845,7 @@ class TripManagerViewModelTest {
         runTest(dispatcher) {
             loadTripWithWaypoints()
             assertFalse(viewModel.uiState.value.hasUnsavedCarRoute)
+            assertFalse(viewModel.uiState.value.hasMissingCarRoute)
 
             viewModel.openPlacePicker(segmentId = 1L, isOrigin = false)
             viewModel.selectPlace(warsaw.copy(id = "N:999"))

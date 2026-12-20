@@ -40,6 +40,7 @@ class TripDetailsViewModel
                 viewModelScope.launch {
                     try {
                         val trip = tripSession.getTripDetails(tripId)
+                        var isRouteLoadFailed = false
                         val routeSegments =
                             try {
                                 tripSession
@@ -55,6 +56,7 @@ class TripDetailsViewModel
                             } catch (routeException: CancellationException) {
                                 throw routeException
                             } catch (_: Exception) {
+                                isRouteLoadFailed = true
                                 emptyList()
                             }
 
@@ -62,6 +64,7 @@ class TripDetailsViewModel
                             TripDetailsUiState(
                                 trip = trip,
                                 routeSegments = routeSegments,
+                                isRouteLoadFailed = isRouteLoadFailed,
                                 totalDistanceKm = totalDistanceKm,
                             )
                     } catch (exception: CancellationException) {

@@ -261,16 +261,20 @@ fun TripManagerScreen(
                             },
                 )
 
-                if (state.hasUnsavedCarRoute) {
-                    Text(
-                        text = "Dokładną drogę zobaczysz po zapisaniu podróży.",
-                        color = TextGray,
-                        fontSize = 13.sp,
-                        modifier =
-                            Modifier
-                                .padding(top = 6.dp)
-                                .testTag("trip_unsaved_route_note"),
-                    )
+                when {
+                    state.hasUnsavedCarRoute ->
+                        Text(
+                            text = "Dokładną drogę zobaczysz po zapisaniu podróży.",
+                            color = TextGray,
+                            fontSize = 13.sp,
+                            modifier =
+                                Modifier
+                                    .padding(top = 6.dp)
+                                    .testTag("trip_unsaved_route_note"),
+                        )
+
+                    state.hasMissingCarRoute ->
+                        MissingRouteNote(Modifier.padding(top = 6.dp))
                 }
 
                 Spacer(Modifier.height(16.dp))
