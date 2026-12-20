@@ -1,7 +1,9 @@
 package com.example.map.ui.trip
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,18 +49,23 @@ class TripDetailsScreenUiTest {
                 ),
         )
 
-    private fun showScreen(onBackClick: () -> Unit = {}) {
+    private fun showScreen(
+        onBackClick: () -> Unit = {},
+        isReadOnly: Boolean = false,
+        shownTrip: TripDetails = trip,
+    ) {
         composeRule.setContent {
             TripDetailsScreen(
                 state =
                     TripDetailsUiState(
-                        trip = trip,
+                        trip = shownTrip,
                         totalDistanceKm = 603.68,
                     ),
                 onBackClick = onBackClick,
                 onSettingsClick = {},
                 onLogoutClick = {},
                 onRetryClick = {},
+                isReadOnly = isReadOnly,
             )
         }
     }
@@ -89,6 +96,35 @@ class TripDetailsScreenUiTest {
         composeRule
             .onNodeWithText("Dystans orientacyjny")
             .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun readOnlyHidesMissingDescriptionPlaceholder() {
+        showScreen(
+            isReadOnly = true,
+            shownTrip =
+                trip.copy(
+                    draft = trip.draft.copy(description = null),
+                ),
+        )
+
+        composeRule
+            .onAllNodesWithText("Brak opisu podróży.")
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun editableDetailsShowMissingDescriptionPlaceholder() {
+        showScreen(
+            shownTrip =
+                trip.copy(
+                    draft = trip.draft.copy(description = null),
+                ),
+        )
+
+        composeRule
+            .onNodeWithText("Brak opisu podróży.")
             .assertIsDisplayed()
     }
 
