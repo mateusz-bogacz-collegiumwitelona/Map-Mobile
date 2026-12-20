@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.map.domain.model.user.ReportUserResult
 import com.example.map.domain.session.UserSession
 import com.example.map.domain.validation.ReportReasonValidator
-import com.example.map.ui.screens.user.PublicProfileUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

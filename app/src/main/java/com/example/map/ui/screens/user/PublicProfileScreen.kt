@@ -41,6 +41,7 @@ import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
+import com.example.map.ui.viewmodels.user.PublicProfileUiState
 import kotlinx.coroutines.delay
 
 @Composable

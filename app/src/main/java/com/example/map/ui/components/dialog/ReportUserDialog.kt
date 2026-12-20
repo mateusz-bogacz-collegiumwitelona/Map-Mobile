@@ -24,13 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.map.domain.model.user.ReportUserError
 import com.example.map.domain.validation.ReportReasonValidator
-import com.example.map.ui.screens.user.PublicProfileUiState
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.ErrorRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
+import com.example.map.ui.viewmodels.user.PublicProfileUiState
 
 @Composable
 fun ReportUserDialog(
@@ -55,9 +55,7 @@ fun ReportUserDialog(
         text = {
             Column {
                 Text(
-                    text =
-                        "Twoje zgłoszenie jest w 100% anonimowe. " +
-                            "Zgłaszany użytkownik nie dowie się, kto je wysłał.",
+                    text = "Zgłaszany użytkownik nie dowie się, kto je wysłał.",
                     color = TextGray,
                     fontSize = 14.sp,
                     modifier = Modifier.testTag("report_anonymity_note"),

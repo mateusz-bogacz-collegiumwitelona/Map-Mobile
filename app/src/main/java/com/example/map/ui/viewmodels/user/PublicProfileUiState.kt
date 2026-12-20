@@ -1,4 +1,4 @@
-package com.example.map.ui.screens.user
+package com.example.map.ui.viewmodels.user
 
 import com.example.map.domain.model.user.ReportUserError
 import com.example.map.domain.validation.ReportReasonError
