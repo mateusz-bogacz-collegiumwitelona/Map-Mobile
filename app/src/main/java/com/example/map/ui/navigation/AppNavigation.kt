@@ -17,6 +17,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.map.domain.model.user.UserProfile
+import com.example.map.domain.model.user.initialsOf
 import com.example.map.ui.screens.HomeScreen
 import com.example.map.ui.screens.auth.ChangeEmailScreen
 import com.example.map.ui.screens.auth.ConfirmEmailScreen
@@ -39,6 +40,8 @@ import com.example.map.ui.viewmodels.settings.SettingsViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import com.example.map.ui.viewmodels.trip.TripsViewModel
+import com.example.map.ui.viewmodels.user.PublicProfileViewModel
+import com.example.map.ui.viewmodels.user.PublicTripDetailsViewModel
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
 import kotlinx.coroutines.delay
 
@@ -54,6 +57,7 @@ private const val TRIP_MANAGER_ROUTE = "trip_manager"
 private const val TRIP_DETAILS_ROUTE = "trip_details"
 private const val USER_DISCOVERY_ROUTE = "user_discovery"
 private const val PUBLIC_PROFILE_ROUTE = "public_profile"
+private const val PUBLIC_TRIP_DETAILS_ROUTE = "public_trip_details"
 
 @Composable
 fun AppNavigation(
@@ -66,6 +70,10 @@ fun AppNavigation(
     tripManagerViewModelFactory: @Composable () -> TripManagerViewModel = { hiltViewModel() },
     tripDetailsViewModelFactory: @Composable () -> TripDetailsViewModel = { hiltViewModel() },
     userDiscoveryViewModelFactory: @Composable () -> UserDiscoveryViewModel = { hiltViewModel() },
+    publicProfileViewModelFactory: @Composable () -> PublicProfileViewModel = { hiltViewModel() },
+    publicTripDetailsViewModelFactory: @Composable () -> PublicTripDetailsViewModel = {
+        hiltViewModel()
+    },
     profileViewModelFactory: @Composable () -> ProfilePrivacySettingsViewModel = {
         hiltViewModel()
     },
@@ -242,14 +250,75 @@ fun AppNavigation(
                         ?.getString("displayName")
                         .orEmpty()
 
+                val publicProfileViewModel = publicProfileViewModelFactory()
+                val publicProfileState by publicProfileViewModel.uiState.collectAsState()
+
+                LaunchedEffect(userId) {
+                    publicProfileViewModel.loadProfile(userId)
+                }
+
                 PublicProfileScreen(
                     userId = userId,
-                    displayName = displayName,
+                    fallbackDisplayName = displayName,
+                    uiState = publicProfileState,
+                    onBackClick = { navController.popBackStack() },
+                    onRetryClick = publicProfileViewModel::retry,
+                    onRefresh = publicProfileViewModel::refresh,
+                    onViewTripClick = { tripId ->
+                        navController.navigate(
+                            "$PUBLIC_TRIP_DETAILS_ROUTE/${Uri.encode(userId)}/" +
+                                Uri.encode(tripId),
+                        )
+                    },
+                    onProfileClick = {
+                        navController.navigate(PROFILE_PRIVACY_ROUTE)
+                    },
+                    onSettingsClick = {
+                        navController.navigate(SETTINGS_ROUTE)
+                    },
+                    onLogoutClick = viewModel::logout,
+                )
+            }
+
+            composable(
+                route = "$PUBLIC_TRIP_DETAILS_ROUTE/{userId}/{tripId}",
+                arguments =
+                    listOf(
+                        navArgument("userId") {
+                            type = NavType.StringType
+                        },
+                        navArgument("tripId") {
+                            type = NavType.StringType
+                        },
+                    ),
+            ) { backStackEntry ->
+                val userId =
+                    backStackEntry.arguments
+                        ?.getString("userId")
+                        .orEmpty()
+                val tripId =
+                    backStackEntry.arguments
+                        ?.getString("tripId")
+                        .orEmpty()
+
+                val publicTripDetailsViewModel =
+                    publicTripDetailsViewModelFactory()
+                val publicTripDetailsState by
+                    publicTripDetailsViewModel.uiState.collectAsState()
+
+                LaunchedEffect(userId, tripId) {
+                    publicTripDetailsViewModel.loadTrip(userId, tripId)
+                }
+
+                TripDetailsScreen(
+                    state = publicTripDetailsState,
                     onBackClick = { navController.popBackStack() },
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
                     },
                     onLogoutClick = viewModel::logout,
+                    onRetryClick = publicTripDetailsViewModel::retry,
+                    isReadOnly = true,
                 )
             }
 
@@ -474,12 +543,4 @@ private fun UserProfile.displayName(): String =
         .joinToString(" ")
         .ifEmpty { "Użytkownik" }
 
-private fun UserProfile.displayInitials(): String {
-    val initials =
-        listOf(firstName.trim(), lastName.trim())
-            .filter { it.isNotEmpty() }
-            .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-            .joinToString("")
-
-    return initials.ifEmpty { "?" }
-}
+private fun UserProfile.displayInitials(): String = initialsOf(firstName, lastName)

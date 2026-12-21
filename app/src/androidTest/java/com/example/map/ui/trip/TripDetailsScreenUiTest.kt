@@ -1,7 +1,9 @@
 package com.example.map.ui.trip
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,8 +51,10 @@ class TripDetailsScreenUiTest {
         )
 
     private fun showScreen(
-        state: TripDetailsUiState = TripDetailsUiState(trip = trip, totalDistanceKm = 603.68),
+        shownTrip: TripDetails = trip,
+        state: TripDetailsUiState = TripDetailsUiState(trip = shownTrip, totalDistanceKm = 603.68),
         onBackClick: () -> Unit = {},
+        isReadOnly: Boolean = false,
     ) {
         composeRule.setContent {
             TripDetailsScreen(
@@ -59,6 +63,7 @@ class TripDetailsScreenUiTest {
                 onSettingsClick = {},
                 onLogoutClick = {},
                 onRetryClick = {},
+                isReadOnly = isReadOnly,
             )
         }
     }
@@ -95,7 +100,7 @@ class TripDetailsScreenUiTest {
     @Test
     fun failedRouteLoadIsExplainedUnderTheMap() {
         val carTrip = trip.copy(draft = trip.draft.copy(segments = listOf(TripSegmentDraft(id = 1L))))
-        showScreen(TripDetailsUiState(trip = carTrip, isRouteLoadFailed = true))
+        showScreen(state = TripDetailsUiState(trip = carTrip, isRouteLoadFailed = true))
 
         composeRule.onNodeWithTag("trip_missing_route_note").performScrollTo().assertIsDisplayed()
     }
@@ -105,6 +110,35 @@ class TripDetailsScreenUiTest {
         showScreen()
 
         composeRule.onNodeWithTag("trip_missing_route_note").assertDoesNotExist()
+    }
+
+    @Test
+    fun readOnlyHidesMissingDescriptionPlaceholder() {
+        showScreen(
+            isReadOnly = true,
+            shownTrip =
+                trip.copy(
+                    draft = trip.draft.copy(description = null),
+                ),
+        )
+
+        composeRule
+            .onAllNodesWithText("Brak opisu podróży.")
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun editableDetailsShowMissingDescriptionPlaceholder() {
+        showScreen(
+            shownTrip =
+                trip.copy(
+                    draft = trip.draft.copy(description = null),
+                ),
+        )
+
+        composeRule
+            .onNodeWithText("Brak opisu podróży.")
+            .assertIsDisplayed()
     }
 
     @Test

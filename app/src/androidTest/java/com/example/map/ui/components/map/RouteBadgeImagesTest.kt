@@ -4,14 +4,24 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.map.domain.model.trip.TransportType
 import com.example.map.ui.components.transport.style
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.maplibre.android.MapLibre
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+
+private const val EMPTY_STYLE_JSON = """{"version":8,"sources":{},"layers":[]}"""
 
 @RunWith(AndroidJUnit4::class)
 class RouteBadgeImagesTest {
@@ -57,4 +67,47 @@ class RouteBadgeImagesTest {
 
         assertTrue(images.isEmpty())
     }
+
+    @Test
+    fun keepsImagesTheStyleAlreadyHasAndAddsOnlyTheMissingOnes() {
+        val style = loadEmptyStyle()
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            style.addImage("registered", bitmapOfWidth(4))
+
+            style.addMissingImages(
+                mapOf(
+                    "registered" to bitmapOfWidth(8),
+                    "missing" to bitmapOfWidth(6),
+                ),
+            )
+
+            assertEquals(4, style.getImage("registered")?.width)
+            assertEquals(6, style.getImage("missing")?.width)
+        }
+    }
+
+    private fun loadEmptyStyle(): Style {
+        val loadedStyle = CompletableDeferred<Style>()
+
+        composeRule.setContent {
+            AndroidView(
+                factory = { context ->
+                    MapLibre.getInstance(context)
+                    MapView(context).apply {
+                        onCreate(null)
+                        getMapAsync { map ->
+                            map.setStyle(Style.Builder().fromJson(EMPTY_STYLE_JSON)) { style ->
+                                loadedStyle.complete(style)
+                            }
+                        }
+                    }
+                },
+            )
+        }
+
+        return runBlocking { withTimeout(10_000) { loadedStyle.await() } }
+    }
+
+    private fun bitmapOfWidth(width: Int): Bitmap = Bitmap.createBitmap(width, width, Bitmap.Config.ARGB_8888)
 }

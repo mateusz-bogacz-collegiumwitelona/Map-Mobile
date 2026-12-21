@@ -69,6 +69,7 @@ fun TripDetailsScreen(
     onSettingsClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onRetryClick: () -> Unit,
+    isReadOnly: Boolean = false,
 ) {
     val trip = state.trip
 
@@ -95,6 +96,7 @@ fun TripDetailsScreen(
             Modifier
                 .fillMaxSize()
                 .background(BackgroundDark)
+                .testTag("trip_details_screen")
                 .clipToBounds()
                 .onGloballyPositioned { coordinates ->
                     rootPositionInWindow = coordinates.positionInWindow()
@@ -147,14 +149,17 @@ fun TripDetailsScreen(
                                 .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text =
-                                trip.draft.description
-                                    ?.takeIf(String::isNotBlank)
-                                    ?: "Brak opisu podróży.",
-                            color = TextGray,
-                            fontSize = 16.sp,
-                        )
+                        val description =
+                            trip.draft.description
+                                ?.takeIf(String::isNotBlank)
+
+                        if (description != null || !isReadOnly) {
+                            Text(
+                                text = description ?: "Brak opisu podróży.",
+                                color = TextGray,
+                                fontSize = 16.sp,
+                            )
+                        }
 
                         InfoCard(
                             title = "Całkowity dystans",

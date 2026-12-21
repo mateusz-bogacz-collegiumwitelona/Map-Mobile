@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import org.maplibre.android.maps.Style
 import kotlin.math.roundToInt
 
 private val BadgeSize = 26.dp
@@ -30,6 +31,12 @@ internal fun rememberRouteBadgeImages(polylines: List<TripMapPolyline>): Map<Str
         .associate { badge ->
             key(badge) { badge.id to rememberRouteBadgeImage(badge) }
         }
+
+internal fun Style.addMissingImages(images: Map<String, Bitmap>) {
+    images.forEach { (id, image) ->
+        if (getImage(id) == null) addImage(id, image)
+    }
+}
 
 @Composable
 private fun rememberRouteBadgeImage(badge: RouteBadge): Bitmap {

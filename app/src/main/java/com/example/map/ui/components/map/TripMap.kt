@@ -540,10 +540,10 @@ private fun MapLibreSurface(
                 isDrawable
             }
 
-        routeBadgeImages.forEach { (id, image) -> style.addImage(id, image) }
+        style.addMissingImages(routeBadgeImages)
         upsertSource(ROUTE_SOURCE_ID, drawablePolylines.toRouteFeatures())
 
-        if (style.getLayer(ROUTE_OUTLINE_LAYER_ID) == null) {
+        if (style.getLayer(ROUTE_ICON_LAYER_ID) == null) {
             createRouteLayers().forEach { addLayerInOverlayOrder(it.id, it) }
         }
 
