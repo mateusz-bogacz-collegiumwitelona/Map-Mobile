@@ -1,3 +1,5 @@
+import org.jlleitschuh.gradle.ktlint.tasks.KtLintCheckTask
+import org.jlleitschuh.gradle.ktlint.tasks.KtLintFormatTask
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.Properties
@@ -244,13 +246,13 @@ tasks.matching { it.name == "testDevelopmentDebugUnitTest" }.configureEach {
     mustRunAfter("ktlintCheck")
 }
 
-tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.KtLintCheckTask>().configureEach {
-    if (name == "ktlintTestSourceSetCheck") {
+tasks.withType<KtLintCheckTask>().configureEach {
+    if (name == "runKtlintCheckOverTestSourceSet") {
         source("src/sharedTest/java")
     }
 }
-tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.KtLintFormatTask>().configureEach {
-    if (name == "ktlintTestSourceSetFormat") {
+tasks.withType<KtLintFormatTask>().configureEach {
+    if (name == "runKtlintFormatOverTestSourceSet") {
         source("src/sharedTest/java")
     }
 }

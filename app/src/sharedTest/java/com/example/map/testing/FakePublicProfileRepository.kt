@@ -17,7 +17,6 @@ import kotlinx.coroutines.withContext
 
 class FakePublicProfileRepository(
     var profileResult: PublicProfileResult? = null,
-
     var tripDetailsResult: PublicTripDetailsResult =
         PublicTripDetailsResult.Success(
             TripDetails(
