@@ -1,3 +1,5 @@
+import org.jlleitschuh.gradle.ktlint.tasks.KtLintCheckTask
+import org.jlleitschuh.gradle.ktlint.tasks.KtLintFormatTask
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.Properties
@@ -25,7 +27,7 @@ fun readApiBaseUrl(propertyName: String): String {
         providers.gradleProperty(propertyName).orNull
             ?: providers.environmentVariable(propertyName).orNull
             ?: localProperties.getProperty(propertyName)
-            ?: throw org.gradle.api.GradleException(
+            ?: throw GradleException(
                 "Brak $propertyName. Ustaw tę wartość w local.properties, zmiennej środowiskowej albo przez -P.",
             )
 
@@ -33,7 +35,7 @@ fun readApiBaseUrl(propertyName: String): String {
         try {
             URI(value)
         } catch (error: URISyntaxException) {
-            throw org.gradle.api.GradleException(
+            throw GradleException(
                 "$propertyName nie jest poprawnym adresem URL: $value",
                 error,
             )
@@ -159,6 +161,17 @@ android {
     }
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.hostTests.values.forEach { hostTest ->
+            hostTest.sources.kotlin?.addStaticSourceDirectory("src/sharedTest/java")
+        }
+        variant.deviceTests.values.forEach { deviceTest ->
+            deviceTest.sources.kotlin?.addStaticSourceDirectory("src/sharedTest/java")
+        }
+    }
+}
+
 dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
@@ -231,4 +244,15 @@ tasks.matching { it.name == "ktlintCheck" }.configureEach {
 
 tasks.matching { it.name == "testDevelopmentDebugUnitTest" }.configureEach {
     mustRunAfter("ktlintCheck")
+}
+
+tasks.withType<KtLintCheckTask>().configureEach {
+    if (name == "runKtlintCheckOverTestSourceSet") {
+        source("src/sharedTest/java")
+    }
+}
+tasks.withType<KtLintFormatTask>().configureEach {
+    if (name == "runKtlintFormatOverTestSourceSet") {
+        source("src/sharedTest/java")
+    }
 }

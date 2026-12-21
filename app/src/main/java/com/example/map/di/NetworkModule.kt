@@ -3,6 +3,7 @@ package com.example.map.di
 import com.example.map.BuildConfig
 import com.example.map.data.remote.AuthInterceptor
 import com.example.map.data.remote.service.AuthApiService
+import com.example.map.data.remote.service.BanApiService
 import com.example.map.data.remote.service.PhotonApi
 import com.example.map.data.remote.service.PlaceApi
 import com.example.map.data.remote.service.TripApiService
@@ -137,6 +138,10 @@ object NetworkModule {
     fun providePhotonApi(
         @PhotonClient retrofit: Retrofit,
     ): PhotonApi = retrofit.create(PhotonApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideBanApiService(retrofit: Retrofit): BanApiService = retrofit.create(BanApiService::class.java)
 
     private const val PHOTON_USER_AGENT = "MapMobile/1.0 (Android)"
 }

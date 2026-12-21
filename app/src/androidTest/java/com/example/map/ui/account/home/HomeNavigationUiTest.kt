@@ -1,5 +1,6 @@
 package com.example.map.ui.account.home
 
+import FakePlaceSearchRepository
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,8 +17,7 @@ import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTripRepository
-import com.example.map.testing.FakeUserProfileRepository
-import com.example.map.testing.NoOpPlaceSearchRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
@@ -40,7 +40,7 @@ class HomeNavigationUiTest {
         val accountSession =
             AccountSession(
                 accountRepository = accountRepository,
-                profileRepository = FakeUserProfileRepository(),
+                profileRepository = FakeUserRepository(),
                 profileStorage = profileStorage,
             )
 
@@ -65,11 +65,11 @@ class HomeNavigationUiTest {
 
         val tripsViewModel =
             TripsViewModel(
-                TripSession(FakeTripRepository(), NoOpPlaceSearchRepository()),
+                TripSession(FakeTripRepository(), FakePlaceSearchRepository()),
             )
         val tripManagerViewModel =
             TripManagerViewModel(
-                TripSession(FakeTripRepository(), NoOpPlaceSearchRepository()),
+                TripSession(FakeTripRepository(), FakePlaceSearchRepository()),
             )
 
         composeRule.setContent {

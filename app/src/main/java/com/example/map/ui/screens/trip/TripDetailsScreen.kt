@@ -384,11 +384,11 @@ private fun SegmentDetailsCard(
     }
 }
 
-private fun formatDistance(distanceKm: Double): String = String.format(Locale("pl", "PL"), "%.2f km", distanceKm)
+private fun formatDistance(distanceKm: Double): String = String.format(Locale.forLanguageTag("pl-PL"), "%.2f km", distanceKm)
 
 private fun formatDate(millis: Long): String {
     val formatter =
-        SimpleDateFormat("dd.MM.yy", Locale("pl", "PL")).apply {
+        SimpleDateFormat("dd.MM.yy", Locale.forLanguageTag("pl-PL")).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }
     return formatter.format(Date(millis))

@@ -5,6 +5,9 @@ import com.example.map.domain.model.trip.TripsError
 import com.example.map.domain.model.trip.VisitedCountrySummary
 import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicUserProfile
+import com.example.map.domain.model.user.ReportUserError
+import com.example.map.domain.validation.ReportReasonError
+import com.example.map.domain.validation.ReportReasonValidator
 import com.example.map.ui.viewmodels.trip.TripsUiState
 
 data class PublicProfileUiState(
@@ -20,6 +23,12 @@ data class PublicProfileUiState(
     val tripsError: PublicProfileError? = null,
     val tripsErrorMessage: String? = null,
     val countriesError: PublicProfileError? = null,
+    val isReportDialogVisible: Boolean = false,
+    val reportReason: String = "",
+    val isSubmittingReport: Boolean = false,
+    val reportError: ReportUserError? = null,
+    val reportErrorMessage: String? = null,
+    val reportSuccessMessage: String? = null,
 ) {
     val isLoading: Boolean
         get() = isLoadingProfile || isLoadingTrips || isLoadingCountries || isRefreshing
@@ -57,6 +66,23 @@ data class PublicProfileUiState(
                 error = tripsError?.toTripsError(),
                 errorMessage = tripsErrorMessage,
             )
+
+    val trimmedLength: Int
+        get() = reportReason.trim().length
+
+    val reasonValidationError: ReportReasonError?
+        get() =
+            if (reportReason.isEmpty()) {
+                null
+            } else {
+                ReportReasonValidator.validate(reportReason)
+            }
+
+    val isReasonTooShort: Boolean
+        get() = reasonValidationError == ReportReasonError.TOO_SHORT
+
+    val canSubmitReport: Boolean
+        get() = ReportReasonValidator.validate(reportReason) == null && !isSubmittingReport
 }
 
 fun PublicProfileError.toTripsError(): TripsError =
