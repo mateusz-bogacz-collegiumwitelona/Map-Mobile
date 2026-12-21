@@ -1,12 +1,12 @@
 package com.example.map.ui.viewmodels
 
+import FakePlaceSearchRepository
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripSummary
 import com.example.map.domain.model.trip.TripsError
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.session.TripSession
-import com.example.map.testing.FakePlaceSearchRepository
 import com.example.map.testing.FakeTripRepository
 import com.example.map.ui.viewmodels.trip.TripsViewModel
 import kotlinx.coroutines.CompletableDeferred

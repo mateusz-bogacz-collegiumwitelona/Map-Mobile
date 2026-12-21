@@ -277,6 +277,11 @@ fun AppNavigation(
                         navController.navigate(SETTINGS_ROUTE)
                     },
                     onLogoutClick = viewModel::logout,
+                    onOpenReportDialog = publicProfileViewModel::openReportDialog,
+                    onDismissReportDialog = publicProfileViewModel::dismissReportDialog,
+                    onReportReasonChange = publicProfileViewModel::onReportReasonChange,
+                    onSubmitReport = { publicProfileViewModel.submitReport(userId) },
+                    onConsumeSuccessMessage = publicProfileViewModel::consumeSuccessMessage,
                 )
             }
 

@@ -6,7 +6,10 @@ import com.example.map.domain.model.user.PublicCountriesResult
 import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicProfileResult
 import com.example.map.domain.model.user.PublicTripsResult
+import com.example.map.domain.model.user.ReportUserResult
 import com.example.map.domain.session.PublicProfileSession
+import com.example.map.domain.session.UserSession
+import com.example.map.domain.validation.ReportReasonValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -21,6 +24,7 @@ import javax.inject.Inject
 class PublicProfileViewModel
     @Inject
     constructor(
+        private val userReportSession: UserSession,
         private val session: PublicProfileSession,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(PublicProfileUiState())
@@ -93,6 +97,94 @@ class PublicProfileViewModel
                 reloadTrips = reloadTrips,
                 reloadCountries = reloadCountries,
             )
+        }
+
+        fun openReportDialog() {
+            _uiState.update {
+                it.copy(
+                    isReportDialogVisible = true,
+                    reportReason = "",
+                    isSubmittingReport = false,
+                    reportError = null,
+                    reportErrorMessage = null,
+                )
+            }
+        }
+
+        fun dismissReportDialog() {
+            if (_uiState.value.isSubmittingReport) return
+
+            _uiState.update {
+                it.copy(
+                    isReportDialogVisible = false,
+                    reportReason = "",
+                    reportError = null,
+                    reportErrorMessage = null,
+                )
+            }
+        }
+
+        fun onReportReasonChange(value: String) {
+            val limitedValue = value.take(ReportReasonValidator.MAX_LENGTH)
+            _uiState.update {
+                it.copy(
+                    reportReason = limitedValue,
+                    reportError = null,
+                    reportErrorMessage = null,
+                )
+            }
+        }
+
+        fun submitReport(userId: String) {
+            val state = _uiState.value
+            if (ReportReasonValidator.validate(state.reportReason) != null || state.isSubmittingReport || userId.isBlank()) {
+                return
+            }
+
+            _uiState.update {
+                it.copy(
+                    isSubmittingReport = true,
+                    reportError = null,
+                    reportErrorMessage = null,
+                )
+            }
+
+            viewModelScope.launch {
+                val result =
+                    userReportSession.reportUser(
+                        userId = userId,
+                        reason = state.reportReason.trim(),
+                    )
+
+                when (result) {
+                    is ReportUserResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isReportDialogVisible = false,
+                                reportReason = "",
+                                isSubmittingReport = false,
+                                reportError = null,
+                                reportErrorMessage = null,
+                                reportSuccessMessage = "Zgłoszenie zostało wysłane.",
+                            )
+                        }
+                    }
+
+                    is ReportUserResult.Failure -> {
+                        _uiState.update {
+                            it.copy(
+                                isSubmittingReport = false,
+                                reportError = result.error,
+                                reportErrorMessage = result.message,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        fun consumeSuccessMessage() {
+            _uiState.update { it.copy(reportSuccessMessage = null) }
         }
 
         private fun startFullLoad(

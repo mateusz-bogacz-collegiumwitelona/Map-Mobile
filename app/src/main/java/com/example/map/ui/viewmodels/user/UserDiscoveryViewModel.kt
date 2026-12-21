@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.map.domain.model.user.UserSearchError
 import com.example.map.domain.model.user.UserSearchResult
 import com.example.map.domain.model.user.UserSummary
-import com.example.map.domain.session.UserDiscoverySession
+import com.example.map.domain.session.UserSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,7 +38,7 @@ data class UserDiscoveryUiState(
 class UserDiscoveryViewModel
     @Inject
     constructor(
-        private val userDiscoverySession: UserDiscoverySession,
+        private val userDiscoverySession: UserSession,
     ) : ViewModel() {
         private enum class FailedLoadType {
             FIRST_PAGE,

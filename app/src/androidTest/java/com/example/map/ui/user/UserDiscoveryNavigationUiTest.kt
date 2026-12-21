@@ -1,5 +1,6 @@
 package com.example.map.ui.user
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -21,23 +22,23 @@ import com.example.map.domain.model.user.PublicProfileResult
 import com.example.map.domain.model.user.PublicTripsResult
 import com.example.map.domain.model.user.UserSearchResult
 import com.example.map.domain.model.user.UserSummary
-import com.example.map.domain.repository.UserDiscoveryRepository
 import com.example.map.domain.session.AccountSession
 import com.example.map.domain.session.AuthSession
 import com.example.map.domain.session.PublicProfileSession
-import com.example.map.domain.session.UserDiscoverySession
+import com.example.map.domain.session.UserSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakePublicProfileRepository
 import com.example.map.testing.FakeTokenStorage
-import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
 import com.example.map.ui.viewmodels.user.PublicProfileViewModel
 import com.example.map.ui.viewmodels.user.PublicTripDetailsViewModel
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,9 +50,10 @@ class UserDiscoveryNavigationUiTest {
 
     @Test
     fun tappingUserCardOpensPublicProfileForSelectedUser() {
-        setNavigationContent(FakePublicProfileRepository())
+        val userRepository = createUserRepository()
+        setUpNavigation(userRepository, FakePublicProfileRepository())
 
-        navigateToUserProfile()
+        navigateToPublicProfile()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule
@@ -67,14 +69,49 @@ class UserDiscoveryNavigationUiTest {
     }
 
     @Test
+    fun submittingUserReportFromPublicProfileClosesDialogAndShowsConfirmation() {
+        val userRepository = createUserRepository()
+        setUpNavigation(userRepository, FakePublicProfileRepository())
+
+        navigateToPublicProfile()
+
+        composeRule.onNodeWithTag("public_profile_report_button").performClick()
+        composeRule.onNodeWithTag("report_anonymity_note").assertIsDisplayed()
+
+        composeRule
+            .onNodeWithTag("report_reason_input")
+            .performTextInput("Użytkownik zamieszcza obraźliwe treści")
+
+        composeRule.onNodeWithTag("report_submit_button").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule
+                .onAllNodesWithTag("public_profile_report_success_banner")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        composeRule.onAllNodesWithTag("report_anonymity_note").assertCountEquals(0)
+        composeRule.onNodeWithText("Zgłoszenie zostało wysłane.").assertIsDisplayed()
+        assertEquals(1, userRepository.reportCalls.size)
+        assertEquals("user-1", userRepository.reportCalls.single().userId)
+        assertEquals(
+            "Użytkownik zamieszcza obraźliwe treści",
+            userRepository.reportCalls.single().reason,
+        )
+    }
+
+    @Test
     fun tappingTripOnPublicProfileOpensReadOnlyTripDetails() {
-        setNavigationContent(
+        val userRepository = createUserRepository()
+        setUpNavigation(
+            userRepository,
             FakePublicProfileRepository(
                 tripsResult = PublicTripsResult.Success(listOf(sampleTrip())),
             ),
         )
 
-        navigateToUserProfile()
+        navigateToPublicProfile()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule
@@ -108,7 +145,9 @@ class UserDiscoveryNavigationUiTest {
 
     @Test
     fun privatePublicProfileShowsFriendlyUnavailableState() {
-        setNavigationContent(
+        val userRepository = createUserRepository()
+        setUpNavigation(
+            userRepository,
             FakePublicProfileRepository(
                 profileResult =
                     PublicProfileResult.Failure(
@@ -121,7 +160,7 @@ class UserDiscoveryNavigationUiTest {
             ),
         )
 
-        navigateToUserProfile()
+        navigateToPublicProfile()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule
@@ -136,11 +175,38 @@ class UserDiscoveryNavigationUiTest {
         composeRule.onNodeWithTag("public_profile_retry").assertIsDisplayed()
     }
 
-    private fun setNavigationContent(profileRepository: FakePublicProfileRepository) {
+    private fun createUserRepository(): FakeUserRepository =
+        FakeUserRepository().apply {
+            resultProvider = { _, _ ->
+                UserSearchResult.Success(
+                    PagedData(
+                        items =
+                            listOf(
+                                UserSummary(
+                                    id = "user-1",
+                                    firstName = "Jan",
+                                    lastName = "Kowalski",
+                                ),
+                            ),
+                        pageNumber = 1,
+                        pageSize = 20,
+                        totalCount = 1,
+                        totalPages = 1,
+                        hasPreviousPage = false,
+                        hasNextPage = false,
+                    ),
+                )
+            }
+        }
+
+    private fun setUpNavigation(
+        userRepository: FakeUserRepository,
+        profileRepository: FakePublicProfileRepository,
+    ) {
         val accountSession =
             AccountSession(
                 accountRepository = FakeAccountRepository(),
-                profileRepository = FakeUserProfileRepository(),
+                profileRepository = userRepository,
                 profileStorage = FakeProfileStorage(),
             )
 
@@ -162,18 +228,15 @@ class UserDiscoveryNavigationUiTest {
             )
 
         val homeViewModel = HomeViewModel(accountSession)
-        val discoveryViewModel =
-            UserDiscoveryViewModel(
-                UserDiscoverySession(FakeDiscoveryRepository()),
-            )
+        val userSession = UserSession(userRepository)
+        val publicProfileSession = PublicProfileSession(profileRepository)
+        val discoveryViewModel = UserDiscoveryViewModel(userSession)
         val publicProfileViewModel =
             PublicProfileViewModel(
-                PublicProfileSession(profileRepository),
+                userReportSession = userSession,
+                session = publicProfileSession,
             )
-        val publicTripDetailsViewModel =
-            PublicTripDetailsViewModel(
-                PublicProfileSession(profileRepository),
-            )
+        val publicTripDetailsViewModel = PublicTripDetailsViewModel(publicProfileSession)
 
         composeRule.setContent {
             AppNavigation(
@@ -186,7 +249,7 @@ class UserDiscoveryNavigationUiTest {
         }
     }
 
-    private fun navigateToUserProfile() {
+    private fun navigateToPublicProfile() {
         composeRule.onNodeWithTag("home_discover_users_button").performClick()
         composeRule.onNodeWithText("Inni użytkownicy").assertIsDisplayed()
 
@@ -222,31 +285,5 @@ class UserDiscoveryNavigationUiTest {
                         coordinates = emptyList(),
                     ),
                 ),
-        )
-}
-
-private class FakeDiscoveryRepository : UserDiscoveryRepository {
-    override suspend fun searchUsers(
-        searchTerm: String,
-        pageNumber: Int?,
-        pageSize: Int?,
-    ): UserSearchResult =
-        UserSearchResult.Success(
-            PagedData(
-                items =
-                    listOf(
-                        UserSummary(
-                            id = "user-1",
-                            firstName = "Jan",
-                            lastName = "Kowalski",
-                        ),
-                    ),
-                pageNumber = 1,
-                pageSize = 20,
-                totalCount = 1,
-                totalPages = 1,
-                hasPreviousPage = false,
-                hasNextPage = false,
-            ),
         )
 }

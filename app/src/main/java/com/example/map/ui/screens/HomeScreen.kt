@@ -151,7 +151,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 HomeButton(
-                    title = "Inni",
+                    title = "Inni użytkownicy",
                     icon = Icons.Outlined.PersonOutline,
                     testTag = "home_discover_users_button",
                     onClick = onDiscoverUsersClick,

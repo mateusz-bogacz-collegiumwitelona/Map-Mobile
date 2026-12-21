@@ -1,5 +1,6 @@
 package com.example.map.ui.viewmodels
 
+import FakePlaceSearchRepository
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
@@ -16,7 +17,6 @@ import com.example.map.domain.model.trip.TripSaveResult
 import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.domain.model.trip.TripWaypoint
 import com.example.map.domain.session.TripSession
-import com.example.map.testing.FakePlaceSearchRepository
 import com.example.map.testing.FakeTripRepository
 import com.example.map.ui.viewmodels.trip.TripManagerUiState
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel

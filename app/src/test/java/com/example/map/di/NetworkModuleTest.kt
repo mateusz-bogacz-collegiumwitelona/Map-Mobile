@@ -203,6 +203,17 @@ class NetworkModuleTest {
         )
     }
 
+    @Test
+    fun providesBanApiServiceFromTheSharedRetrofit() {
+        val retrofit =
+            NetworkModule.provideRetrofit(
+                NetworkModule.provideJson(),
+                clientWithNoToken(),
+            )
+
+        assertNotNull(NetworkModule.provideBanApiService(retrofit))
+    }
+
     @Serializable
     private data class JsonSample(
         val name: String,

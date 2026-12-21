@@ -1,5 +1,6 @@
 package com.example.map.ui.viewmodels
 
+import FakePlaceSearchRepository
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.TripDetails
@@ -9,7 +10,6 @@ import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripSegmentDetails
 import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.domain.session.TripSession
-import com.example.map.testing.FakePlaceSearchRepository
 import com.example.map.testing.FakeTripRepository
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
 import kotlinx.coroutines.Dispatchers

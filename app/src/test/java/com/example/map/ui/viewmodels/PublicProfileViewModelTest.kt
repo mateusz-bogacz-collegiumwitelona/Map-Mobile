@@ -9,8 +9,13 @@ import com.example.map.domain.model.user.PublicProfileError
 import com.example.map.domain.model.user.PublicProfileResult
 import com.example.map.domain.model.user.PublicTripsResult
 import com.example.map.domain.model.user.PublicUserProfile
+import com.example.map.domain.model.user.ReportUserError
+import com.example.map.domain.model.user.ReportUserResult
 import com.example.map.domain.session.PublicProfileSession
+import com.example.map.domain.session.UserSession
+import com.example.map.domain.validation.ReportReasonValidator
 import com.example.map.testing.FakePublicProfileRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.viewmodels.user.PublicProfileViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -33,12 +38,14 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PublicProfileViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private lateinit var repository: FakePublicProfileRepository
+    private lateinit var userRepository: FakeUserRepository
+    private lateinit var publicProfileRepository: FakePublicProfileRepository
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        repository = FakePublicProfileRepository()
+        userRepository = FakeUserRepository()
+        publicProfileRepository = FakePublicProfileRepository()
     }
 
     @After
@@ -47,9 +54,141 @@ class PublicProfileViewModelTest {
     }
 
     @Test
+    fun startsWithClosedDialogAndEmptyState() {
+        val viewModel = createViewModel()
+        val state = viewModel.uiState.value
+
+        assertFalse(state.isReportDialogVisible)
+        assertEquals("", state.reportReason)
+        assertFalse(state.isSubmittingReport)
+        assertFalse(state.canSubmitReport)
+        assertNull(state.reportError)
+        assertNull(state.reportSuccessMessage)
+    }
+
+    @Test
+    fun openAndDismissReportDialogResetsFormState() {
+        val viewModel = createViewModel()
+
+        viewModel.openReportDialog()
+        assertTrue(viewModel.uiState.value.isReportDialogVisible)
+
+        viewModel.onReportReasonChange("Nieodpowiednie zachowanie")
+        assertEquals("Nieodpowiednie zachowanie", viewModel.uiState.value.reportReason)
+
+        viewModel.dismissReportDialog()
+        assertFalse(viewModel.uiState.value.isReportDialogVisible)
+        assertEquals("", viewModel.uiState.value.reportReason)
+    }
+
+    @Test
+    fun validatesReasonLengthAfterTrimmingAndCapsAtMaxLength() {
+        val viewModel = createViewModel()
+        viewModel.openReportDialog()
+
+        assertFalse(viewModel.uiState.value.canSubmitReport)
+        assertFalse(viewModel.uiState.value.isReasonTooShort)
+
+        viewModel.onReportReasonChange("   abcd   ")
+        assertEquals(4, viewModel.uiState.value.trimmedLength)
+        assertTrue(viewModel.uiState.value.isReasonTooShort)
+        assertFalse(viewModel.uiState.value.canSubmitReport)
+
+        viewModel.onReportReasonChange("  abcde  ")
+        assertEquals(5, viewModel.uiState.value.trimmedLength)
+        assertFalse(viewModel.uiState.value.isReasonTooShort)
+        assertTrue(viewModel.uiState.value.canSubmitReport)
+
+        viewModel.onReportReasonChange("x".repeat(550))
+        assertEquals(ReportReasonValidator.MAX_LENGTH, viewModel.uiState.value.reportReason.length)
+        assertTrue(viewModel.uiState.value.canSubmitReport)
+    }
+
+    @Test
+    fun submitReportIgnoresInvalidReasonOrBlankUserId() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.openReportDialog()
+            viewModel.onReportReasonChange("abc")
+
+            viewModel.submitReport("user-1")
+            advanceUntilIdle()
+            assertTrue(userRepository.reportCalls.isEmpty())
+
+            viewModel.onReportReasonChange("Poprawny powód zgłoszenia")
+            viewModel.submitReport("   ")
+            advanceUntilIdle()
+            assertTrue(userRepository.reportCalls.isEmpty())
+        }
+
+    @Test
+    fun successfulSubmissionShowsLoadingThenClosesDialogAndSetsSuccessMessage() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            userRepository.reportGate = gate
+
+            val viewModel = createViewModel()
+            viewModel.openReportDialog()
+            viewModel.onReportReasonChange("  Użytkownik publikuje spam  ")
+
+            viewModel.submitReport("user-42")
+            runCurrent()
+
+            assertTrue(viewModel.uiState.value.isSubmittingReport)
+            assertFalse(viewModel.uiState.value.canSubmitReport)
+
+            viewModel.dismissReportDialog()
+            assertTrue(viewModel.uiState.value.isReportDialogVisible)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            val finalState = viewModel.uiState.value
+            assertFalse(finalState.isSubmittingReport)
+            assertFalse(finalState.isReportDialogVisible)
+            assertEquals("", finalState.reportReason)
+            assertNull(finalState.reportError)
+            assertEquals("Zgłoszenie zostało wysłane.", finalState.reportSuccessMessage)
+            assertEquals(1, userRepository.reportCalls.size)
+            assertEquals("user-42", userRepository.reportCalls.single().userId)
+            assertEquals("Użytkownik publikuje spam", userRepository.reportCalls.single().reason)
+
+            viewModel.consumeSuccessMessage()
+            assertNull(viewModel.uiState.value.reportSuccessMessage)
+        }
+
+    @Test
+    fun failedSubmissionKeepsDialogOpenWithErrorAndClearsErrorOnInputChange() =
+        runTest(dispatcher) {
+            userRepository.reportResult =
+                ReportUserResult.Failure(
+                    error = ReportUserError.NETWORK,
+                    message = "Brak internetu",
+                )
+
+            val viewModel = createViewModel()
+            viewModel.openReportDialog()
+            viewModel.onReportReasonChange("Spam na profilu")
+
+            viewModel.submitReport("user-42")
+            advanceUntilIdle()
+
+            val errorState = viewModel.uiState.value
+            assertTrue(errorState.isReportDialogVisible)
+            assertFalse(errorState.isSubmittingReport)
+            assertEquals(ReportUserError.NETWORK, errorState.reportError)
+            assertEquals("Brak internetu", errorState.reportErrorMessage)
+            assertNull(errorState.reportSuccessMessage)
+
+            viewModel.onReportReasonChange("Spam na profilu!")
+            assertNull(viewModel.uiState.value.reportError)
+            assertNull(viewModel.uiState.value.reportErrorMessage)
+        }
+
+    @Test
     fun loadProfileLoadsAllSectionsAndComputesStats() =
         runTest(dispatcher) {
-            repository.profileResultProvider = {
+            publicProfileRepository.profileResultProvider = {
                 PublicProfileResult.Success(
                     PublicUserProfile(
                         id = it,
@@ -60,12 +199,12 @@ class PublicProfileViewModelTest {
                     ),
                 )
             }
-            repository.tripsResultProvider = {
+            publicProfileRepository.tripsResultProvider = {
                 PublicTripsResult.Success(
                     listOf(trip("trip-1", 120.0), trip("trip-2", 80.5)),
                 )
             }
-            repository.countriesResultProvider = {
+            publicProfileRepository.countriesResultProvider = {
                 PublicCountriesResult.Success(
                     listOf(
                         VisitedCountrySummary("PL", "Polska"),
@@ -92,24 +231,24 @@ class PublicProfileViewModelTest {
             assertFalse(state.isUnavailable)
             assertNull(state.profileError)
             assertNull(state.tripsError)
-            assertEquals(listOf("user-1"), repository.profileCalls)
-            assertEquals(listOf("user-1"), repository.tripsCalls)
-            assertEquals(listOf("user-1"), repository.countriesCalls)
+            assertEquals(listOf("user-1"), publicProfileRepository.profileCalls)
+            assertEquals(listOf("user-1"), publicProfileRepository.tripsCalls)
+            assertEquals(listOf("user-1"), publicProfileRepository.countriesCalls)
         }
 
     @Test
     fun privateProfileMarksStateUnavailable() =
         runTest(dispatcher) {
-            repository.profileResultProvider = {
+            publicProfileRepository.profileResultProvider = {
                 PublicProfileResult.Failure(
                     PublicProfileError.UNAVAILABLE,
                     "User was not found.",
                 )
             }
-            repository.tripsResultProvider = {
+            publicProfileRepository.tripsResultProvider = {
                 PublicTripsResult.Failure(PublicProfileError.UNAVAILABLE)
             }
-            repository.countriesResultProvider = {
+            publicProfileRepository.countriesResultProvider = {
                 PublicCountriesResult.Failure(PublicProfileError.UNAVAILABLE)
             }
 
@@ -121,14 +260,14 @@ class PublicProfileViewModelTest {
             assertTrue(state.isUnavailable)
             assertEquals(PublicProfileError.UNAVAILABLE, state.profileError)
             assertFalse(state.isLoading)
-            assertTrue(repository.tripsCalls.isEmpty())
-            assertTrue(repository.countriesCalls.isEmpty())
+            assertTrue(publicProfileRepository.tripsCalls.isEmpty())
+            assertTrue(publicProfileRepository.countriesCalls.isEmpty())
         }
 
     @Test
     fun privateProfileFromSuccessResponseIsUnavailableWithoutLoadingSections() =
         runTest(dispatcher) {
-            repository.profileResultProvider = {
+            publicProfileRepository.profileResultProvider = {
                 PublicProfileResult.Success(
                     PublicUserProfile(
                         id = it,
@@ -149,30 +288,30 @@ class PublicProfileViewModelTest {
             assertNull(state.profile)
             assertEquals(PublicProfileError.UNAVAILABLE, state.profileError)
             assertFalse(state.isLoading)
-            assertTrue(repository.tripsCalls.isEmpty())
-            assertTrue(repository.countriesCalls.isEmpty())
+            assertTrue(publicProfileRepository.tripsCalls.isEmpty())
+            assertTrue(publicProfileRepository.countriesCalls.isEmpty())
         }
 
     @Test
     fun profileIsFetchedBeforeTripsAndCountries() =
         runTest(dispatcher) {
             val profileGate = CompletableDeferred<Unit>()
-            repository.profileGateProvider = { profileGate }
+            publicProfileRepository.profileGateProvider = { profileGate }
 
             val viewModel = createViewModel()
             viewModel.loadProfile("user-1")
             runCurrent()
 
-            assertEquals(listOf("user-1"), repository.profileCalls)
-            assertTrue(repository.tripsCalls.isEmpty())
-            assertTrue(repository.countriesCalls.isEmpty())
+            assertEquals(listOf("user-1"), publicProfileRepository.profileCalls)
+            assertTrue(publicProfileRepository.tripsCalls.isEmpty())
+            assertTrue(publicProfileRepository.countriesCalls.isEmpty())
             assertTrue(viewModel.uiState.value.isLoadingProfile)
 
             profileGate.complete(Unit)
             advanceUntilIdle()
 
-            assertEquals(listOf("user-1"), repository.tripsCalls)
-            assertEquals(listOf("user-1"), repository.countriesCalls)
+            assertEquals(listOf("user-1"), publicProfileRepository.tripsCalls)
+            assertEquals(listOf("user-1"), publicProfileRepository.countriesCalls)
             assertFalse(viewModel.uiState.value.isLoading)
         }
 
@@ -180,23 +319,23 @@ class PublicProfileViewModelTest {
     fun loadProfileWhileOnlyCountriesAreLoadingDoesNotRestartRequests() =
         runTest(dispatcher) {
             val countriesGate = CompletableDeferred<Unit>()
-            repository.countriesGateProvider = { countriesGate }
+            publicProfileRepository.countriesGateProvider = { countriesGate }
 
             val viewModel = createViewModel()
             viewModel.loadProfile("user-1")
             runCurrent()
 
             assertTrue(viewModel.uiState.value.isLoadingCountries)
-            assertEquals(listOf("user-1"), repository.profileCalls)
-            assertEquals(listOf("user-1"), repository.tripsCalls)
-            assertEquals(listOf("user-1"), repository.countriesCalls)
+            assertEquals(listOf("user-1"), publicProfileRepository.profileCalls)
+            assertEquals(listOf("user-1"), publicProfileRepository.tripsCalls)
+            assertEquals(listOf("user-1"), publicProfileRepository.countriesCalls)
 
             viewModel.loadProfile("user-1")
             runCurrent()
 
-            assertEquals(1, repository.profileCalls.size)
-            assertEquals(1, repository.tripsCalls.size)
-            assertEquals(1, repository.countriesCalls.size)
+            assertEquals(1, publicProfileRepository.profileCalls.size)
+            assertEquals(1, publicProfileRepository.tripsCalls.size)
+            assertEquals(1, publicProfileRepository.countriesCalls.size)
 
             countriesGate.complete(Unit)
             advanceUntilIdle()
@@ -212,9 +351,9 @@ class PublicProfileViewModelTest {
             viewModel.loadProfile("user-1")
             advanceUntilIdle()
 
-            assertEquals(1, repository.profileCalls.size)
-            assertEquals(1, repository.tripsCalls.size)
-            assertEquals(1, repository.countriesCalls.size)
+            assertEquals(1, publicProfileRepository.profileCalls.size)
+            assertEquals(1, publicProfileRepository.tripsCalls.size)
+            assertEquals(1, publicProfileRepository.countriesCalls.size)
 
             viewModel.loadProfile("user-1")
             advanceUntilIdle()
@@ -224,9 +363,9 @@ class PublicProfileViewModelTest {
                 viewModel.uiState.value.profile
                     ?.id,
             )
-            assertEquals(1, repository.profileCalls.size)
-            assertEquals(1, repository.tripsCalls.size)
-            assertEquals(1, repository.countriesCalls.size)
+            assertEquals(1, publicProfileRepository.profileCalls.size)
+            assertEquals(1, publicProfileRepository.tripsCalls.size)
+            assertEquals(1, publicProfileRepository.countriesCalls.size)
         }
 
     @Test
@@ -236,16 +375,16 @@ class PublicProfileViewModelTest {
             viewModel.loadProfile("user-1")
             advanceUntilIdle()
 
-            assertEquals(1, repository.profileCalls.size)
-            assertEquals(1, repository.tripsCalls.size)
-            assertEquals(1, repository.countriesCalls.size)
+            assertEquals(1, publicProfileRepository.profileCalls.size)
+            assertEquals(1, publicProfileRepository.tripsCalls.size)
+            assertEquals(1, publicProfileRepository.countriesCalls.size)
 
             viewModel.refresh()
             advanceUntilIdle()
 
-            assertEquals(2, repository.profileCalls.size)
-            assertEquals(2, repository.tripsCalls.size)
-            assertEquals(2, repository.countriesCalls.size)
+            assertEquals(2, publicProfileRepository.profileCalls.size)
+            assertEquals(2, publicProfileRepository.tripsCalls.size)
+            assertEquals(2, publicProfileRepository.countriesCalls.size)
             assertFalse(viewModel.uiState.value.isLoading)
             assertFalse(viewModel.uiState.value.isRefreshing)
         }
@@ -253,7 +392,7 @@ class PublicProfileViewModelTest {
     @Test
     fun tripsFailureKeepsProfileAndRetryReloadsOnlyFailedSection() =
         runTest(dispatcher) {
-            repository.tripsResultProvider = {
+            publicProfileRepository.tripsResultProvider = {
                 PublicTripsResult.Failure(PublicProfileError.NETWORK, "offline")
             }
 
@@ -266,7 +405,7 @@ class PublicProfileViewModelTest {
             assertFalse(failedState.isUnavailable)
             assertEquals(PublicProfileError.NETWORK, failedState.tripsError)
 
-            repository.tripsResultProvider = {
+            publicProfileRepository.tripsResultProvider = {
                 PublicTripsResult.Success(listOf(trip("trip-1", 10.0)))
             }
             viewModel.retry()
@@ -275,17 +414,17 @@ class PublicProfileViewModelTest {
             val recoveredState = viewModel.uiState.value
             assertNull(recoveredState.tripsError)
             assertEquals(1, recoveredState.tripCount)
-            assertEquals(1, repository.profileCalls.size)
-            assertEquals(2, repository.tripsCalls.size)
-            assertEquals(1, repository.countriesCalls.size)
+            assertEquals(1, publicProfileRepository.profileCalls.size)
+            assertEquals(2, publicProfileRepository.tripsCalls.size)
+            assertEquals(1, publicProfileRepository.countriesCalls.size)
         }
 
     @Test
     fun ignoresStaleProfileResponseAfterAnotherUserWasRequested() =
         runTest(dispatcher) {
             val staleGate = CompletableDeferred<Unit>()
-            repository.ignoreCancellation = true
-            repository.profileGateProvider = { userId ->
+            publicProfileRepository.ignoreCancellation = true
+            publicProfileRepository.profileGateProvider = { userId ->
                 if (userId == "user-1") staleGate else null
             }
 
@@ -321,14 +460,14 @@ class PublicProfileViewModelTest {
             advanceUntilIdle()
 
             assertTrue(viewModel.uiState.value.isUnavailable)
-            assertTrue(repository.profileCalls.isEmpty())
-            assertTrue(repository.tripsCalls.isEmpty())
+            assertTrue(publicProfileRepository.profileCalls.isEmpty())
+            assertTrue(publicProfileRepository.tripsCalls.isEmpty())
         }
 
     @Test
     fun networkFailureIsExposedThroughState() =
         runTest(dispatcher) {
-            repository.profileResultProvider = {
+            publicProfileRepository.profileResultProvider = {
                 PublicProfileResult.Failure(PublicProfileError.NETWORK, "offline")
             }
 
@@ -340,11 +479,15 @@ class PublicProfileViewModelTest {
             assertEquals(PublicProfileError.NETWORK, state.profileError)
             assertEquals("offline", state.profileErrorMessage)
             assertFalse(state.isLoading)
-            assertTrue(repository.tripsCalls.isEmpty())
-            assertTrue(repository.countriesCalls.isEmpty())
+            assertTrue(publicProfileRepository.tripsCalls.isEmpty())
+            assertTrue(publicProfileRepository.countriesCalls.isEmpty())
         }
 
-    private fun createViewModel() = PublicProfileViewModel(PublicProfileSession(repository))
+    private fun createViewModel() =
+        PublicProfileViewModel(
+            userReportSession = UserSession(userRepository),
+            session = PublicProfileSession(publicProfileRepository),
+        )
 
     private fun trip(
         id: String,

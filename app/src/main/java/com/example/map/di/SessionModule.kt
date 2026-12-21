@@ -8,12 +8,12 @@ import com.example.map.domain.repository.ProfileStorage
 import com.example.map.domain.repository.PublicProfileRepository
 import com.example.map.domain.repository.TokenStorage
 import com.example.map.domain.repository.TripRepository
-import com.example.map.domain.repository.UserDiscoveryRepository
+import com.example.map.domain.repository.UserRepository
 import com.example.map.domain.session.AccountSession
 import com.example.map.domain.session.AuthSession
 import com.example.map.domain.session.PublicProfileSession
 import com.example.map.domain.session.TripSession
-import com.example.map.domain.session.UserDiscoverySession
+import com.example.map.domain.session.UserSession
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -52,7 +52,7 @@ object SessionModule {
 
     @Provides
     @Singleton
-    fun provideUserDiscoverySession(repository: UserDiscoveryRepository): UserDiscoverySession = UserDiscoverySession(repository)
+    fun provideUserSession(repository: UserRepository): UserSession = UserSession(repository)
 
     @Provides
     @Singleton
