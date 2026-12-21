@@ -15,11 +15,11 @@ enum class RouteLinePattern(
         lineCap = Property.LINE_CAP_BUTT,
     ),
     DOTTED(
-        dashArray = listOf(0f, 1.6f),
+        dashArray = listOf(0f, 2.2f),
         lineCap = Property.LINE_CAP_ROUND,
     ),
     DASH_DOTTED(
-        dashArray = listOf(2.4f, 1.8f, 0f, 1.8f),
+        dashArray = listOf(2.4f, 2.2f, 0f, 2.2f),
         lineCap = Property.LINE_CAP_ROUND,
     ),
 }

@@ -3,13 +3,12 @@ package com.example.map.ui.components.map
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.maplibre.android.MapLibre
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.LineLayer
-import org.maplibre.android.style.layers.SymbolLayer
 
 @RunWith(AndroidJUnit4::class)
 class TripMapRouteLayersTest {
@@ -21,26 +20,24 @@ class TripMapRouteLayersTest {
     }
 
     @Test
-    fun outlineIsBelowThePatternsAndIconsAreOnTop() {
+    fun outlinesAreBelowThePatternsAndIconsAreOnTop() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val layers = createRouteLayers()
+            val patternNames = RouteLinePattern.entries.map { it.name.lowercase() }
 
-            assertEquals(ROUTE_OUTLINE_LAYER_ID, layers.first().id)
             assertEquals(
-                RouteLinePattern.entries.map { ROUTE_LAYER_ID_PREFIX + it.name.lowercase() },
-                layers.drop(1).dropLast(1).map { it.id },
+                patternNames.map { ROUTE_OUTLINE_LAYER_ID_PREFIX + it } +
+                    patternNames.map { ROUTE_LAYER_ID_PREFIX + it } +
+                    ROUTE_ICON_LAYER_ID,
+                createRouteLayers().map { it.id },
             )
-            assertEquals(SymbolLayer::class, layers.last()::class)
         }
     }
 
     @Test
     fun everyPatternLayerDrawsOnlyItsOwnRoutes() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val patternLayers = createRouteLayers().filterIsInstance<LineLayer>().drop(1)
-
-            RouteLinePattern.entries.zip(patternLayers).forEach { (pattern, layer) ->
-                assertNotNull(layer.filter)
+            RouteLinePattern.entries.zip(patternLayers()).forEach { (pattern, layer) ->
+                assertEquals(filterFor(pattern), layer.filter.toString())
                 assertEquals(pattern.lineCap, layer.lineCap.value)
                 assertEquals(
                     pattern.dashArray.takeIf { it.isNotEmpty() },
@@ -49,4 +46,40 @@ class TripMapRouteLayersTest {
             }
         }
     }
+
+    @Test
+    fun everyOutlineFollowsTheDashesOfItsPattern() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            RouteLinePattern.entries.zip(outlineLayers()).forEach { (pattern, layer) ->
+                assertEquals(filterFor(pattern), layer.filter.toString())
+                assertEquals(pattern.lineCap, layer.lineCap.value)
+                assertEquals(
+                    Expression
+                        .product(
+                            Expression.number(Expression.get(ROUTE_WIDTH_PROPERTY)),
+                            Expression.literal(ROUTE_OUTLINE_WIDTH_RATIO),
+                        ).toString(),
+                    layer.lineWidth.expression.toString(),
+                )
+
+                val outlineDashes =
+                    layer.lineDasharray.value
+                        ?.toList()
+                        .orEmpty()
+                assertEquals(pattern.dashArray.size, outlineDashes.size)
+                pattern.dashArray.zip(outlineDashes).forEach { (dash, outlineDash) ->
+                    assertEquals(dash, outlineDash * ROUTE_OUTLINE_WIDTH_RATIO, 0.0001f)
+                }
+            }
+        }
+    }
+
+    private fun outlineLayers(): List<LineLayer> =
+        createRouteLayers().filterIsInstance<LineLayer>().filter { it.id.startsWith(ROUTE_OUTLINE_LAYER_ID_PREFIX) }
+
+    private fun patternLayers(): List<LineLayer> =
+        createRouteLayers().filterIsInstance<LineLayer>().filterNot { it.id.startsWith(ROUTE_OUTLINE_LAYER_ID_PREFIX) }
+
+    private fun filterFor(pattern: RouteLinePattern): String =
+        Expression.eq(Expression.get(ROUTE_PATTERN_PROPERTY), Expression.literal(pattern.name)).toString()
 }
