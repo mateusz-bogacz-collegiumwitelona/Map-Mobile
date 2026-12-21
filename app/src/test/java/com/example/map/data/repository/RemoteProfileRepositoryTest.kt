@@ -331,7 +331,7 @@ private class FakeProfileApiService : UserApiService {
     var lastNames: Pair<String, String>? = null
     var lastVisibility: Boolean? = null
 
-    override suspend fun getProfile(): Response<ApiEnvelope<UserProfileDataResponse>> {
+    override suspend fun getProfile(userId: String?): Response<ApiEnvelope<UserProfileDataResponse>> {
         profileException?.let { throw it }
         return profileResponse
     }
