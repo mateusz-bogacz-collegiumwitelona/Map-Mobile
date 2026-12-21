@@ -68,6 +68,7 @@ fun TripDetailsScreen(
     onSettingsClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onRetryClick: () -> Unit,
+    isReadOnly: Boolean = false,
 ) {
     val trip = state.trip
 
@@ -94,6 +95,7 @@ fun TripDetailsScreen(
             Modifier
                 .fillMaxSize()
                 .background(BackgroundDark)
+                .testTag("trip_details_screen")
                 .clipToBounds()
                 .onGloballyPositioned { coordinates ->
                     rootPositionInWindow = coordinates.positionInWindow()
@@ -146,14 +148,17 @@ fun TripDetailsScreen(
                                 .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text =
-                                trip.draft.description
-                                    ?.takeIf(String::isNotBlank)
-                                    ?: "Brak opisu podróży.",
-                            color = TextGray,
-                            fontSize = 16.sp,
-                        )
+                        val description =
+                            trip.draft.description
+                                ?.takeIf(String::isNotBlank)
+
+                        if (description != null || !isReadOnly) {
+                            Text(
+                                text = description ?: "Brak opisu podróży.",
+                                color = TextGray,
+                                fontSize = 16.sp,
+                            )
+                        }
 
                         InfoCard(
                             title = "Całkowity dystans",
@@ -379,11 +384,11 @@ private fun SegmentDetailsCard(
     }
 }
 
-private fun formatDistance(distanceKm: Double): String = String.format(Locale("pl", "PL"), "%.2f km", distanceKm)
+private fun formatDistance(distanceKm: Double): String = String.format(Locale.forLanguageTag("pl-PL"), "%.2f km", distanceKm)
 
 private fun formatDate(millis: Long): String {
     val formatter =
-        SimpleDateFormat("dd.MM.yy", Locale("pl", "PL")).apply {
+        SimpleDateFormat("dd.MM.yy", Locale.forLanguageTag("pl-PL")).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }
     return formatter.format(Date(millis))
