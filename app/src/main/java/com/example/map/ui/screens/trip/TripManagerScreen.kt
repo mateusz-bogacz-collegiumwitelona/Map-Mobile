@@ -25,11 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddLocation
-import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -78,6 +74,7 @@ import com.example.map.ui.components.PrimaryButton
 import com.example.map.ui.components.map.TripMap
 import com.example.map.ui.components.map.tripSegmentsToMapLines
 import com.example.map.ui.components.map.tripSegmentsToMapMarkers
+import com.example.map.ui.components.transport.style
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.Black
 import com.example.map.ui.theme.ButtonLight
@@ -621,13 +618,6 @@ private fun TripSegmentCard(
         ) {
             TripTransportType.entries.forEach { transport ->
                 val selected = segment.transportType == transport
-                val icon =
-                    when (transport) {
-                        TripTransportType.CAR -> Icons.Default.DirectionsCar
-                        TripTransportType.PLANE -> Icons.Default.Flight
-                        TripTransportType.TRAIN -> Icons.Default.Train
-                        TripTransportType.OTHER -> Icons.Default.AllInclusive
-                    }
 
                 Surface(
                     modifier =
@@ -639,7 +629,7 @@ private fun TripSegmentCard(
                             }.testTag(
                                 "trip_transport_${segment.id}_${transport.name.lowercase()}",
                             ),
-                    color = if (selected) BackgroundDark else SurfaceGray,
+                    color = if (selected) transport.style.color else SurfaceGray,
                     shape = RoundedCornerShape(6.dp),
                     border =
                         BorderStroke(
@@ -648,7 +638,7 @@ private fun TripSegmentCard(
                         ),
                 ) {
                     Icon(
-                        imageVector = icon,
+                        imageVector = transport.style.icon,
                         contentDescription = transport.label,
                         tint = Color.White,
                         modifier = Modifier.padding(10.dp),

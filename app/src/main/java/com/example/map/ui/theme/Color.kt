@@ -9,3 +9,7 @@ val ButtonLight = Color(0xFFDDDDDD) // 3 - icons + buttons
 val SurfaceGray = Color(0xFF404040) // 4 - gray
 val ErrorRed = Color(0xFFE57373) // 5 - error text/border
 val DangerRed = Color(0xFFCF6679) // 6 - destructive actions
+val TransportCar = Color(0xFF2563EB) // 7 - car routes
+val TransportPlane = Color(0xFFC2570C) // 8 - plane routes
+val TransportTrain = Color(0xFF12875A) // 9 - train routes
+val TransportOther = Color(0xFF9333EA) // 10 - other routes
