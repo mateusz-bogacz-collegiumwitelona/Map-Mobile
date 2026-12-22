@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import retrofit2.Response
 import java.io.IOException
+import java.io.InterruptedIOException
 
 fun Response<*>.parseErrorEnvelope(json: Json): ApiEnvelope<Unit>? {
     val rawBody = errorBody()?.string()
@@ -15,15 +16,16 @@ fun Response<*>.parseErrorEnvelope(json: Json): ApiEnvelope<Unit>? {
     }.getOrNull()
 }
 
-suspend fun <R> executeUnitApiCall(
+suspend fun <T, R> executeUnitApiCall(
     json: Json,
-    request: suspend () -> Response<ApiEnvelope<Unit>>,
+    request: suspend () -> Response<ApiEnvelope<T>>,
     onSuccess: () -> R,
     onApiError: (statusCode: Int, errorCode: String?, message: String?) -> R,
     onNetworkError: () -> R,
-    onUnknownError: (message: String?) -> R
-): R {
-    return try {
+    onUnknownError: (message: String?) -> R,
+    onTimeout: () -> R = onNetworkError,
+): R =
+    try {
         val response = request()
         val body = response.body()
 
@@ -35,12 +37,13 @@ suspend fun <R> executeUnitApiCall(
         }
     } catch (exception: CancellationException) {
         throw exception
+    } catch (_: InterruptedIOException) {
+        onTimeout()
     } catch (_: IOException) {
         onNetworkError()
     } catch (exception: Exception) {
         onUnknownError(exception.message)
     }
-}
 
 suspend fun <T, R> executeDataApiCall(
     json: Json,
@@ -48,9 +51,9 @@ suspend fun <T, R> executeDataApiCall(
     onSuccess: (T) -> R,
     onApiError: (statusCode: Int, errorCode: String?, message: String?) -> R,
     onNetworkError: () -> R,
-    onUnknownError: (message: String?) -> R
-): R {
-    return try {
+    onUnknownError: (message: String?) -> R,
+): R =
+    try {
         val response = request()
         val body = response.body()
         val data = body?.data
@@ -68,4 +71,3 @@ suspend fun <T, R> executeDataApiCall(
     } catch (ex: Exception) {
         onUnknownError(ex.message)
     }
-}

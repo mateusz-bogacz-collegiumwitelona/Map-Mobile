@@ -4,7 +4,7 @@ enum class PasswordError {
     BLANK,
     TOO_SHORT,
     WEAK,
-    MISMATCH
+    MISMATCH,
 }
 
 object PasswordValidator {
@@ -27,10 +27,11 @@ object PasswordValidator {
 
     fun validateConfirmPassword(
         password: String,
-        confirmPassword: String
-    ): PasswordError? = when {
-        confirmPassword.isEmpty() -> PasswordError.BLANK
-        confirmPassword != password -> PasswordError.MISMATCH
-        else -> null
-    }
+        confirmPassword: String,
+    ): PasswordError? =
+        when {
+            confirmPassword.isEmpty() -> PasswordError.BLANK
+            confirmPassword != password -> PasswordError.MISMATCH
+            else -> null
+        }
 }

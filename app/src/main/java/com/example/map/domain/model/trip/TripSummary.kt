@@ -7,5 +7,5 @@ data class TripSummary(
     val startDate: String,
     val endDate: String?,
     val totalDistance: Double,
-    val transportTypes: List<TransportType>
+    val transportTypes: List<TransportType>,
 )

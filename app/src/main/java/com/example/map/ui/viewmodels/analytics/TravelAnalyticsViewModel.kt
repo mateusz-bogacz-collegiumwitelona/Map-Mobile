@@ -9,8 +9,6 @@ import com.example.map.domain.repository.TravelAnalyticsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -18,187 +16,231 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class TravelAnalyticsViewModel @Inject constructor(
-    private val repository: TravelAnalyticsRepository
-) : ViewModel() {
+class TravelAnalyticsViewModel
+    @Inject
+    constructor(
+        private val repository: TravelAnalyticsRepository,
+    ) : ViewModel() {
+        private val _uiState = MutableStateFlow(TravelAnalyticsUiState())
+        val uiState = _uiState.asStateFlow()
 
-    private val _uiState = MutableStateFlow(TravelAnalyticsUiState())
-    val uiState = _uiState.asStateFlow()
+        private var analyticsJob: Job? = null
+        private var yearsJob: Job? = null
+        private var analyticsRequestId = 0L
+        private var yearsRequestId = 0L
+        private var hasStartedLoad = false
 
-    private var fetchJob: Job? = null
+        fun load(userId: String? = null) {
+            val normalizedUserId = userId?.trim()?.takeIf { it.isNotEmpty() }
+            val state = _uiState.value
 
-    fun load(userId: String? = null) {
-        val normalizedUserId = userId?.trim()?.takeIf { it.isNotEmpty() }
+            if (hasStartedLoad && state.userId == normalizedUserId) return
 
-        fetchJob?.cancel()
-        _uiState.value = TravelAnalyticsUiState(
-            userId = normalizedUserId,
-            isLoading = true
-        )
+            hasStartedLoad = true
+            analyticsJob?.cancel()
+            yearsJob?.cancel()
+            analyticsRequestId++
+            yearsRequestId++
 
-        fetchJob = viewModelScope.launch {
-            try {
-                val (yearsResult, analyticsResult) = coroutineScope {
-                    val years = async { repository.getAvailableYears(normalizedUserId) }
-                    val analytics = async {
-                        repository.getTravelAnalytics(normalizedUserId, null)
-                    }
-                    years.await() to analytics.await()
-                }
-
-                when {
-                    yearsResult is AvailableYearsResult.Failure -> {
-                        updateLoadError(
-                            userId = normalizedUserId,
-                            error = yearsResult.error,
-                            message = yearsResult.message
-                        )
-                    }
-
-                    analyticsResult is TravelAnalyticsResult.Failure -> {
-                        updateLoadError(
-                            userId = normalizedUserId,
-                            error = analyticsResult.error,
-                            message = analyticsResult.message
-                        )
-                    }
-
-                    else -> {
-                        val years = (yearsResult as AvailableYearsResult.Success).years
-                        val analytics =
-                            (analyticsResult as TravelAnalyticsResult.Success).analytics
-
-                        _uiState.update { state ->
-                            if (state.userId != normalizedUserId) {
-                                state
-                            } else {
-                                state.copy(
-                                    selectedYear = null,
-                                    availableYears = years.sortedDescending(),
-                                    analytics = analytics,
-                                    isLoading = false,
-                                    error = null,
-                                    errorMessage = null
-                                )
-                            }
-                        }
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (exception: Exception) {
-                updateLoadError(
+            _uiState.value =
+                TravelAnalyticsUiState(
                     userId = normalizedUserId,
-                    error = TravelAnalyticsError.UNKNOWN,
-                    message = exception.message
+                    selectedYear = null,
+                    isLoading = true,
+                    isLoadingYears = true,
                 )
-            }
+
+            launchAnalyticsRequest(
+                userId = normalizedUserId,
+                year = null,
+            )
+            launchYearsRequest(normalizedUserId)
         }
-    }
 
-    fun selectYear(year: Int?) {
-        val state = _uiState.value
-        if (year != null && year !in state.availableYears) return
-        if (year == state.selectedYear && state.error == null) return
+        fun selectYear(year: Int?) {
+            val state = _uiState.value
+            if (year != null && year !in state.availableYears) return
+            if (year == state.selectedYear && state.error == null) return
 
-        fetchAnalyticsForYear(
-            userId = state.userId,
-            year = year
-        )
-    }
-
-    fun retry() {
-        val state = _uiState.value
-        if (state.isLoading) return
-
-        if (state.availableYears.isEmpty()) {
-            load(state.userId)
-        } else {
-            fetchAnalyticsForYear(
+            launchAnalyticsRequest(
                 userId = state.userId,
-                year = state.selectedYear
-            )
-        }
-    }
-
-    private fun fetchAnalyticsForYear(userId: String?, year: Int?) {
-        fetchJob?.cancel()
-        _uiState.update {
-            it.copy(
-                selectedYear = year,
-                analytics = null,
-                isLoading = true,
-                error = null,
-                errorMessage = null
+                year = year,
             )
         }
 
-        fetchJob = viewModelScope.launch {
-            try {
-                when (val result = repository.getTravelAnalytics(userId, year)) {
-                    is TravelAnalyticsResult.Success -> {
-                        _uiState.update { state ->
-                            if (state.userId != userId || state.selectedYear != year) {
-                                state
-                            } else {
-                                state.copy(
-                                    analytics = result.analytics,
-                                    isLoading = false,
-                                    error = null,
-                                    errorMessage = null
+        fun retry() {
+            val state = _uiState.value
+            if (state.isLoading) return
+            if (state.error == null && state.analytics != null) return
+
+            launchAnalyticsRequest(
+                userId = state.userId,
+                year = state.selectedYear,
+            )
+        }
+
+        fun retryYears() {
+            val state = _uiState.value
+            if (state.isLoadingYears) return
+
+            launchYearsRequest(state.userId)
+        }
+
+        private fun launchAnalyticsRequest(
+            userId: String?,
+            year: Int?,
+        ) {
+            analyticsJob?.cancel()
+            val requestId = ++analyticsRequestId
+
+            _uiState.update { state ->
+                if (state.userId != userId) {
+                    state
+                } else {
+                    state.copy(
+                        selectedYear = year,
+                        analytics = null,
+                        isLoading = true,
+                        error = null,
+                        errorMessage = null,
+                    )
+                }
+            }
+
+            analyticsJob =
+                viewModelScope.launch {
+                    try {
+                        when (val result = repository.getTravelAnalytics(userId, year)) {
+                            is TravelAnalyticsResult.Success -> {
+                                _uiState.update { state ->
+                                    if (state.userId != userId || analyticsRequestId != requestId) {
+                                        state
+                                    } else {
+                                        state.copy(
+                                            analytics = result.analytics,
+                                            isLoading = false,
+                                            error = null,
+                                            errorMessage = null,
+                                        )
+                                    }
+                                }
+                            }
+
+                            is TravelAnalyticsResult.Failure -> {
+                                applyAnalyticsError(
+                                    userId = userId,
+                                    requestId = requestId,
+                                    error = result.error,
+                                    message = result.message,
                                 )
                             }
                         }
-                    }
-
-                    is TravelAnalyticsResult.Failure -> {
-                        setError(userId, result.error, result.message, year)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (exception: Exception) {
+                        applyAnalyticsError(
+                            userId = userId,
+                            requestId = requestId,
+                            error = TravelAnalyticsError.UNKNOWN,
+                            message = exception.message,
+                        )
                     }
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (exception: Exception) {
-                setError(userId, TravelAnalyticsError.UNKNOWN, exception.message, year)
-            }
         }
-    }
 
-    private fun updateLoadError(
-        userId: String?,
-        error: TravelAnalyticsError,
-        message: String?
-    ) {
-        _uiState.update { state ->
-            if (state.userId != userId) {
-                state
-            } else {
-                state.copy(
-                    analytics = null,
-                    isLoading = false,
-                    error = error,
-                    errorMessage = message
-                )
-            }
-        }
-    }
+        private fun launchYearsRequest(userId: String?) {
+            yearsJob?.cancel()
+            val requestId = ++yearsRequestId
 
-    private fun setError(
-        userId: String?,
-        error: TravelAnalyticsError,
-        message: String?,
-        year: Int?
-    ) {
-        _uiState.update { state ->
-            if (state.userId != userId || state.selectedYear != year) {
-                state
-            } else {
-                state.copy(
-                    analytics = null,
-                    isLoading = false,
-                    error = error,
-                    errorMessage = message
-                )
+            _uiState.update { state ->
+                if (state.userId != userId) {
+                    state
+                } else {
+                    state.copy(
+                        isLoadingYears = true,
+                        yearsError = null,
+                        yearsErrorMessage = null,
+                    )
+                }
+            }
+
+            yearsJob =
+                viewModelScope.launch {
+                    try {
+                        when (val result = repository.getAvailableYears(userId)) {
+                            is AvailableYearsResult.Success -> {
+                                _uiState.update { state ->
+                                    if (state.userId != userId || yearsRequestId != requestId) {
+                                        state
+                                    } else {
+                                        state.copy(
+                                            availableYears = result.years.sortedDescending(),
+                                            isLoadingYears = false,
+                                            yearsError = null,
+                                            yearsErrorMessage = null,
+                                        )
+                                    }
+                                }
+                            }
+
+                            is AvailableYearsResult.Failure -> {
+                                applyYearsError(
+                                    userId = userId,
+                                    requestId = requestId,
+                                    error = result.error,
+                                    message = result.message,
+                                )
+                            }
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (exception: Exception) {
+                        applyYearsError(
+                            userId = userId,
+                            requestId = requestId,
+                            error = TravelAnalyticsError.UNKNOWN,
+                            message = exception.message,
+                        )
+                    }
+                }
+        }
+
+        private fun applyAnalyticsError(
+            userId: String?,
+            requestId: Long,
+            error: TravelAnalyticsError,
+            message: String?,
+        ) {
+            _uiState.update { state ->
+                if (state.userId != userId || analyticsRequestId != requestId) {
+                    state
+                } else {
+                    state.copy(
+                        analytics = null,
+                        isLoading = false,
+                        error = error,
+                        errorMessage = message,
+                    )
+                }
+            }
+        }
+
+        private fun applyYearsError(
+            userId: String?,
+            requestId: Long,
+            error: TravelAnalyticsError,
+            message: String?,
+        ) {
+            _uiState.update { state ->
+                if (state.userId != userId || yearsRequestId != requestId) {
+                    state
+                } else {
+                    state.copy(
+                        isLoadingYears = false,
+                        yearsError = error,
+                        yearsErrorMessage = message,
+                    )
+                }
             }
         }
     }
-}

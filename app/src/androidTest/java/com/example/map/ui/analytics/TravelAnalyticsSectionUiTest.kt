@@ -33,7 +33,6 @@ import com.example.map.domain.model.analytics.TravelAnalyticsError
 import com.example.map.domain.model.analytics.TravelAnalyticsResult
 import com.example.map.testing.FakeTravelAnalyticsRepository
 import com.example.map.ui.components.analytics.TravelAnalyticsSection
-import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,31 +43,33 @@ import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class TravelAnalyticsSectionUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
     fun rendersSummaryMetricsAndTransportBreakdown() {
-        val state = TravelAnalyticsUiState(
-            availableYears = listOf(2025, 2024),
-            selectedYear = null,
-            analytics = sampleAnalytics(),
-            isLoading = false
-        )
+        val state =
+            TravelAnalyticsUiState(
+                availableYears = listOf(2025, 2024),
+                selectedYear = null,
+                analytics = sampleAnalytics(),
+                isLoading = false,
+            )
 
         composeRule.setContent {
             TravelAnalyticsSection(
                 uiState = state,
                 onYearSelected = {},
-                onRetry = {}
+                onRetry = {},
             )
         }
 
         composeRule.onNodeWithTag("travel_analytics_section").assertIsDisplayed()
         composeRule.onNodeWithText("Statystyki podróży").assertIsDisplayed()
+        composeRule.onNodeWithText("Ukończone podróże").assertIsDisplayed()
         composeRule.onNodeWithTag("analytics_total_trips_value").assertTextEquals("7")
-        composeRule.onNodeWithTag("analytics_total_distance_value")
+        composeRule
+            .onNodeWithTag("analytics_total_distance_value")
             .assertTextEquals(kilometers(1234.5))
         composeRule.onNodeWithTag("analytics_visited_countries_value").assertTextEquals("4")
         composeRule.onNodeWithTag("analytics_unique_places_value").assertTextEquals("12")
@@ -87,18 +88,19 @@ class TravelAnalyticsSectionUiTest {
 
     @Test
     fun loadingStateShowsInlineSkeletonPlaceholders() {
-        val state = TravelAnalyticsUiState(
-            availableYears = listOf(2025, 2024),
-            selectedYear = 2025,
-            analytics = null,
-            isLoading = true
-        )
+        val state =
+            TravelAnalyticsUiState(
+                availableYears = listOf(2025, 2024),
+                selectedYear = 2025,
+                analytics = null,
+                isLoading = true,
+            )
 
         composeRule.setContent {
             TravelAnalyticsSection(
                 uiState = state,
                 onYearSelected = {},
-                onRetry = {}
+                onRetry = {},
             )
         }
 
@@ -119,12 +121,13 @@ class TravelAnalyticsSectionUiTest {
 
         composeRule.setContent {
             TravelAnalyticsSection(
-                uiState = TravelAnalyticsUiState(
-                    isLoading = false,
-                    error = TravelAnalyticsError.NETWORK
-                ),
+                uiState =
+                    TravelAnalyticsUiState(
+                        isLoading = false,
+                        error = TravelAnalyticsError.NETWORK,
+                    ),
                 onYearSelected = {},
-                onRetry = { retryClicks++ }
+                onRetry = { retryClicks++ },
             )
         }
 
@@ -139,13 +142,14 @@ class TravelAnalyticsSectionUiTest {
     fun unknownErrorUsesBackendMessageOrFallback() {
         composeRule.setContent {
             TravelAnalyticsSection(
-                uiState = TravelAnalyticsUiState(
-                    isLoading = false,
-                    error = TravelAnalyticsError.UNKNOWN,
-                    errorMessage = "Serwer chwilowo niedostępny"
-                ),
+                uiState =
+                    TravelAnalyticsUiState(
+                        isLoading = false,
+                        error = TravelAnalyticsError.UNKNOWN,
+                        errorMessage = "Serwer chwilowo niedostępny",
+                    ),
                 onYearSelected = {},
-                onRetry = {}
+                onRetry = {},
             )
         }
 
@@ -156,38 +160,76 @@ class TravelAnalyticsSectionUiTest {
     fun notFoundErrorShowsUnavailableMessage() {
         composeRule.setContent {
             TravelAnalyticsSection(
-                uiState = TravelAnalyticsUiState(
-                    isLoading = false,
-                    error = TravelAnalyticsError.NOT_FOUND
-                ),
+                uiState =
+                    TravelAnalyticsUiState(
+                        isLoading = false,
+                        error = TravelAnalyticsError.NOT_FOUND,
+                    ),
                 onYearSelected = {},
-                onRetry = {}
+                onRetry = {},
             )
         }
 
-        composeRule.onNodeWithText("Statystyki są niedostępne dla tego profilu.")
+        composeRule
+            .onNodeWithText("Statystyki są niedostępne dla tego profilu.")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun yearsErrorKeepsAnalyticsVisibleAndRetriesYearsSeparately() {
+        var retryClicks = 0
+        var yearsRetryClicks = 0
+
+        composeRule.setContent {
+            TravelAnalyticsSection(
+                uiState =
+                    TravelAnalyticsUiState(
+                        analytics = sampleAnalytics(),
+                        availableYears = emptyList(),
+                        isLoading = false,
+                        yearsError = TravelAnalyticsError.NETWORK,
+                    ),
+                onYearSelected = {},
+                onRetry = { retryClicks++ },
+                onRetryYears = { yearsRetryClicks++ },
+            )
+        }
+
+        composeRule.onNodeWithTag("analytics_data").assertIsDisplayed()
+        composeRule.onNodeWithTag("analytics_total_trips_value").assertTextEquals("7")
+        composeRule.onNodeWithTag("analytics_years_error_banner").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Brak połączenia z internetem. Nie udało się pobrać lat.")
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithTag("analytics_error_banner").assertCountEquals(0)
+
+        composeRule.onNodeWithTag("analytics_years_retry").performClick()
+
+        assertEquals(1, yearsRetryClicks)
+        assertEquals(0, retryClicks)
     }
 
     @Test
     fun ownerEmptyStateShowsGuidanceAndHidesTimelineWhenNoYears() {
         composeRule.setContent {
             TravelAnalyticsSection(
-                uiState = TravelAnalyticsUiState(
-                    analytics = zeroAnalytics(),
-                    availableYears = emptyList(),
-                    isLoading = false
-                ),
+                uiState =
+                    TravelAnalyticsUiState(
+                        analytics = zeroAnalytics(),
+                        availableYears = emptyList(),
+                        isLoading = false,
+                    ),
                 onYearSelected = {},
                 onRetry = {},
-                isReadOnly = false
+                isReadOnly = false,
             )
         }
 
         composeRule.onNodeWithTag("analytics_empty").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Nie masz jeszcze żadnych podróży. Dodaj pierwszą podróż, aby zobaczyć statystyki."
-        ).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(
+                "Nie masz jeszcze żadnych podróży. Dodaj pierwszą podróż, aby zobaczyć statystyki.",
+            ).assertIsDisplayed()
         composeRule.onAllNodesWithTag("analytics_timeline").assertCountEquals(0)
     }
 
@@ -195,17 +237,19 @@ class TravelAnalyticsSectionUiTest {
     fun readOnlyEmptyStateShowsProfileSpecificMessage() {
         composeRule.setContent {
             TravelAnalyticsSection(
-                uiState = TravelAnalyticsUiState(
-                    analytics = zeroAnalytics(),
-                    isLoading = false
-                ),
+                uiState =
+                    TravelAnalyticsUiState(
+                        analytics = zeroAnalytics(),
+                        isLoading = false,
+                    ),
                 onYearSelected = {},
                 onRetry = {},
-                isReadOnly = true
+                isReadOnly = true,
             )
         }
 
-        composeRule.onNodeWithText("Ten użytkownik nie ma jeszcze żadnych podróży.")
+        composeRule
+            .onNodeWithText("Ten użytkownik nie ma jeszcze żadnych podróży.")
             .assertIsDisplayed()
     }
 
@@ -213,19 +257,21 @@ class TravelAnalyticsSectionUiTest {
     fun emptySelectedYearShowsYearSpecificMessage() {
         composeRule.setContent {
             TravelAnalyticsSection(
-                uiState = TravelAnalyticsUiState(
-                    availableYears = listOf(2025, 2024),
-                    selectedYear = 2024,
-                    analytics = zeroAnalytics(),
-                    isLoading = false
-                ),
+                uiState =
+                    TravelAnalyticsUiState(
+                        availableYears = listOf(2025, 2024),
+                        selectedYear = 2024,
+                        analytics = zeroAnalytics(),
+                        isLoading = false,
+                    ),
                 onYearSelected = {},
-                onRetry = {}
+                onRetry = {},
             )
         }
 
         composeRule.onNodeWithTag("analytics_empty").assertIsDisplayed()
-        composeRule.onNodeWithText("Brak podróży w wybranym roku (2024).")
+        composeRule
+            .onNodeWithText("Brak podróży w wybranym roku (2024).")
             .assertIsDisplayed()
         composeRule.onNodeWithTag("analytics_scope_2024").assertIsSelected()
     }
@@ -236,14 +282,15 @@ class TravelAnalyticsSectionUiTest {
 
         composeRule.setContent {
             TravelAnalyticsSection(
-                uiState = TravelAnalyticsUiState(
-                    availableYears = listOf(2025, 2024, 2023),
-                    selectedYear = 2024,
-                    analytics = sampleAnalytics(),
-                    isLoading = false
-                ),
+                uiState =
+                    TravelAnalyticsUiState(
+                        availableYears = listOf(2025, 2024, 2023),
+                        selectedYear = 2024,
+                        analytics = sampleAnalytics(),
+                        isLoading = false,
+                    ),
                 onYearSelected = { selectedYear = it },
-                onRetry = {}
+                onRetry = {},
             )
         }
 
@@ -262,19 +309,21 @@ class TravelAnalyticsSectionUiTest {
 
         composeRule.setContent {
             TravelAnalyticsSection(
-                uiState = TravelAnalyticsUiState(
-                    availableYears = years,
-                    selectedYear = null,
-                    analytics = sampleAnalytics(),
-                    isLoading = false
-                ),
+                uiState =
+                    TravelAnalyticsUiState(
+                        availableYears = years,
+                        selectedYear = null,
+                        analytics = sampleAnalytics(),
+                        isLoading = false,
+                    ),
                 onYearSelected = { selectedYear = it },
-                onRetry = {}
+                onRetry = {},
             )
         }
 
         composeRule.onNodeWithTag("analytics_timeline").assertIsDisplayed()
-        composeRule.onNodeWithTag("analytics_scope_2010")
+        composeRule
+            .onNodeWithTag("analytics_scope_2010")
             .performScrollTo()
             .performClick()
 
@@ -283,28 +332,31 @@ class TravelAnalyticsSectionUiTest {
 
     @Test
     fun zeroDistanceWithRecordedTripRendersTransportRows() {
-        val state = TravelAnalyticsUiState(
-            availableYears = listOf(2025),
-            analytics = TravelAnalytics(
-                totalTrips = 1,
-                totalDistanceKm = 0.0,
-                transportDistances = TransportDistances(),
-                visitedCountriesCount = 0,
-                uniquePlacesCount = 0
-            ),
-            isLoading = false
-        )
+        val state =
+            TravelAnalyticsUiState(
+                availableYears = listOf(2025),
+                analytics =
+                    TravelAnalytics(
+                        totalTrips = 1,
+                        totalDistanceKm = 0.0,
+                        transportDistances = TransportDistances(),
+                        visitedCountriesCount = 0,
+                        uniquePlacesCount = 0,
+                    ),
+                isLoading = false,
+            )
 
         composeRule.setContent {
             TravelAnalyticsSection(
                 uiState = state,
                 onYearSelected = {},
-                onRetry = {}
+                onRetry = {},
             )
         }
 
         composeRule.onNodeWithTag("analytics_data").assertIsDisplayed()
-        composeRule.onNodeWithTag("analytics_total_distance_value")
+        composeRule
+            .onNodeWithTag("analytics_total_distance_value")
             .assertTextEquals(kilometers(0.0))
         composeRule.onNodeWithTag("analytics_distance_car").assertTextEquals(kilometers(0.0))
         composeRule.onNodeWithTag("analytics_distance_plane").assertTextEquals(kilometers(0.0))
@@ -318,24 +370,27 @@ class TravelAnalyticsSectionUiTest {
     fun componentEmbedsInsideScrollableCardWithoutBreakingHost() {
         composeRule.setContent {
             Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp)
+                modifier =
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
             ) {
                 Text(text = "Nagłówek profilu", modifier = Modifier.testTag("host_header"))
                 Card(
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .testTag("host_card")
+                    modifier =
+                        Modifier
+                            .padding(vertical = 12.dp)
+                            .testTag("host_card"),
                 ) {
                     TravelAnalyticsSection(
-                        uiState = TravelAnalyticsUiState(
-                            availableYears = (2025 downTo 2015).toList(),
-                            analytics = sampleAnalytics(),
-                            isLoading = false
-                        ),
+                        uiState =
+                            TravelAnalyticsUiState(
+                                availableYears = (2025 downTo 2015).toList(),
+                                analytics = sampleAnalytics(),
+                                isLoading = false,
+                            ),
                         onYearSelected = {},
-                        onRetry = {}
+                        onRetry = {},
                     )
                 }
                 Text(text = "Treść pod kartą", modifier = Modifier.testTag("host_footer"))
@@ -345,7 +400,8 @@ class TravelAnalyticsSectionUiTest {
         composeRule.onNodeWithTag("host_header").assertIsDisplayed()
         composeRule.onNodeWithTag("host_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("travel_analytics_section").assertIsDisplayed()
-        composeRule.onNodeWithTag("analytics_scope_2015")
+        composeRule
+            .onNodeWithTag("analytics_scope_2015")
             .performScrollTo()
             .performClick()
         composeRule.onNodeWithTag("host_footer").performScrollTo().assertIsDisplayed()
@@ -353,41 +409,46 @@ class TravelAnalyticsSectionUiTest {
 
     @Test
     fun viewModelRefreshesMetricsWhenYearChipIsSelected() {
-        val repository = FakeTravelAnalyticsRepository().apply {
-            yearsResult = AvailableYearsResult.Success(listOf(2025, 2024))
-            analyticsResultProvider = { _, year ->
-                TravelAnalyticsResult.Success(
-                    when (year) {
-                        null -> TravelAnalytics(
-                            totalTrips = 9,
-                            totalDistanceKm = 100.0,
-                            transportDistances = TransportDistances(carKm = 100.0),
-                            visitedCountriesCount = 2,
-                            uniquePlacesCount = 5
-                        )
+        val repository =
+            FakeTravelAnalyticsRepository().apply {
+                yearsResult = AvailableYearsResult.Success(listOf(2025, 2024))
+                analyticsResultProvider = { _, year ->
+                    TravelAnalyticsResult.Success(
+                        when (year) {
+                            null ->
+                                TravelAnalytics(
+                                    totalTrips = 9,
+                                    totalDistanceKm = 100.0,
+                                    transportDistances = TransportDistances(carKm = 100.0),
+                                    visitedCountriesCount = 2,
+                                    uniquePlacesCount = 5,
+                                )
 
-                        2024 -> TravelAnalytics(
-                            totalTrips = 3,
-                            totalDistanceKm = 42.0,
-                            transportDistances = TransportDistances(planeKm = 42.0),
-                            visitedCountriesCount = 8,
-                            uniquePlacesCount = 11
-                        )
+                            2024 ->
+                                TravelAnalytics(
+                                    totalTrips = 3,
+                                    totalDistanceKm = 42.0,
+                                    transportDistances = TransportDistances(planeKm = 42.0),
+                                    visitedCountriesCount = 8,
+                                    uniquePlacesCount = 11,
+                                )
 
-                        else -> TravelAnalytics(
-                            totalTrips = 5,
-                            totalDistanceKm = 55.0,
-                            transportDistances = TransportDistances(trainKm = 55.0),
-                            visitedCountriesCount = 6,
-                            uniquePlacesCount = 7
-                        )
-                    }
-                )
+                            else ->
+                                TravelAnalytics(
+                                    totalTrips = 5,
+                                    totalDistanceKm = 55.0,
+                                    transportDistances = TransportDistances(trainKm = 55.0),
+                                    visitedCountriesCount = 6,
+                                    uniquePlacesCount = 7,
+                                )
+                        },
+                    )
+                }
             }
-        }
-        val viewModel = com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel(
-            repository
-        )
+        val viewModel =
+            com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel(
+                repository,
+            )
 
         composeRule.setContent {
             val state by viewModel.uiState.collectAsState()
@@ -397,12 +458,14 @@ class TravelAnalyticsSectionUiTest {
             TravelAnalyticsSection(
                 uiState = state,
                 onYearSelected = viewModel::selectYear,
-                onRetry = viewModel::retry
+                onRetry = viewModel::retry,
+                onRetryYears = viewModel::retryYears,
             )
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("analytics_total_trips_value")
+            composeRule
+                .onAllNodesWithTag("analytics_total_trips_value")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -423,32 +486,34 @@ class TravelAnalyticsSectionUiTest {
         assertTrue(repository.yearsCalls == listOf("user-1"))
         assertEquals(
             listOf<Int?>(null, 2024),
-            repository.analyticsCalls.map { it.year }
+            repository.analyticsCalls.map { it.year },
         )
         assertTrue(repository.analyticsCalls.all { it.userId == "user-1" })
     }
 
-    private fun sampleAnalytics() = TravelAnalytics(
-        totalTrips = 7,
-        totalDistanceKm = 1234.5,
-        transportDistances = TransportDistances(
-            carKm = 100.25,
-            planeKm = 900.5,
-            trainKm = 50.0,
-            otherKm = 183.75
-        ),
-        visitedCountriesCount = 4,
-        uniquePlacesCount = 12
-    )
+    private fun sampleAnalytics() =
+        TravelAnalytics(
+            totalTrips = 7,
+            totalDistanceKm = 1234.5,
+            transportDistances =
+                TransportDistances(
+                    carKm = 100.25,
+                    planeKm = 900.5,
+                    trainKm = 50.0,
+                    otherKm = 183.75,
+                ),
+            visitedCountriesCount = 4,
+            uniquePlacesCount = 12,
+        )
 
-    private fun zeroAnalytics() = TravelAnalytics(
-        totalTrips = 0,
-        totalDistanceKm = 0.0,
-        transportDistances = TransportDistances(),
-        visitedCountriesCount = 0,
-        uniquePlacesCount = 0
-    )
+    private fun zeroAnalytics() =
+        TravelAnalytics(
+            totalTrips = 0,
+            totalDistanceKm = 0.0,
+            transportDistances = TransportDistances(),
+            visitedCountriesCount = 0,
+            uniquePlacesCount = 0,
+        )
 
-    private fun kilometers(distanceKm: Double): String =
-        String.format(Locale.getDefault(), "%.1f km", distanceKm)
+    private fun kilometers(distanceKm: Double): String = String.format(Locale.getDefault(), "%.1f km", distanceKm)
 }

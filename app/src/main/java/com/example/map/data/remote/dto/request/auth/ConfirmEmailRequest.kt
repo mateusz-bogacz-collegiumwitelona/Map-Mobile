@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ConfirmEmailRequest(
     val email: String,
-    val code: String
+    val code: String,
 )

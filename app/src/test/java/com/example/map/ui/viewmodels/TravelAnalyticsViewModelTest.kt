@@ -6,6 +6,7 @@ import com.example.map.domain.model.analytics.TravelAnalytics
 import com.example.map.domain.model.analytics.TravelAnalyticsError
 import com.example.map.domain.model.analytics.TravelAnalyticsResult
 import com.example.map.testing.FakeTravelAnalyticsRepository
+import com.example.map.testing.RecordedAnalyticsCall
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TravelAnalyticsViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: FakeTravelAnalyticsRepository
 
@@ -56,13 +56,16 @@ class TravelAnalyticsViewModelTest {
         assertEquals(listOf(2025, 2024, 2023), state.availableYears)
         assertEquals(analytics(trips = 5), state.analytics)
         assertFalse(state.isLoading)
+        assertFalse(state.isLoadingYears)
         assertNull(state.error)
         assertNull(state.errorMessage)
+        assertNull(state.yearsError)
+        assertNull(state.yearsErrorMessage)
         assertEquals(1, repository.yearsCalls.size)
         assertEquals(null, repository.yearsCalls.single())
         assertEquals(
             listOf("null:null"),
-            repository.analyticsCalls.map { "${it.userId}:${it.year}" }
+            repository.analyticsCalls.map { "${it.userId}:${it.year}" },
         )
     }
 
@@ -83,22 +86,34 @@ class TravelAnalyticsViewModelTest {
 
     @Test
     fun loadStartsInLoadingStateUntilRequestsComplete() = runTest(dispatcher) {
-        val gate = CompletableDeferred<Unit>()
-        repository.yearsGate = gate
+        val analyticsGate = CompletableDeferred<Unit>()
+        val yearsGate = CompletableDeferred<Unit>()
+        repository.analyticsGateProvider = { _, _ -> analyticsGate }
+        repository.yearsGate = yearsGate
 
         val viewModel = TravelAnalyticsViewModel(repository)
         assertTrue(viewModel.uiState.value.isLoading)
+        assertFalse(viewModel.uiState.value.isLoadingYears)
 
         viewModel.load()
         runCurrent()
 
         assertTrue(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.uiState.value.isLoadingYears)
         assertNull(viewModel.uiState.value.analytics)
         assertNull(viewModel.uiState.value.error)
+        assertNull(viewModel.uiState.value.yearsError)
 
-        gate.complete(Unit)
+        analyticsGate.complete(Unit)
         advanceUntilIdle()
+
         assertFalse(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.uiState.value.isLoadingYears)
+        assertEquals(analytics(trips = 0), viewModel.uiState.value.analytics)
+
+        yearsGate.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoadingYears)
     }
 
     @Test
@@ -117,7 +132,7 @@ class TravelAnalyticsViewModelTest {
         advanceUntilIdle()
 
         val gate = CompletableDeferred<Unit>()
-        repository.analyticsGateProvider = { year -> if (year == 2024) gate else null }
+        repository.analyticsGateProvider = { _, year -> if (year == 2024) gate else null }
 
         viewModel.selectYear(2024)
         runCurrent()
@@ -139,7 +154,7 @@ class TravelAnalyticsViewModelTest {
         assertEquals(1, repository.yearsCalls.size)
         assertEquals(
             listOf<Int?>(null, 2024),
-            repository.analyticsCalls.map { it.year }
+            repository.analyticsCalls.map { it.year },
         )
     }
 
@@ -221,7 +236,7 @@ class TravelAnalyticsViewModelTest {
 
         val gate2024 = CompletableDeferred<Unit>()
         val gate2025 = CompletableDeferred<Unit>()
-        repository.analyticsGateProvider = { year ->
+        repository.analyticsGateProvider = { _, year ->
             when (year) {
                 2024 -> gate2024
                 2025 -> gate2025
@@ -246,40 +261,123 @@ class TravelAnalyticsViewModelTest {
     }
 
     @Test
-    fun initialLoadFailureShowsInlineErrorAndRetryReloadsEverything() = runTest(dispatcher) {
-        repository.yearsResult = AvailableYearsResult.Failure(
-            TravelAnalyticsError.NETWORK
-        )
+    fun yearsFailureKeepsAnalyticsVisibleAndRetryYearsReloadsOnlyYears() =
+        runTest(dispatcher) {
+            repository.analyticsResult = TravelAnalyticsResult.Success(analytics(trips = 5))
+            repository.yearsResult =
+                AvailableYearsResult.Failure(TravelAnalyticsError.NETWORK)
+
+            val viewModel = TravelAnalyticsViewModel(repository)
+            viewModel.load()
+            advanceUntilIdle()
+
+            val failedState = viewModel.uiState.value
+            assertNull(failedState.error)
+            assertNull(failedState.errorMessage)
+            assertFalse(failedState.isLoading)
+            assertEquals(analytics(trips = 5), failedState.analytics)
+            assertEquals(TravelAnalyticsError.NETWORK, failedState.yearsError)
+            assertNull(failedState.yearsErrorMessage)
+            assertFalse(failedState.isLoadingYears)
+            assertTrue(failedState.availableYears.isEmpty())
+
+            repository.yearsResult = AvailableYearsResult.Success(listOf(2024, 2023))
+            viewModel.retryYears()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertNull(state.yearsError)
+            assertNull(state.yearsErrorMessage)
+            assertFalse(state.isLoadingYears)
+            assertEquals(listOf(2024, 2023), state.availableYears)
+            assertEquals(analytics(trips = 5), state.analytics)
+            assertEquals(1, repository.analyticsCalls.size)
+            assertEquals(2, repository.yearsCalls.size)
+        }
+
+    @Test
+    fun analyticsFailureKeepsYearsAndRetryReloadsOnlyAnalytics() = runTest(dispatcher) {
+        repository.yearsResult = AvailableYearsResult.Success(listOf(2024))
+        repository.analyticsResult =
+            TravelAnalyticsResult.Failure(
+                error = TravelAnalyticsError.UNKNOWN,
+                message = "Backend failure",
+            )
+
         val viewModel = TravelAnalyticsViewModel(repository)
         viewModel.load()
         advanceUntilIdle()
 
         val failedState = viewModel.uiState.value
-        assertEquals(TravelAnalyticsError.NETWORK, failedState.error)
+        assertEquals(TravelAnalyticsError.UNKNOWN, failedState.error)
+        assertEquals("Backend failure", failedState.errorMessage)
         assertFalse(failedState.isLoading)
         assertNull(failedState.analytics)
-        assertTrue(failedState.availableYears.isEmpty())
+        assertNull(failedState.yearsError)
+        assertEquals(listOf(2024), failedState.availableYears)
 
-        repository.yearsResult = AvailableYearsResult.Success(listOf(2024))
-        repository.analyticsResult = TravelAnalyticsResult.Success(analytics(trips = 1))
+        repository.analyticsResult = TravelAnalyticsResult.Success(analytics(trips = 3))
         viewModel.retry()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertNull(state.error)
+        assertNull(state.errorMessage)
+        assertEquals(analytics(trips = 3), state.analytics)
         assertEquals(listOf(2024), state.availableYears)
-        assertEquals(analytics(trips = 1), state.analytics)
-        assertEquals(2, repository.yearsCalls.size)
+        assertEquals(1, repository.yearsCalls.size)
         assertEquals(2, repository.analyticsCalls.size)
+    }
+
+    @Test
+    fun bothRequestsCanFailAndRetryIndependently() = runTest(dispatcher) {
+        repository.yearsResult = AvailableYearsResult.Failure(TravelAnalyticsError.NETWORK)
+        repository.analyticsResult =
+            TravelAnalyticsResult.Failure(TravelAnalyticsError.RATE_LIMITED)
+
+        val viewModel = TravelAnalyticsViewModel(repository)
+        viewModel.load()
+        advanceUntilIdle()
+
+        val failedState = viewModel.uiState.value
+        assertEquals(TravelAnalyticsError.RATE_LIMITED, failedState.error)
+        assertEquals(TravelAnalyticsError.NETWORK, failedState.yearsError)
+        assertNull(failedState.analytics)
+        assertTrue(failedState.availableYears.isEmpty())
+
+        repository.yearsResult = AvailableYearsResult.Success(listOf(2025))
+        viewModel.retryYears()
+        advanceUntilIdle()
+
+        val yearsRecovered = viewModel.uiState.value
+        assertEquals(TravelAnalyticsError.RATE_LIMITED, yearsRecovered.error)
+        assertNull(yearsRecovered.yearsError)
+        assertEquals(listOf(2025), yearsRecovered.availableYears)
+        assertNull(yearsRecovered.analytics)
+        assertEquals(1, repository.analyticsCalls.size)
+        assertEquals(2, repository.yearsCalls.size)
+
+        repository.analyticsResult = TravelAnalyticsResult.Success(analytics(trips = 4))
+        viewModel.retry()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNull(state.error)
+        assertNull(state.yearsError)
+        assertEquals(analytics(trips = 4), state.analytics)
+        assertEquals(listOf(2025), state.availableYears)
+        assertEquals(2, repository.analyticsCalls.size)
+        assertEquals(2, repository.yearsCalls.size)
     }
 
     @Test
     fun analyticsFailureDuringInitialLoadShowsErrorWithBackendMessage() = runTest(dispatcher) {
         repository.yearsResult = AvailableYearsResult.Success(listOf(2024))
-        repository.analyticsResult = TravelAnalyticsResult.Failure(
-            error = TravelAnalyticsError.UNKNOWN,
-            message = "Backend failure"
-        )
+        repository.analyticsResult =
+            TravelAnalyticsResult.Failure(
+                error = TravelAnalyticsError.UNKNOWN,
+                message = "Backend failure",
+            )
         val viewModel = TravelAnalyticsViewModel(repository)
         viewModel.load()
         advanceUntilIdle()
@@ -288,6 +386,8 @@ class TravelAnalyticsViewModelTest {
         assertEquals(TravelAnalyticsError.UNKNOWN, state.error)
         assertEquals("Backend failure", state.errorMessage)
         assertFalse(state.isLoading)
+        assertEquals(listOf(2024), state.availableYears)
+        assertNull(state.yearsError)
     }
 
     @Test
@@ -330,7 +430,7 @@ class TravelAnalyticsViewModelTest {
     }
 
     @Test
-    fun loadResetsPreviousSelectionAndYears() = runTest(dispatcher) {
+    fun loadingDifferentProfileResetsPreviousSelectionAndYears() = runTest(dispatcher) {
         repository.analyticsResultProvider = { _, year ->
             TravelAnalyticsResult.Success(analytics(trips = year ?: 1))
         }
@@ -357,8 +457,110 @@ class TravelAnalyticsViewModelTest {
     }
 
     @Test
-    fun unexpectedRepositoryExceptionShowsUnknownError() = runTest(dispatcher) {
-        repository.yearsException = IllegalStateException("Boom")
+    fun reloadingSameProfilePreservesSelectedYearWithoutRefetching() = runTest(dispatcher) {
+        repository.analyticsResultProvider = { _, year ->
+            TravelAnalyticsResult.Success(analytics(trips = year ?: 1))
+        }
+        repository.yearsResult = AvailableYearsResult.Success(listOf(2024, 2023))
+
+        val viewModel = TravelAnalyticsViewModel(repository)
+        viewModel.load()
+        advanceUntilIdle()
+        viewModel.selectYear(2023)
+        advanceUntilIdle()
+
+        val callsBeforeReload = repository.analyticsCalls.size
+        val yearsCallsBeforeReload = repository.yearsCalls.size
+
+        viewModel.load()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(2023, state.selectedYear)
+        assertEquals(listOf(2024, 2023), state.availableYears)
+        assertEquals(analytics(trips = 2023), state.analytics)
+        assertEquals(callsBeforeReload, repository.analyticsCalls.size)
+        assertEquals(yearsCallsBeforeReload, repository.yearsCalls.size)
+    }
+
+    @Test
+    fun switchingProfilesWhileRequestInFlightIgnoresStaleResponse() = runTest(dispatcher) {
+        val analyticsGateA = CompletableDeferred<Unit>()
+        val yearsGateA = CompletableDeferred<Unit>()
+        repository.ignoreCancellationWhileWaiting = true
+        repository.analyticsGateProvider = { userId, _ ->
+            if (userId == "user-a") analyticsGateA else null
+        }
+        repository.yearsGateProvider = { userId ->
+            if (userId == "user-a") yearsGateA else null
+        }
+        repository.analyticsResultProvider = { userId, _ ->
+            TravelAnalyticsResult.Success(
+                analytics(trips = if (userId == "user-a") 99 else 2),
+            )
+        }
+        repository.yearsResultProvider = { userId ->
+            AvailableYearsResult.Success(
+                if (userId == "user-a") listOf(1999) else listOf(2025),
+            )
+        }
+
+        val viewModel = TravelAnalyticsViewModel(repository)
+        viewModel.load("user-a")
+        runCurrent()
+
+        assertEquals("user-a", viewModel.uiState.value.userId)
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.uiState.value.isLoadingYears)
+        assertTrue(repository.completedAnalyticsCalls.isEmpty())
+        assertTrue(repository.completedYearsCalls.isEmpty())
+
+        viewModel.load("user-b")
+        runCurrent()
+
+        val bState = viewModel.uiState.value
+        assertEquals("user-b", bState.userId)
+        assertNull(bState.selectedYear)
+        assertEquals(listOf(2025), bState.availableYears)
+        assertEquals(analytics(trips = 2), bState.analytics)
+        assertFalse(bState.isLoading)
+        assertFalse(bState.isLoadingYears)
+        assertNull(bState.error)
+        assertNull(bState.yearsError)
+
+        analyticsGateA.complete(Unit)
+        yearsGateA.complete(Unit)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("user-b", state.userId)
+        assertNull(state.selectedYear)
+        assertEquals(listOf(2025), state.availableYears)
+        assertEquals(analytics(trips = 2), state.analytics)
+        assertFalse(state.isLoading)
+        assertFalse(state.isLoadingYears)
+        assertNull(state.error)
+        assertNull(state.yearsError)
+        assertTrue(
+            repository.completedAnalyticsCalls.contains(
+                RecordedAnalyticsCall(userId = "user-a", year = null),
+            ),
+        )
+        assertTrue(repository.completedYearsCalls.contains("user-a"))
+        assertEquals(
+            listOf<RecordedAnalyticsCall>(
+                RecordedAnalyticsCall(userId = "user-b", year = null),
+                RecordedAnalyticsCall(userId = "user-a", year = null),
+            ),
+            repository.completedAnalyticsCalls,
+        )
+        assertEquals(listOf("user-b", "user-a"), repository.completedYearsCalls)
+    }
+
+    @Test
+    fun unexpectedAnalyticsExceptionShowsUnknownError() = runTest(dispatcher) {
+        repository.yearsResult = AvailableYearsResult.Success(listOf(2024))
+        repository.analyticsException = IllegalStateException("Boom")
 
         val viewModel = TravelAnalyticsViewModel(repository)
         viewModel.load()
@@ -368,6 +570,25 @@ class TravelAnalyticsViewModelTest {
         assertEquals(TravelAnalyticsError.UNKNOWN, state.error)
         assertEquals("Boom", state.errorMessage)
         assertFalse(state.isLoading)
+        assertNull(state.yearsError)
+        assertEquals(listOf(2024), state.availableYears)
+    }
+
+    @Test
+    fun unexpectedYearsExceptionSetsYearsErrorOnly() = runTest(dispatcher) {
+        repository.analyticsResult = TravelAnalyticsResult.Success(analytics(trips = 4))
+        repository.yearsException = IllegalStateException("Boom")
+
+        val viewModel = TravelAnalyticsViewModel(repository)
+        viewModel.load()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNull(state.error)
+        assertEquals(analytics(trips = 4), state.analytics)
+        assertEquals(TravelAnalyticsError.UNKNOWN, state.yearsError)
+        assertEquals("Boom", state.yearsErrorMessage)
+        assertFalse(state.isLoadingYears)
     }
 
     @Test
@@ -388,12 +609,12 @@ class TravelAnalyticsViewModelTest {
 
     private fun analytics(
         trips: Int,
-        carKm: Double = 0.0
+        carKm: Double = 0.0,
     ) = TravelAnalytics(
         totalTrips = trips,
         totalDistanceKm = carKm,
         transportDistances = TransportDistances(carKm = carKm),
         visitedCountriesCount = if (trips > 0) 1 else 0,
-        uniquePlacesCount = if (trips > 0) 2 else 0
+        uniquePlacesCount = if (trips > 0) 2 else 0,
     )
 }

@@ -12,7 +12,7 @@ fun TravelAnalyticsResponse.toDomain(): TravelAnalytics =
         totalDistanceKm = totalDistanceKm,
         transportDistances = distanceByTransport.toDomain(),
         visitedCountriesCount = visitedCountriesCount,
-        uniquePlacesCount = uniquePlacesCount
+        uniquePlacesCount = uniquePlacesCount,
     )
 
 fun TransportDistanceResponse.toDomain(): TransportDistances =
@@ -20,17 +20,21 @@ fun TransportDistanceResponse.toDomain(): TransportDistances =
         carKm = carKm,
         planeKm = planeKm,
         trainKm = trainKm,
-        otherKm = otherKm
+        otherKm = otherKm,
     )
 
-fun mapTravelAnalyticsError(statusCode: Int, errorCode: String?): TravelAnalyticsError =
+fun mapTravelAnalyticsError(
+    statusCode: Int,
+    errorCode: String?,
+): TravelAnalyticsError =
     when (errorCode) {
         "COMMON_002" -> TravelAnalyticsError.NOT_FOUND
         "COMMON_005" -> TravelAnalyticsError.RATE_LIMITED
-        else -> when (statusCode) {
-            401, 403 -> TravelAnalyticsError.UNAUTHORIZED
-            404 -> TravelAnalyticsError.NOT_FOUND
-            429 -> TravelAnalyticsError.RATE_LIMITED
-            else -> TravelAnalyticsError.UNKNOWN
-        }
+        else ->
+            when (statusCode) {
+                401, 403 -> TravelAnalyticsError.UNAUTHORIZED
+                404 -> TravelAnalyticsError.NOT_FOUND
+                429 -> TravelAnalyticsError.RATE_LIMITED
+                else -> TravelAnalyticsError.UNKNOWN
+            }
     }

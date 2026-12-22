@@ -60,7 +60,7 @@ import com.example.map.ui.viewmodels.auth.RegisterViewModel
 fun RegisterScreen(
     onRegisterSuccess: (email: String) -> Unit,
     onNavigateBackToLogin: () -> Unit,
-    viewModel: RegisterViewModel = hiltViewModel()
+    viewModel: RegisterViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
@@ -73,65 +73,70 @@ fun RegisterScreen(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceGray)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(SurfaceGray)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
                 painter = painterResource(id = R.drawable.map_logo_white),
                 contentDescription = "Logo Map",
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(28.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = "Rejestracja",
                 color = Color.White,
-                fontSize = 20.sp
+                fontSize = 20.sp,
             )
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = "Utwórz konto",
                     color = TextGray,
-                    fontSize = 26.sp
+                    fontSize = 26.sp,
                 )
 
                 Button(
                     onClick = onNavigateBackToLogin,
                     enabled = !uiState.isLoading,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("register_back_button"),
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .testTag("register_back_button"),
                     contentPadding = PaddingValues(0.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ButtonLight,
-                        contentColor = TextGray
-                    ),
-                    shape = RoundedCornerShape(10.dp)
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = ButtonLight,
+                            contentColor = TextGray,
+                        ),
+                    shape = RoundedCornerShape(10.dp),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Wróć do logowania",
-                        tint = TextGray
+                        tint = TextGray,
                     )
                 }
             }
@@ -144,7 +149,7 @@ fun RegisterScreen(
                 label = "Imię",
                 error = uiState.firstNameError,
                 enabled = !uiState.isLoading,
-                testTag = "register_first_name"
+                testTag = "register_first_name",
             )
 
             RegisterField(
@@ -153,7 +158,7 @@ fun RegisterScreen(
                 label = "Nazwisko",
                 error = uiState.lastNameError,
                 enabled = !uiState.isLoading,
-                testTag = "register_last_name"
+                testTag = "register_last_name",
             )
 
             RegisterField(
@@ -163,7 +168,7 @@ fun RegisterScreen(
                 error = uiState.emailError,
                 enabled = !uiState.isLoading,
                 keyboardType = KeyboardType.Email,
-                testTag = "register_email"
+                testTag = "register_email",
             )
 
             RegisterField(
@@ -173,31 +178,34 @@ fun RegisterScreen(
                 error = uiState.passwordError,
                 enabled = !uiState.isLoading,
                 keyboardType = KeyboardType.Password,
-                visualTransformation = if (isPasswordVisible) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
+                visualTransformation =
+                    if (isPasswordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
                 trailingIcon = {
                     IconButton(
                         onClick = { isPasswordVisible = !isPasswordVisible },
-                        enabled = !uiState.isLoading
+                        enabled = !uiState.isLoading,
                     ) {
                         Icon(
-                            imageVector = if (isPasswordVisible) {
-                                Icons.Filled.VisibilityOff
-                            } else {
-                                Icons.Filled.Visibility
-                            },
-                            contentDescription = if (isPasswordVisible) {
-                                "Ukryj hasło"
-                            } else {
-                                "Pokaż hasło"
-                            }
+                            imageVector =
+                                if (isPasswordVisible) {
+                                    Icons.Filled.VisibilityOff
+                                } else {
+                                    Icons.Filled.Visibility
+                                },
+                            contentDescription =
+                                if (isPasswordVisible) {
+                                    "Ukryj hasło"
+                                } else {
+                                    "Pokaż hasło"
+                                },
                         )
                     }
                 },
-                testTag = "register_password"
+                testTag = "register_password",
             )
 
             RegisterField(
@@ -207,31 +215,34 @@ fun RegisterScreen(
                 error = uiState.confirmPasswordError,
                 enabled = !uiState.isLoading,
                 keyboardType = KeyboardType.Password,
-                visualTransformation = if (isConfirmPasswordVisible) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
+                visualTransformation =
+                    if (isConfirmPasswordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
                 trailingIcon = {
                     IconButton(
                         onClick = { isConfirmPasswordVisible = !isConfirmPasswordVisible },
-                        enabled = !uiState.isLoading
+                        enabled = !uiState.isLoading,
                     ) {
                         Icon(
-                            imageVector = if (isConfirmPasswordVisible) {
-                                Icons.Filled.VisibilityOff
-                            } else {
-                                Icons.Filled.Visibility
-                            },
-                            contentDescription = if (isConfirmPasswordVisible) {
-                                "Ukryj powtórzone hasło"
-                            } else {
-                                "Pokaż powtórzone hasło"
-                            }
+                            imageVector =
+                                if (isConfirmPasswordVisible) {
+                                    Icons.Filled.VisibilityOff
+                                } else {
+                                    Icons.Filled.Visibility
+                                },
+                            contentDescription =
+                                if (isConfirmPasswordVisible) {
+                                    "Ukryj powtórzone hasło"
+                                } else {
+                                    "Pokaż powtórzone hasło"
+                                },
                         )
                     }
                 },
-                testTag = "register_confirm_password"
+                testTag = "register_confirm_password",
             )
 
             RegisterField(
@@ -243,34 +254,35 @@ fun RegisterScreen(
                 singleLine = false,
                 minLines = 2,
                 maxLines = 4,
-                testTag = "register_bio"
+                testTag = "register_bio",
             )
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SurfaceGray, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(SurfaceGray, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Profil publiczny",
                         color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(
                         text = "Inni użytkownicy mogą zobaczyć Twój profil",
                         color = TextGray,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 Switch(
                     checked = uiState.isPublic,
                     onCheckedChange = viewModel::onIsPublicChange,
                     enabled = !uiState.isLoading,
-                    modifier = Modifier.testTag("register_visibility_toggle")
+                    modifier = Modifier.testTag("register_visibility_toggle"),
                 )
             }
 
@@ -278,7 +290,7 @@ fun RegisterScreen(
                 Text(
                     text = error,
                     color = Color(0xFFFF7777),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
 
@@ -289,9 +301,10 @@ fun RegisterScreen(
                 onClick = viewModel::register,
                 enabled = !uiState.isLoading,
                 isLoading = uiState.isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("register_submit")
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("register_submit"),
             )
         }
     }
@@ -310,7 +323,7 @@ private fun RegisterField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     keyboardType: KeyboardType = KeyboardType.Text,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    trailingIcon: (@Composable (() -> Unit))? = null
+    trailingIcon: (@Composable (() -> Unit))? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -326,24 +339,26 @@ private fun RegisterField(
         trailingIcon = trailingIcon,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         shape = RoundedCornerShape(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(testTag),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            disabledTextColor = Color.White.copy(alpha = 0.6f),
-            focusedContainerColor = SurfaceGray,
-            unfocusedContainerColor = SurfaceGray,
-            disabledContainerColor = SurfaceGray.copy(alpha = 0.6f),
-            focusedLabelColor = TextGray,
-            unfocusedLabelColor = TextGray,
-            focusedTrailingIconColor = TextGray,
-            unfocusedTrailingIconColor = TextGray,
-            cursorColor = ButtonLight,
-            errorTextColor = Color.White,
-            errorBorderColor = Color(0xFFFF7777),
-            errorSupportingTextColor = Color(0xFFFF7777)
-        )
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag(testTag),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                disabledTextColor = Color.White.copy(alpha = 0.6f),
+                focusedContainerColor = SurfaceGray,
+                unfocusedContainerColor = SurfaceGray,
+                disabledContainerColor = SurfaceGray.copy(alpha = 0.6f),
+                focusedLabelColor = TextGray,
+                unfocusedLabelColor = TextGray,
+                focusedTrailingIconColor = TextGray,
+                unfocusedTrailingIconColor = TextGray,
+                cursorColor = ButtonLight,
+                errorTextColor = Color.White,
+                errorBorderColor = Color(0xFFFF7777),
+                errorSupportingTextColor = Color(0xFFFF7777),
+            ),
     )
 }

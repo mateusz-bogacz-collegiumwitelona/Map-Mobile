@@ -6,7 +6,7 @@ import com.example.map.domain.model.analytics.TravelAnalyticsResult
 interface TravelAnalyticsRepository {
     suspend fun getTravelAnalytics(
         userId: String? = null,
-        year: Int? = null
+        year: Int? = null,
     ): TravelAnalyticsResult
 
     suspend fun getAvailableYears(userId: String? = null): AvailableYearsResult

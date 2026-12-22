@@ -10,5 +10,8 @@ data class TravelAnalyticsUiState(
     val analytics: TravelAnalytics? = null,
     val isLoading: Boolean = true,
     val error: TravelAnalyticsError? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isLoadingYears: Boolean = false,
+    val yearsError: TravelAnalyticsError? = null,
+    val yearsErrorMessage: String? = null,
 )

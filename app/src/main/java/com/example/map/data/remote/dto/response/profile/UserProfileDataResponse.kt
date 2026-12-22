@@ -8,5 +8,5 @@ data class UserProfileDataResponse(
     val firstName: String? = null,
     val lastName: String? = null,
     val bio: String? = null,
-    val isPublic: Boolean? = null
+    val isPublic: Boolean? = null,
 )

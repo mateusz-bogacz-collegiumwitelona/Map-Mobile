@@ -8,5 +8,5 @@ data class TravelAnalyticsResponse(
     val totalDistanceKm: Double = 0.0,
     val distanceByTransport: TransportDistanceResponse = TransportDistanceResponse(),
     val uniquePlacesCount: Int = 0,
-    val visitedCountriesCount: Int = 0
+    val visitedCountriesCount: Int = 0,
 )

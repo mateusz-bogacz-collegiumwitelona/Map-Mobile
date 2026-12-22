@@ -5,5 +5,5 @@ data class TripDraft(
     val description: String?,
     val startDateMillis: Long,
     val endDateMillis: Long?,
-    val segments: List<TripSegmentDraft>
+    val segments: List<TripSegmentDraft>,
 )

@@ -10,7 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouteGeometryCalculatorTest {
-
     private val calculator = RouteGeometryCalculator()
     private val warsaw = GeoPoint(52.2297, 21.0122)
     private val newYork = GeoPoint(40.6413, -73.7781)
@@ -44,5 +43,28 @@ class RouteGeometryCalculatorTest {
         assertEquals(listOf(warsaw, newYork), route.points)
         assertEquals(GeoDistance.haversineKm(warsaw, newYork), route.distanceKm, 1e-9)
         assertTrue(route.isFallbackRoute)
+    }
+
+    @Test
+    fun carFallbackGoesThroughWaypointsInOrder() {
+        val krakow = GeoPoint(50.0614, 19.9372)
+        val berlin = GeoPoint(52.52, 13.405)
+
+        val route =
+            calculator.calculate(
+                TransportType.CAR,
+                warsaw,
+                newYork,
+                waypoints = listOf(krakow, berlin),
+            )
+
+        assertEquals(listOf(warsaw, krakow, berlin, newYork), route.points)
+        assertEquals(
+            GeoDistance.haversineKm(warsaw, krakow) +
+                GeoDistance.haversineKm(krakow, berlin) +
+                GeoDistance.haversineKm(berlin, newYork),
+            route.distanceKm,
+            1e-9,
+        )
     }
 }

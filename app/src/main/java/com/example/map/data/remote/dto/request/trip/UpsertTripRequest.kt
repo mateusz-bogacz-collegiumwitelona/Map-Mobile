@@ -8,5 +8,5 @@ data class UpsertTripRequest(
     val description: String?,
     val startDate: String,
     val endDate: String?,
-    val segments: List<TripSegmentRequest>
+    val segments: List<TripSegmentRequest>,
 )

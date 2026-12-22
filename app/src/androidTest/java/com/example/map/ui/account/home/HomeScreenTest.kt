@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -35,13 +34,14 @@ class HomeScreenTest {
             HomeScreen(
                 onProfileClick = {},
                 onLogoutClick = {},
-                uiState = HomeUiState(
-                    firstName = "Tomasz",
-                    lastName = "Kot",
-                    isLoading = false
-                ),
+                uiState =
+                    HomeUiState(
+                        firstName = "Tomasz",
+                        lastName = "Kot",
+                        isLoading = false,
+                    ),
                 onMyTripsClick = { tripsClicked = true },
-                onNewTripClick = { createTripClicked = true }
+                onNewTripClick = { createTripClicked = true },
             )
         }
 
@@ -58,6 +58,26 @@ class HomeScreenTest {
     }
 
     @Test
+    fun discoverUsersButtonCallsCallback() {
+        var discoverClicked = false
+
+        composeRule.setContent {
+            HomeScreen(
+                onProfileClick = {},
+                onLogoutClick = {},
+                uiState = HomeUiState(isLoading = false),
+                onDiscoverUsersClick = { discoverClicked = true },
+            )
+        }
+
+        composeRule.onNodeWithTag("home_discover_users_button").performClick()
+
+        composeRule.runOnIdle {
+            assertTrue(discoverClicked)
+        }
+    }
+
+    @Test
     fun profileErrorRetryButtonCallsCallback() {
         var retryClicked = false
 
@@ -65,11 +85,12 @@ class HomeScreenTest {
             HomeScreen(
                 onProfileClick = {},
                 onLogoutClick = {},
-                uiState = HomeUiState(
-                    isLoading = false,
-                    errorMessage = "Nie udało się pobrać danych profilu."
-                ),
-                onRetryProfileClick = { retryClicked = true }
+                uiState =
+                    HomeUiState(
+                        isLoading = false,
+                        errorMessage = "Nie udało się pobrać danych profilu.",
+                    ),
+                onRetryProfileClick = { retryClicked = true },
             )
         }
 
@@ -88,34 +109,39 @@ class HomeScreenTest {
             HomeScreen(
                 onProfileClick = {},
                 onLogoutClick = {},
-                uiState = HomeUiState(
-                    firstName = "Tomasz",
-                    lastName = "Kot",
-                    isLoading = false
-                ),
-                analyticsState = TravelAnalyticsUiState(
-                    availableYears = listOf(2025, 2024),
-                    selectedYear = null,
-                    analytics = TravelAnalytics(
-                        totalTrips = 5,
-                        totalDistanceKm = 250.0,
-                        transportDistances = TransportDistances(carKm = 250.0),
-                        visitedCountriesCount = 2,
-                        uniquePlacesCount = 4
+                uiState =
+                    HomeUiState(
+                        firstName = "Tomasz",
+                        lastName = "Kot",
+                        isLoading = false,
                     ),
-                    isLoading = false
-                ),
-                onAnalyticsYearSelected = { selectedYear = it }
+                analyticsState =
+                    TravelAnalyticsUiState(
+                        availableYears = listOf(2025, 2024),
+                        selectedYear = null,
+                        analytics =
+                            TravelAnalytics(
+                                totalTrips = 5,
+                                totalDistanceKm = 250.0,
+                                transportDistances = TransportDistances(carKm = 250.0),
+                                visitedCountriesCount = 2,
+                                uniquePlacesCount = 4,
+                            ),
+                        isLoading = false,
+                    ),
+                onAnalyticsYearSelected = { selectedYear = it },
             )
         }
 
-        composeRule.onNodeWithTag("travel_analytics_section")
+        composeRule
+            .onNodeWithTag("travel_analytics_section")
             .performScrollTo()
             .assertIsDisplayed()
         composeRule.onNodeWithTag("analytics_total_trips_value").assertTextEquals("5")
         composeRule.onNodeWithTag("analytics_scope_all").assertIsSelected()
 
-        composeRule.onNodeWithTag("analytics_scope_2024")
+        composeRule
+            .onNodeWithTag("analytics_scope_2024")
             .performScrollTo()
             .performClick()
         composeRule.runOnIdle {

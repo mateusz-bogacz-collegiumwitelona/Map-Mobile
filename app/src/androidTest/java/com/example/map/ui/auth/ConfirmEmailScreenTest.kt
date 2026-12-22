@@ -15,7 +15,6 @@ import org.junit.Rule
 import org.junit.Test
 
 class ConfirmEmailScreenTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -27,15 +26,18 @@ class ConfirmEmailScreenTest {
                 onCodeChange = {},
                 onConfirmClick = {},
                 onResendClick = {},
-                onBackClick = {}
+                onBackClick = {},
             )
         }
 
-        composeRule.onNodeWithTag("confirm_email_address")
+        composeRule
+            .onNodeWithTag("confirm_email_address")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("jan@example.com")
+        composeRule
+            .onNodeWithText("jan@example.com")
             .assertIsDisplayed()
-        composeRule.onNodeWithTag("confirm_email_submit")
+        composeRule
+            .onNodeWithTag("confirm_email_submit")
             .assertIsEnabled()
     }
 
@@ -47,13 +49,15 @@ class ConfirmEmailScreenTest {
                 onCodeChange = {},
                 onConfirmClick = {},
                 onResendClick = {},
-                onBackClick = {}
+                onBackClick = {},
             )
         }
 
-        composeRule.onNodeWithText("Brak adresu w pamięci")
+        composeRule
+            .onNodeWithText("Brak adresu w pamięci")
             .assertIsDisplayed()
-        composeRule.onNodeWithTag("confirm_email_submit")
+        composeRule
+            .onNodeWithTag("confirm_email_submit")
             .assertIsNotEnabled()
     }
 
@@ -68,13 +72,15 @@ class ConfirmEmailScreenTest {
                 onCodeChange = { latestCode = it },
                 onConfirmClick = { confirmClicks++ },
                 onResendClick = {},
-                onBackClick = {}
+                onBackClick = {},
             )
         }
 
-        composeRule.onNodeWithTag("confirm_email_code")
+        composeRule
+            .onNodeWithTag("confirm_email_code")
             .performTextInput("123456")
-        composeRule.onNodeWithTag("confirm_email_submit")
+        composeRule
+            .onNodeWithTag("confirm_email_submit")
             .performClick()
 
         assertEquals("123456", latestCode)
@@ -85,28 +91,34 @@ class ConfirmEmailScreenTest {
     fun displaysFieldErrorGeneralErrorAndInfoMessage() {
         composeRule.setContent {
             ConfirmEmailScreen(
-                uiState = ConfirmEmailUiState(
-                    email = "jan@example.com",
-                    codeError = "Wpisz 6-cyfrowy kod weryfikacyjny.",
-                    errorMessage = "Nieprawidłowy lub wygasły kod weryfikacyjny.",
-                    infoMessage = "Wysłano nowy kod weryfikacyjny."
-                ),
+                uiState =
+                    ConfirmEmailUiState(
+                        email = "jan@example.com",
+                        codeError = "Wpisz 6-cyfrowy kod weryfikacyjny.",
+                        errorMessage = "Nieprawidłowy lub wygasły kod weryfikacyjny.",
+                        infoMessage = "Wysłano nowy kod weryfikacyjny.",
+                    ),
                 onCodeChange = {},
                 onConfirmClick = {},
                 onResendClick = {},
-                onBackClick = {}
+                onBackClick = {},
             )
         }
 
-        composeRule.onNodeWithText("Wpisz 6-cyfrowy kod weryfikacyjny.")
+        composeRule
+            .onNodeWithText("Wpisz 6-cyfrowy kod weryfikacyjny.")
             .assertIsDisplayed()
-        composeRule.onNodeWithTag("confirm_email_error")
+        composeRule
+            .onNodeWithTag("confirm_email_error")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Nieprawidłowy lub wygasły kod weryfikacyjny.")
+        composeRule
+            .onNodeWithText("Nieprawidłowy lub wygasły kod weryfikacyjny.")
             .assertIsDisplayed()
-        composeRule.onNodeWithTag("confirm_email_info")
+        composeRule
+            .onNodeWithTag("confirm_email_info")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Wysłano nowy kod weryfikacyjny.")
+        composeRule
+            .onNodeWithText("Wysłano nowy kod weryfikacyjny.")
             .assertIsDisplayed()
     }
 
@@ -121,13 +133,15 @@ class ConfirmEmailScreenTest {
                 onCodeChange = {},
                 onConfirmClick = {},
                 onResendClick = { resendClicks++ },
-                onBackClick = { backClicks++ }
+                onBackClick = { backClicks++ },
             )
         }
 
-        composeRule.onNodeWithTag("confirm_email_resend")
+        composeRule
+            .onNodeWithTag("confirm_email_resend")
             .performClick()
-        composeRule.onNodeWithTag("confirm_email_back_button")
+        composeRule
+            .onNodeWithTag("confirm_email_back_button")
             .performClick()
 
         assertEquals(1, resendClicks)
@@ -138,26 +152,31 @@ class ConfirmEmailScreenTest {
     fun disablesControlsDuringVerificationDelayAfterSuccess() {
         composeRule.setContent {
             ConfirmEmailScreen(
-                uiState = ConfirmEmailUiState(
-                    email = "jan@example.com",
-                    code = "123456",
-                    isVerified = true,
-                    infoMessage = "Adres e-mail potwierdzony. Konto zostało zarejestrowane."
-                ),
+                uiState =
+                    ConfirmEmailUiState(
+                        email = "jan@example.com",
+                        code = "123456",
+                        isVerified = true,
+                        infoMessage = "Adres e-mail potwierdzony. Konto zostało zarejestrowane.",
+                    ),
                 onCodeChange = {},
                 onConfirmClick = {},
                 onResendClick = {},
-                onBackClick = {}
+                onBackClick = {},
             )
         }
 
-        composeRule.onNodeWithTag("confirm_email_code")
+        composeRule
+            .onNodeWithTag("confirm_email_code")
             .assertIsNotEnabled()
-        composeRule.onNodeWithTag("confirm_email_submit")
+        composeRule
+            .onNodeWithTag("confirm_email_submit")
             .assertIsNotEnabled()
-        composeRule.onNodeWithTag("confirm_email_resend")
+        composeRule
+            .onNodeWithTag("confirm_email_resend")
             .assertIsNotEnabled()
-        composeRule.onNodeWithTag("confirm_email_back_button")
+        composeRule
+            .onNodeWithTag("confirm_email_back_button")
             .assertIsNotEnabled()
     }
 }

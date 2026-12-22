@@ -25,7 +25,6 @@ import retrofit2.Retrofit
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class NetworkInjectionTest {
-
     @get:Rule
     val hiltRule = HiltAndroidRule(this)
 
@@ -37,24 +36,26 @@ class NetworkInjectionTest {
     @Test
     fun hiltProvidesJsonOkHttpAndRetrofit() {
         val appContext =
-            InstrumentationRegistry.getInstrumentation()
+            InstrumentationRegistry
+                .getInstrumentation()
                 .targetContext
                 .applicationContext
 
-        val dependencies = EntryPointAccessors.fromApplication(
-            appContext,
-            NetworkTestEntryPoint::class.java
-        )
+        val dependencies =
+            EntryPointAccessors.fromApplication(
+                appContext,
+                NetworkTestEntryPoint::class.java,
+            )
 
         assertNotNull(dependencies.json())
         assertNotNull(dependencies.okHttpClient())
         assertEquals(
             BuildConfig.API_BASE_URL,
-            dependencies.retrofit().baseUrl().toString()
+            dependencies.retrofit().baseUrl().toString(),
         )
         assertSame(
             dependencies.okHttpClient(),
-            dependencies.retrofit().callFactory()
+            dependencies.retrofit().callFactory(),
         )
         assertNotNull(dependencies.authApi())
         assertNotNull(dependencies.userApiService())
@@ -65,8 +66,12 @@ class NetworkInjectionTest {
 @InstallIn(SingletonComponent::class)
 interface NetworkTestEntryPoint {
     fun json(): Json
+
     fun okHttpClient(): OkHttpClient
+
     fun retrofit(): Retrofit
+
     fun authApi(): AuthApiService
+
     fun userApiService(): UserApiService
 }

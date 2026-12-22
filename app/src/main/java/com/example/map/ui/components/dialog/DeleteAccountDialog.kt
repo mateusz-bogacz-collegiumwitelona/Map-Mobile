@@ -28,7 +28,7 @@ fun DeleteAccountDialog(
     isDeleting: Boolean,
     errorMessage: String?,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = {
@@ -42,11 +42,12 @@ fun DeleteAccountDialog(
         text = {
             Column {
                 Text(
-                    text = "Ta operacja jest trwała i nie można jej cofnąć. " +
+                    text =
+                        "Ta operacja jest trwała i nie można jej cofnąć. " +
                             "Usunięcie konta spowoduje utratę dostępu do Twoich podróży, " +
                             "miejsc i zapisanych danych.",
                     color = TextGray,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
                 )
 
                 if (errorMessage != null) {
@@ -60,19 +61,20 @@ fun DeleteAccountDialog(
                 onClick = onConfirm,
                 modifier = Modifier.testTag("settings_delete_confirm"),
                 enabled = !isDeleting,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = DangerRed,
-                    contentColor = BackgroundDark,
-                    disabledContainerColor = DangerRed.copy(alpha = 0.4f),
-                    disabledContentColor = BackgroundDark.copy(alpha = 0.7f)
-                ),
-                shape = RoundedCornerShape(8.dp)
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = DangerRed,
+                        contentColor = BackgroundDark,
+                        disabledContainerColor = DangerRed.copy(alpha = 0.4f),
+                        disabledContentColor = BackgroundDark.copy(alpha = 0.7f),
+                    ),
+                shape = RoundedCornerShape(8.dp),
             ) {
                 if (isDeleting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         color = BackgroundDark,
-                        strokeWidth = 2.dp
+                        strokeWidth = 2.dp,
                     )
                 } else {
                     Text(text = "Usuń konto", fontSize = 14.sp)
@@ -84,16 +86,17 @@ fun DeleteAccountDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("settings_delete_cancel"),
                 enabled = !isDeleting,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = TextGray,
-                    disabledContentColor = TextGray.copy(alpha = 0.4f)
-                )
+                colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = TextGray,
+                        disabledContentColor = TextGray.copy(alpha = 0.4f),
+                    ),
             ) {
                 Text(text = "Anuluj", fontSize = 14.sp)
             }
         },
         containerColor = SurfaceGray,
         titleContentColor = Color.White,
-        textContentColor = TextGray
+        textContentColor = TextGray,
     )
 }

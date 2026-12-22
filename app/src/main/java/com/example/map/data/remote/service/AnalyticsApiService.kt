@@ -10,6 +10,6 @@ interface AnalyticsApiService {
     @GET("api/analytics")
     suspend fun getTravelAnalytics(
         @Query("userId") userId: String? = null,
-        @Query("year") year: Int? = null
+        @Query("year") year: Int? = null,
     ): Response<ApiEnvelope<TravelAnalyticsResponse>>
 }

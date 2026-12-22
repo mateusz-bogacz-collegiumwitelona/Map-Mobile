@@ -17,32 +17,32 @@ import retrofit2.http.POST
 interface AuthApiService {
     @POST("api/auth/login")
     suspend fun login(
-        @Body request: LoginRequest
+        @Body request: LoginRequest,
     ): Response<ApiEnvelope<AuthResponse>>
 
     @POST("api/auth/refresh")
     suspend fun refresh(
-        @Body request: RefreshTokenRequest
+        @Body request: RefreshTokenRequest,
     ): Response<ApiEnvelope<AuthResponse>>
 
     @POST("api/auth/logout")
     suspend fun logout(
         @Header("Authorization") authorization: String,
-        @Body request: LogoutRequest
+        @Body request: LogoutRequest,
     ): Response<ResponseBody>
 
     @POST("api/auth/register")
     suspend fun register(
-        @Body request: RegisterRequest
+        @Body request: RegisterRequest,
     ): Response<ApiEnvelope<Unit>>
 
     @POST("api/auth/confirm-email")
     suspend fun confirmEmail(
-        @Body body: ConfirmEmailRequest
+        @Body body: ConfirmEmailRequest,
     ): Response<ApiEnvelope<Unit>>
 
     @POST("api/auth/confirm-email/resend")
     suspend fun resendVerificationCode(
-        @Body body: ResendVerificationCodeRequest
+        @Body body: ResendVerificationCodeRequest,
     ): Response<ApiEnvelope<Unit>>
 }

@@ -17,7 +17,7 @@ import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTravelAnalyticsRepository
-import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
@@ -33,7 +33,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityLogoutTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -50,47 +49,52 @@ class MainActivityLogoutTest {
 
     @Before
     fun setUp() {
-        tokenStorage = FakeTokenStorage(
-            initialTokens = AuthTokens(
-                accessToken = "access-test-token",
-                refreshToken = "refresh-test-token"
+        tokenStorage =
+            FakeTokenStorage(
+                initialTokens =
+                    AuthTokens(
+                        accessToken = "access-test-token",
+                        refreshToken = "refresh-test-token",
+                    ),
             )
-        )
-        profileStorage = FakeProfileStorage(
-            initialEmail = "user@example.com",
-            initialProfile = UserProfile(
-                firstName = "Jan",
-                lastName = "Kowalski"
+        profileStorage =
+            FakeProfileStorage(
+                initialEmail = "user@example.com",
+                initialProfile =
+                    UserProfile(
+                        firstName = "Jan",
+                        lastName = "Kowalski",
+                    ),
             )
-        )
         authRepository = FakeAuthRepository()
         accountRepository = FakeAccountRepository()
         authSession = AuthSession(tokenStorage, authRepository)
 
-        accountSession = AccountSession(
-            accountRepository = accountRepository,
-            profileRepository = FakeUserProfileRepository(),
-            profileStorage = profileStorage
-        )
+        accountSession =
+            AccountSession(
+                accountRepository = accountRepository,
+                profileRepository = FakeUserRepository(),
+                profileStorage = profileStorage,
+            )
         homeViewModel = HomeViewModel(accountSession)
-        analyticsViewModel = TravelAnalyticsViewModel(
-            FakeTravelAnalyticsRepository()
-        )
-        authViewModel = AuthViewModel(
-            authSession = authSession,
-            accountSession = accountSession
-        )
-        profileViewModel = ProfilePrivacySettingsViewModel(
-            accountSession = accountSession,
-            authSession = authSession
-        )
+        analyticsViewModel = TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
+        authViewModel =
+            AuthViewModel(
+                authSession = authSession,
+                accountSession = accountSession,
+            )
+        profileViewModel =
+            ProfilePrivacySettingsViewModel(
+                accountSession = accountSession,
+                authSession = authSession,
+            )
 
         composeRule.setContent {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
+                homeAnalyticsViewModelFactory = { analyticsViewModel },
                 profileViewModelFactory = { profileViewModel },
-                travelAnalyticsViewModelFactory = { analyticsViewModel }
             )
         }
     }
@@ -120,13 +124,15 @@ class MainActivityLogoutTest {
 
         Espresso.pressBackUnconditionally()
 
-        val returnedToHome = try {
-            composeRule.onAllNodesWithText("Jan Kowalski")
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        } catch (_: IllegalStateException) {
-            false
-        }
+        val returnedToHome =
+            try {
+                composeRule
+                    .onAllNodesWithText("Jan Kowalski")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            } catch (_: IllegalStateException) {
+                false
+            }
 
         assertFalse(returnedToHome)
     }

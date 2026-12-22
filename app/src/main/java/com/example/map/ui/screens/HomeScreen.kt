@@ -51,63 +51,70 @@ fun HomeScreen(
     uiState: HomeUiState = HomeUiState(),
     onMyTripsClick: () -> Unit = {},
     onNewTripClick: () -> Unit = {},
+    onDiscoverUsersClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onRetryProfileClick: () -> Unit = {},
     analyticsState: TravelAnalyticsUiState = TravelAnalyticsUiState(),
     onAnalyticsYearSelected: (Int?) -> Unit = {},
-    onAnalyticsRetry: () -> Unit = {}
+    onAnalyticsRetry: () -> Unit = {},
+    onAnalyticsRetryYears: () -> Unit = {},
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundDark)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BackgroundDark),
     ) {
         Header(
             title = "Map",
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
-            onLogoutClick = onLogoutClick
+            onLogoutClick = onLogoutClick,
         )
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
             Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(SurfaceGray),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier
+                        .size(80.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceGray),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = uiState.initials.ifBlank {
-                        if (uiState.isLoading) "…" else "?"
-                    },
+                    text =
+                        uiState.initials.ifBlank {
+                            if (uiState.isLoading) "…" else "?"
+                        },
                     color = ButtonLight,
-                    fontSize = 24.sp
+                    fontSize = 24.sp,
                 )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val displayName = when {
-                uiState.fullName.isNotBlank() -> uiState.fullName
-                uiState.isLoading -> "Ładowanie profilu…"
-                else -> "Użytkownik"
-            }
+            val displayName =
+                when {
+                    uiState.fullName.isNotBlank() -> uiState.fullName
+                    uiState.isLoading -> "Ładowanie profilu…"
+                    else -> "Użytkownik"
+                }
 
             Text(
                 text = displayName,
                 color = ButtonLight,
                 fontSize = 18.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("home_profile_name")
+                modifier = Modifier.testTag("home_profile_name"),
             )
 
             if (uiState.errorMessage != null) {
@@ -115,7 +122,7 @@ fun HomeScreen(
                     text = uiState.errorMessage,
                     color = ErrorRed,
                     fontSize = 14.sp,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
 
                 TextButton(onClick = onRetryProfileClick) {
@@ -127,19 +134,19 @@ fun HomeScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 HomeButton(
                     title = "Moje podróże",
                     icon = Icons.Outlined.Public,
                     testTag = "home_my_trips_button",
-                    onClick = onMyTripsClick
+                    onClick = onMyTripsClick,
                 )
                 HomeButton(
                     title = "Nowa podróż",
                     icon = Icons.Outlined.DirectionsCar,
                     testTag = "home_new_trip_button",
-                    onClick = onNewTripClick
+                    onClick = onNewTripClick,
                 )
             }
 
@@ -147,17 +154,18 @@ fun HomeScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 HomeButton(
-                    title = "Inni",
+                    title = "Inni użytkownicy",
                     icon = Icons.Outlined.PersonOutline,
-                    onClick = {}
+                    testTag = "home_discover_users_button",
+                    onClick = onDiscoverUsersClick,
                 )
                 HomeButton(
                     title = "Przejechany dystans",
                     icon = Icons.Outlined.TravelExplore,
-                    onClick = {}
+                    onClick = {},
                 )
             }
 
@@ -166,7 +174,8 @@ fun HomeScreen(
             TravelAnalyticsSection(
                 uiState = analyticsState,
                 onYearSelected = onAnalyticsYearSelected,
-                onRetry = onAnalyticsRetry
+                onRetry = onAnalyticsRetry,
+                onRetryYears = onAnalyticsRetryYears,
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -179,28 +188,28 @@ fun HomeButton(
     title: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    testTag: String? = null
+    testTag: String? = null,
 ) {
     val shape = RoundedCornerShape(12.dp)
 
     Box(
-        modifier = Modifier
-            .size(150.dp)
-            .clip(shape)
-            .background(SurfaceGray)
-            .clickable(role = Role.Button, onClick = onClick)
-            .then(
-                if (testTag != null) Modifier.testTag(testTag) else Modifier
-            )
-            .padding(12.dp),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .size(150.dp)
+                .clip(shape)
+                .background(SurfaceGray)
+                .clickable(role = Role.Button, onClick = onClick)
+                .then(
+                    if (testTag != null) Modifier.testTag(testTag) else Modifier,
+                ).padding(12.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = ButtonLight,
-                modifier = Modifier.size(56.dp)
+                modifier = Modifier.size(56.dp),
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -209,7 +218,7 @@ fun HomeButton(
                 text = title,
                 color = TextGray,
                 fontSize = 14.sp,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
         }
     }

@@ -7,5 +7,5 @@ data class TripPointResponse(
     val placeId: String,
     val name: String,
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
 )

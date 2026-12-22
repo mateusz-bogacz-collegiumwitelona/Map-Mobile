@@ -1,5 +1,6 @@
 package com.example.map.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -16,6 +17,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.map.domain.model.user.UserProfile
+import com.example.map.domain.model.user.initialsOf
 import com.example.map.ui.screens.HomeScreen
 import com.example.map.ui.screens.auth.ChangeEmailScreen
 import com.example.map.ui.screens.auth.ConfirmEmailScreen
@@ -24,8 +26,10 @@ import com.example.map.ui.screens.auth.RegisterScreen
 import com.example.map.ui.screens.settings.ProfilePrivacySettingsScreen
 import com.example.map.ui.screens.settings.SettingsScreen
 import com.example.map.ui.screens.trip.TripDetailsScreen
-import com.example.map.ui.screens.trip.TripListScreen
 import com.example.map.ui.screens.trip.TripManagerScreen
+import com.example.map.ui.screens.trip.TripsScreen
+import com.example.map.ui.screens.user.PublicProfileScreen
+import com.example.map.ui.screens.user.UserDiscoveryScreen
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
@@ -35,8 +39,11 @@ import com.example.map.ui.viewmodels.home.HomeViewModel
 import com.example.map.ui.viewmodels.settings.ProfilePrivacySettingsViewModel
 import com.example.map.ui.viewmodels.settings.SettingsViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
-import com.example.map.ui.viewmodels.trip.TripListViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
+import com.example.map.ui.viewmodels.trip.TripsViewModel
+import com.example.map.ui.viewmodels.user.PublicProfileViewModel
+import com.example.map.ui.viewmodels.user.PublicTripDetailsViewModel
+import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
 import kotlinx.coroutines.delay
 
 private const val LOGIN_ROUTE = "login"
@@ -49,25 +56,36 @@ private const val CONFIRM_EMAIL_ROUTE = "confirm_email"
 private const val TRIP_LIST_ROUTE = "trip_list"
 private const val TRIP_MANAGER_ROUTE = "trip_manager"
 private const val TRIP_DETAILS_ROUTE = "trip_details"
+private const val USER_DISCOVERY_ROUTE = "user_discovery"
+private const val PUBLIC_PROFILE_ROUTE = "public_profile"
+private const val PUBLIC_TRIP_DETAILS_ROUTE = "public_trip_details"
 
 @Composable
 fun AppNavigation(
     viewModel: AuthViewModel,
     modifier: Modifier = Modifier,
     homeViewModelFactory: @Composable () -> HomeViewModel = { hiltViewModel() },
+    homeAnalyticsViewModelFactory: @Composable () -> TravelAnalyticsViewModel = {
+        hiltViewModel()
+    },
     settingsViewModelFactory: @Composable () -> SettingsViewModel = { hiltViewModel() },
     changeEmailViewModelFactory: @Composable () -> ChangeEmailViewModel = { hiltViewModel() },
-    tripListViewModelFactory: @Composable () -> TripListViewModel = { hiltViewModel() },
+    tripsViewModelFactory: @Composable () -> TripsViewModel = { hiltViewModel() },
     tripManagerViewModelFactory: @Composable () -> TripManagerViewModel = { hiltViewModel() },
     tripDetailsViewModelFactory: @Composable () -> TripDetailsViewModel = { hiltViewModel() },
+    userDiscoveryViewModelFactory: @Composable () -> UserDiscoveryViewModel = { hiltViewModel() },
+    publicProfileViewModelFactory: @Composable () -> PublicProfileViewModel = { hiltViewModel() },
+    publicProfileAnalyticsViewModelFactory: @Composable () -> TravelAnalyticsViewModel = {
+        hiltViewModel()
+    },
+    publicTripDetailsViewModelFactory: @Composable () -> PublicTripDetailsViewModel = {
+        hiltViewModel()
+    },
     profileViewModelFactory: @Composable () -> ProfilePrivacySettingsViewModel = {
         hiltViewModel()
     },
     registerViewModelFactory: @Composable () -> RegisterViewModel = { hiltViewModel() },
     confirmEmailViewModelFactory: @Composable () -> ConfirmEmailViewModel = { hiltViewModel() },
-    travelAnalyticsViewModelFactory: @Composable () -> TravelAnalyticsViewModel = {
-        hiltViewModel()
-    }
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val navController = rememberNavController()
@@ -77,9 +95,10 @@ fun AppNavigation(
         if (uiState.isAuthenticated) HOME_ROUTE else LOGIN_ROUTE
 
     LaunchedEffect(destination) {
-        val currentRoute = navController.currentBackStackEntry
-            ?.destination
-            ?.route
+        val currentRoute =
+            navController.currentBackStackEntry
+                ?.destination
+                ?.route
 
         if (currentRoute != null && currentRoute != destination) {
             navController.navigate(destination) {
@@ -95,9 +114,10 @@ fun AppNavigation(
         NavHost(
             navController = navController,
             startDestination = destination,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             composable(LOGIN_ROUTE) {
                 LaunchedEffect(uiState.requiresEmailVerification) {
@@ -115,7 +135,7 @@ fun AppNavigation(
                     onInputsChanged = viewModel::clearErrors,
                     onRegisterClick = {
                         navController.navigate(REGISTER_ROUTE)
-                    }
+                    },
                 )
             }
 
@@ -134,7 +154,7 @@ fun AppNavigation(
                     onNavigateBackToLogin = {
                         navController.popBackStack()
                     },
-                    viewModel = registerViewModel
+                    viewModel = registerViewModel,
                 )
             }
 
@@ -157,14 +177,14 @@ fun AppNavigation(
                     onBackClick = {
                         confirmEmailViewModel.leaveScreen()
                         navController.popBackStack(LOGIN_ROUTE, inclusive = false)
-                    }
+                    },
                 )
             }
 
             composable(HOME_ROUTE) {
                 val homeViewModel = homeViewModelFactory()
                 val homeState by homeViewModel.uiState.collectAsState()
-                val analyticsViewModel = travelAnalyticsViewModelFactory()
+                val analyticsViewModel = homeAnalyticsViewModelFactory()
                 val analyticsState by analyticsViewModel.uiState.collectAsState()
 
                 LaunchedEffect(Unit) {
@@ -186,72 +206,217 @@ fun AppNavigation(
                     onNewTripClick = {
                         navController.navigate(TRIP_MANAGER_ROUTE)
                     },
+                    onDiscoverUsersClick = {
+                        navController.navigate(USER_DISCOVERY_ROUTE)
+                    },
                     onRetryProfileClick = homeViewModel::loadProfile,
                     analyticsState = analyticsState,
                     onAnalyticsYearSelected = analyticsViewModel::selectYear,
-                    onAnalyticsRetry = analyticsViewModel::retry
+                    onAnalyticsRetry = analyticsViewModel::retry,
+                    onAnalyticsRetryYears = analyticsViewModel::retryYears,
                 )
             }
 
-            composable(TRIP_LIST_ROUTE) {
-                val tripListViewModel = tripListViewModelFactory()
-                val tripListState by tripListViewModel.uiState.collectAsState()
+            composable(USER_DISCOVERY_ROUTE) {
+                val userDiscoveryViewModel = userDiscoveryViewModelFactory()
+                val userDiscoveryState by userDiscoveryViewModel.uiState.collectAsState()
 
-                LaunchedEffect(currentBackStackEntry) {
-                    if (
-                        currentBackStackEntry?.destination?.route ==
-                        TRIP_LIST_ROUTE
-                    ) {
-                        tripListViewModel.loadTrips()
-                    }
+                UserDiscoveryScreen(
+                    uiState = userDiscoveryState,
+                    onSearchTermChange =
+                        userDiscoveryViewModel::onSearchTermChange,
+                    onClearSearch = userDiscoveryViewModel::clearSearch,
+                    onLoadMore = userDiscoveryViewModel::loadNextPage,
+                    onRetry = userDiscoveryViewModel::retry,
+                    onUserClick = { user ->
+                        navController.navigate(
+                            "$PUBLIC_PROFILE_ROUTE/${Uri.encode(user.id)}" +
+                                "?displayName=${Uri.encode(user.displayName)}",
+                        )
+                    },
+                    onBackClick = { navController.popBackStack() },
+                    onProfileClick = {
+                        navController.navigate(PROFILE_PRIVACY_ROUTE)
+                    },
+                    onSettingsClick = {
+                        navController.navigate(SETTINGS_ROUTE)
+                    },
+                    onLogoutClick = viewModel::logout,
+                )
+            }
+
+            composable(
+                route = "$PUBLIC_PROFILE_ROUTE/{userId}?displayName={displayName}",
+                arguments =
+                    listOf(
+                        navArgument("userId") {
+                            type = NavType.StringType
+                        },
+                        navArgument("displayName") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
+                    ),
+            ) { backStackEntry ->
+                val userId =
+                    backStackEntry.arguments
+                        ?.getString("userId")
+                        .orEmpty()
+                val displayName =
+                    backStackEntry.arguments
+                        ?.getString("displayName")
+                        .orEmpty()
+
+                val publicProfileViewModel = publicProfileViewModelFactory()
+                val publicProfileState by publicProfileViewModel.uiState.collectAsState()
+                val analyticsViewModel = publicProfileAnalyticsViewModelFactory()
+                val analyticsState by analyticsViewModel.uiState.collectAsState()
+
+                LaunchedEffect(userId) {
+                    publicProfileViewModel.loadProfile(userId)
+                    analyticsViewModel.load(userId)
                 }
 
-                TripListScreen(
-                    state = tripListState,
+                PublicProfileScreen(
+                    userId = userId,
+                    fallbackDisplayName = displayName,
+                    uiState = publicProfileState,
+                    onBackClick = { navController.popBackStack() },
+                    onRetryClick = publicProfileViewModel::retry,
+                    onRefresh = publicProfileViewModel::refresh,
+                    onViewTripClick = { tripId ->
+                        navController.navigate(
+                            "$PUBLIC_TRIP_DETAILS_ROUTE/${Uri.encode(userId)}/" +
+                                Uri.encode(tripId),
+                        )
+                    },
+                    onProfileClick = {
+                        navController.navigate(PROFILE_PRIVACY_ROUTE)
+                    },
+                    onSettingsClick = {
+                        navController.navigate(SETTINGS_ROUTE)
+                    },
+                    onLogoutClick = viewModel::logout,
+                    onOpenReportDialog = publicProfileViewModel::openReportDialog,
+                    onDismissReportDialog = publicProfileViewModel::dismissReportDialog,
+                    onReportReasonChange = publicProfileViewModel::onReportReasonChange,
+                    onSubmitReport = { publicProfileViewModel.submitReport(userId) },
+                    onConsumeSuccessMessage = publicProfileViewModel::consumeSuccessMessage,
+                    analyticsState = analyticsState,
+                    onAnalyticsYearSelected = analyticsViewModel::selectYear,
+                    onAnalyticsRetry = analyticsViewModel::retry,
+                    onAnalyticsRetryYears = analyticsViewModel::retryYears,
+                )
+            }
+
+            composable(
+                route = "$PUBLIC_TRIP_DETAILS_ROUTE/{userId}/{tripId}",
+                arguments =
+                    listOf(
+                        navArgument("userId") {
+                            type = NavType.StringType
+                        },
+                        navArgument("tripId") {
+                            type = NavType.StringType
+                        },
+                    ),
+            ) { backStackEntry ->
+                val userId =
+                    backStackEntry.arguments
+                        ?.getString("userId")
+                        .orEmpty()
+                val tripId =
+                    backStackEntry.arguments
+                        ?.getString("tripId")
+                        .orEmpty()
+
+                val publicTripDetailsViewModel =
+                    publicTripDetailsViewModelFactory()
+                val publicTripDetailsState by
+                    publicTripDetailsViewModel.uiState.collectAsState()
+
+                LaunchedEffect(userId, tripId) {
+                    publicTripDetailsViewModel.loadTrip(userId, tripId)
+                }
+
+                TripDetailsScreen(
+                    state = publicTripDetailsState,
                     onBackClick = { navController.popBackStack() },
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
                     },
                     onLogoutClick = viewModel::logout,
-                    onRetryClick = tripListViewModel::loadTrips,
+                    onRetryClick = publicTripDetailsViewModel::retry,
+                    isReadOnly = true,
+                )
+            }
+
+            composable(TRIP_LIST_ROUTE) {
+                val tripsViewModel = tripsViewModelFactory()
+                val tripsState by tripsViewModel.uiState.collectAsState()
+
+                LaunchedEffect(currentBackStackEntry) {
+                    if (currentBackStackEntry?.destination?.route == TRIP_LIST_ROUTE) {
+                        tripsViewModel.refresh()
+                    }
+                }
+
+                TripsScreen(
+                    uiState = tripsState,
+                    onSearchChanged = tripsViewModel::onSearchChange,
+                    onSortChange = tripsViewModel::onSortChange,
+                    onRefresh = tripsViewModel::refresh,
+                    onLoadMore = tripsViewModel::loadNextPage,
+                    onRetry = tripsViewModel::retry,
+                    onViewOnMapClick = { tripId ->
+                        tripsState.items
+                            .firstOrNull { it.id == tripId }
+                            ?.let { trip ->
+                                navController.navigate(
+                                    "$TRIP_DETAILS_ROUTE/${trip.id}?totalDistanceKm=${trip.totalDistance}",
+                                )
+                            }
+                    },
+                    onBackClick = { navController.popBackStack() },
                     onProfileClick = {
                         navController.navigate(PROFILE_PRIVACY_ROUTE)
                     },
-                    onEditTrip = { tripId ->
-                        navController.navigate(
-                            "$TRIP_MANAGER_ROUTE?tripId=$tripId"
-                        )
+                    onSettingsClick = {
+                        navController.navigate(SETTINGS_ROUTE)
                     },
-                    onDeleteTrip = tripListViewModel::deleteTrip,
-                    onSearchTermChange = tripListViewModel::onSearchTermChange,
-                    onSortChange = tripListViewModel::onSortChange,
-                    onShowTripDetails = { tripId, totalDistanceKm ->
-                        navController.navigate(
-                            "$TRIP_DETAILS_ROUTE/$tripId?totalDistanceKm=$totalDistanceKm"
-                        )
-                    }
+                    onLogoutClick = viewModel::logout,
+                    onEditTripClick = { tripId ->
+                        navController.navigate("$TRIP_MANAGER_ROUTE?tripId=$tripId")
+                    },
+                    onDeleteTripClick = tripsViewModel::deleteTrip,
+                    onCreateTripClick = {
+                        navController.navigate(TRIP_MANAGER_ROUTE)
+                    },
                 )
             }
 
             composable(
                 route = "$TRIP_DETAILS_ROUTE/{tripId}?totalDistanceKm={totalDistanceKm}",
-                arguments = listOf(
-                    navArgument("tripId") {
-                        type = NavType.StringType
-                    },
-                    navArgument("totalDistanceKm") {
-                        type = NavType.StringType
-                        defaultValue = "0.0"
-                    }
-                )
+                arguments =
+                    listOf(
+                        navArgument("tripId") {
+                            type = NavType.StringType
+                        },
+                        navArgument("totalDistanceKm") {
+                            type = NavType.StringType
+                            defaultValue = "0.0"
+                        },
+                    ),
             ) { backStackEntry ->
-                val tripId = backStackEntry.arguments
-                    ?.getString("tripId")
-                    .orEmpty()
-                val totalDistanceKm = backStackEntry.arguments
-                    ?.getString("totalDistanceKm")
-                    ?.toDoubleOrNull()
-                    ?: 0.0
+                val tripId =
+                    backStackEntry.arguments
+                        ?.getString("tripId")
+                        .orEmpty()
+                val totalDistanceKm =
+                    backStackEntry.arguments
+                        ?.getString("totalDistanceKm")
+                        ?.toDoubleOrNull()
+                        ?: 0.0
 
                 val tripDetailsViewModel = tripDetailsViewModelFactory()
                 val tripDetailsState by tripDetailsViewModel.uiState.collectAsState()
@@ -269,19 +434,20 @@ fun AppNavigation(
                     onLogoutClick = viewModel::logout,
                     onRetryClick = {
                         tripDetailsViewModel.loadTrip(tripId, totalDistanceKm)
-                    }
+                    },
                 )
             }
 
             composable(
                 route = "$TRIP_MANAGER_ROUTE?tripId={tripId}",
-                arguments = listOf(
-                    navArgument("tripId") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    }
-                )
+                arguments =
+                    listOf(
+                        navArgument("tripId") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
             ) { backStackEntry ->
                 val tripId = backStackEntry.arguments?.getString("tripId")
                 val tripManagerViewModel = tripManagerViewModelFactory()
@@ -312,6 +478,9 @@ fun AppNavigation(
                         tripManagerViewModel::onTransportTypeChange,
                     onOpenPlacePicker =
                         tripManagerViewModel::openPlacePicker,
+                    onAddWaypoint = tripManagerViewModel::openWaypointPicker,
+                    onRemoveWaypoint = tripManagerViewModel::removeWaypoint,
+                    onMoveWaypoint = tripManagerViewModel::moveWaypoint,
                     onClosePlacePicker =
                         tripManagerViewModel::closePlacePicker,
                     onPlaceQueryChange =
@@ -323,7 +492,7 @@ fun AppNavigation(
                     onSettingsClick = {
                         navController.navigate(SETTINGS_ROUTE)
                     },
-                    onLogoutClick = viewModel::logout
+                    onLogoutClick = viewModel::logout,
                 )
             }
 
@@ -339,7 +508,7 @@ fun AppNavigation(
                     onSaveClick = profileViewModel::save,
                     onBackClick = {
                         navController.popBackStack()
-                    }
+                    },
                 )
             }
 
@@ -364,7 +533,7 @@ fun AppNavigation(
                     onDismissDeleteDialog =
                         settingsViewModel::dismissDeleteDialog,
                     onConfirmDeleteAccount =
-                        settingsViewModel::deleteAccount
+                        settingsViewModel::deleteAccount,
                 )
             }
 
@@ -387,10 +556,10 @@ fun AppNavigation(
                     onDone = {
                         navController.popBackStack(
                             SETTINGS_ROUTE,
-                            inclusive = false
+                            inclusive = false,
                         )
                     },
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
                 )
             }
         }
@@ -403,11 +572,4 @@ private fun UserProfile.displayName(): String =
         .joinToString(" ")
         .ifEmpty { "Użytkownik" }
 
-private fun UserProfile.displayInitials(): String {
-    val initials = listOf(firstName.trim(), lastName.trim())
-        .filter { it.isNotEmpty() }
-        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-        .joinToString("")
-
-    return initials.ifEmpty { "?" }
-}
+private fun UserProfile.displayInitials(): String = initialsOf(firstName, lastName)

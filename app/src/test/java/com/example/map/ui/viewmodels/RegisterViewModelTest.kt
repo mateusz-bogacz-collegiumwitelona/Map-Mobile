@@ -27,7 +27,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegisterViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: FakeRegisterAuthRepository
     private lateinit var viewModel: RegisterViewModel
@@ -36,10 +35,11 @@ class RegisterViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         repository = FakeRegisterAuthRepository()
-        val session = AuthSession(
-            tokenStorage = FakeTokenStorage(),
-            authRepository = repository
-        )
+        val session =
+            AuthSession(
+                tokenStorage = FakeTokenStorage(),
+                authRepository = repository,
+            )
         viewModel = RegisterViewModel(session)
     }
 
@@ -49,22 +49,23 @@ class RegisterViewModelTest {
     }
 
     @Test
-    fun `invalid input sets field errors and does not call repository`() = runTest {
-        viewModel.onFirstNameChange("Jan")
-        viewModel.onLastNameChange("Kowalski")
-        viewModel.onEmailChange("jan@example.com")
-        viewModel.onPasswordChange("slabe")
-        viewModel.onConfirmPasswordChange("inne")
+    fun `invalid input sets field errors and does not call repository`() =
+        runTest {
+            viewModel.onFirstNameChange("Jan")
+            viewModel.onLastNameChange("Kowalski")
+            viewModel.onEmailChange("jan@example.com")
+            viewModel.onPasswordChange("slabe")
+            viewModel.onConfirmPasswordChange("inne")
 
-        viewModel.register()
-        advanceUntilIdle()
+            viewModel.register()
+            advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertNotNull(state.passwordError)
-        assertNotNull(state.confirmPasswordError)
-        assertFalse(state.isRegistered)
-        assertEquals(0, repository.registerCalls)
-    }
+            val state = viewModel.uiState.value
+            assertNotNull(state.passwordError)
+            assertNotNull(state.confirmPasswordError)
+            assertFalse(state.isRegistered)
+            assertEquals(0, repository.registerCalls)
+        }
 
     @Test
     fun `editing field clears its previous validation error`() {
@@ -76,33 +77,35 @@ class RegisterViewModelTest {
     }
 
     @Test
-    fun `successful registration sets isRegistered and normalizes blank bio to null`() = runTest {
-        fillValidForm(bio = "   ")
+    fun `successful registration sets isRegistered and normalizes blank bio to null`() =
+        runTest {
+            fillValidForm(bio = "   ")
 
-        viewModel.register()
-        advanceUntilIdle()
+            viewModel.register()
+            advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertTrue(state.isRegistered)
-        assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
-        assertEquals(1, repository.registerCalls)
-        assertNull(repository.lastBio)
-    }
+            val state = viewModel.uiState.value
+            assertTrue(state.isRegistered)
+            assertFalse(state.isLoading)
+            assertNull(state.errorMessage)
+            assertEquals(1, repository.registerCalls)
+            assertNull(repository.lastBio)
+        }
 
     @Test
-    fun `api network error sets friendly errorMessage`() = runTest {
-        repository.nextResult = RegistrationResult.Failure(RegistrationError.NETWORK)
-        fillValidForm()
+    fun `api network error sets friendly errorMessage`() =
+        runTest {
+            repository.nextResult = RegistrationResult.Failure(RegistrationError.NETWORK)
+            fillValidForm()
 
-        viewModel.register()
-        advanceUntilIdle()
+            viewModel.register()
+            advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertFalse(state.isRegistered)
-        assertFalse(state.isLoading)
-        assertEquals("Brak połączenia z internetem.", state.errorMessage)
-    }
+            val state = viewModel.uiState.value
+            assertFalse(state.isRegistered)
+            assertFalse(state.isLoading)
+            assertEquals("Brak połączenia z internetem.", state.errorMessage)
+        }
 
     private fun fillValidForm(bio: String = "Opis") {
         viewModel.onFirstNameChange("Jan")
@@ -116,13 +119,16 @@ class RegisterViewModelTest {
     private class FakeTokenStorage : TokenStorage {
         private var access: String? = null
         private var refresh: String? = null
+
         override fun saveTokens(tokens: AuthTokens) {
             access = tokens.accessToken
             refresh = tokens.refreshToken
         }
 
         override fun getAccessToken(): String? = access
+
         override fun getRefreshToken(): String? = refresh
+
         override fun clearTokens() {
             access = null
             refresh = null
@@ -134,7 +140,10 @@ class RegisterViewModelTest {
         var registerCalls = 0
         var lastBio: String? = null
 
-        override suspend fun login(email: String, password: String): AuthenticatedAccount {
+        override suspend fun login(
+            email: String,
+            password: String,
+        ): AuthenticatedAccount {
             error("Not used in test")
         }
 
@@ -142,7 +151,10 @@ class RegisterViewModelTest {
             error("Not used in test")
         }
 
-        override suspend fun logout(accessToken: String, refreshToken: String) = Unit
+        override suspend fun logout(
+            accessToken: String,
+            refreshToken: String,
+        ) = Unit
 
         override suspend fun register(
             firstName: String,
@@ -151,7 +163,7 @@ class RegisterViewModelTest {
             password: String,
             confirmPassword: String,
             bio: String?,
-            isPublic: Boolean
+            isPublic: Boolean,
         ): RegistrationResult {
             registerCalls++
             lastBio = bio
@@ -160,11 +172,9 @@ class RegisterViewModelTest {
 
         override suspend fun confirmEmail(
             email: String,
-            code: String
+            code: String,
         ): EmailVerificationResult = EmailVerificationResult.Success
 
-        override suspend fun resendVerificationCode(
-            email: String
-        ): EmailVerificationResult = EmailVerificationResult.Success
+        override suspend fun resendVerificationCode(email: String): EmailVerificationResult = EmailVerificationResult.Success
     }
 }

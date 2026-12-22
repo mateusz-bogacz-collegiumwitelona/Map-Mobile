@@ -5,11 +5,17 @@ import com.example.map.domain.model.auth.AuthenticatedAccount
 import com.example.map.domain.model.auth.RegistrationResult
 
 interface AuthRepository {
-    suspend fun login(email: String, password: String): AuthenticatedAccount
+    suspend fun login(
+        email: String,
+        password: String,
+    ): AuthenticatedAccount
 
     suspend fun refresh(refreshToken: String): AuthenticatedAccount
 
-    suspend fun logout(accessToken: String, refreshToken: String)
+    suspend fun logout(
+        accessToken: String,
+        refreshToken: String,
+    )
 
     suspend fun register(
         firstName: String,
@@ -18,10 +24,13 @@ interface AuthRepository {
         password: String,
         confirmPassword: String,
         bio: String?,
-        isPublic: Boolean
+        isPublic: Boolean,
     ): RegistrationResult
 
-    suspend fun confirmEmail(email: String, code: String): EmailVerificationResult
+    suspend fun confirmEmail(
+        email: String,
+        code: String,
+    ): EmailVerificationResult
+
     suspend fun resendVerificationCode(email: String): EmailVerificationResult
 }
-

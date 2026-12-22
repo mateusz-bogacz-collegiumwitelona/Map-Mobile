@@ -5,7 +5,7 @@ sealed interface EmailChangeResult {
 
     data class Failure(
         val error: EmailChangeError,
-        val message: String? = null
+        val message: String? = null,
     ) : EmailChangeResult
 }
 
@@ -19,5 +19,5 @@ enum class EmailChangeError {
     RATE_LIMITED,
     UNAUTHORIZED,
     NETWORK,
-    UNKNOWN
+    UNKNOWN,
 }

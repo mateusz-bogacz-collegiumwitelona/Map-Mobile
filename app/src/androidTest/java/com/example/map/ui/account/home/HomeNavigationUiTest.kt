@@ -1,5 +1,6 @@
 package com.example.map.ui.account.home
 
+import FakePlaceSearchRepository
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,20 +18,19 @@ import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTravelAnalyticsRepository
 import com.example.map.testing.FakeTripRepository
-import com.example.map.testing.FakeUserProfileRepository
+import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
-import com.example.map.ui.viewmodels.trip.TripListViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
+import com.example.map.ui.viewmodels.trip.TripsViewModel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HomeNavigationUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -39,44 +39,49 @@ class HomeNavigationUiTest {
         val accountRepository = FakeAccountRepository()
         val profileStorage = FakeProfileStorage()
 
-        val accountSession = AccountSession(
-            accountRepository = accountRepository,
-            profileRepository = FakeUserProfileRepository(),
-            profileStorage = profileStorage
-        )
+        val accountSession =
+            AccountSession(
+                accountRepository = accountRepository,
+                profileRepository = FakeUserRepository(),
+                profileStorage = profileStorage,
+            )
 
         val homeViewModel = HomeViewModel(accountSession)
 
-        val authViewModel = AuthViewModel(
-            authSession = AuthSession(
-                tokenStorage = FakeTokenStorage(
-                    initialTokens = AuthTokens(
-                        accessToken = "access-test",
-                        refreshToken = "refresh-test"
-                    )
-                ),
-                authRepository = FakeAuthRepository()
-            ),
-            accountSession = accountSession
-        )
+        val authViewModel =
+            AuthViewModel(
+                authSession =
+                    AuthSession(
+                        tokenStorage =
+                            FakeTokenStorage(
+                                initialTokens =
+                                    AuthTokens(
+                                        accessToken = "access-test",
+                                        refreshToken = "refresh-test",
+                                    ),
+                            ),
+                        authRepository = FakeAuthRepository(),
+                    ),
+                accountSession = accountSession,
+            )
 
-        val tripListViewModel = TripListViewModel(
-            TripSession(FakeTripRepository())
-        )
-        val tripManagerViewModel = TripManagerViewModel(
-            TripSession(FakeTripRepository())
-        )
-        val analyticsViewModel = TravelAnalyticsViewModel(
-            FakeTravelAnalyticsRepository()
-        )
+        val tripsViewModel =
+            TripsViewModel(
+                TripSession(FakeTripRepository(), FakePlaceSearchRepository()),
+            )
+        val tripManagerViewModel =
+            TripManagerViewModel(
+                TripSession(FakeTripRepository(), FakePlaceSearchRepository()),
+            )
+        val analyticsViewModel = TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
 
         composeRule.setContent {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
-                tripListViewModelFactory = { tripListViewModel },
+                homeAnalyticsViewModelFactory = { analyticsViewModel },
+                tripsViewModelFactory = { tripsViewModel },
                 tripManagerViewModelFactory = { tripManagerViewModel },
-                travelAnalyticsViewModelFactory = { analyticsViewModel }
             )
         }
 

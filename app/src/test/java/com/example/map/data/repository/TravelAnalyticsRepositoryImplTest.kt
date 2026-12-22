@@ -5,10 +5,11 @@ import com.example.map.data.remote.dto.common.PagedResponse
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.analytics.TransportDistanceResponse
 import com.example.map.data.remote.dto.response.analytics.TravelAnalyticsResponse
-import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPageResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
+import com.example.map.data.remote.dto.response.trip.VisitedCountryResponse
 import com.example.map.data.remote.service.AnalyticsApiService
 import com.example.map.data.remote.service.TripApiService
 import com.example.map.domain.model.analytics.AvailableYearsResult
@@ -219,6 +220,41 @@ class TravelAnalyticsRepositoryImplTest {
     }
 
     @Test
+    fun collectsYearsFromEveryPageWithoutTruncation() = runTest {
+        val totalPages = 105
+        tripService.pageProvider = { page, _, _, _, _, _ ->
+            val pageNumber = page ?: 1
+            Response.success(
+                ApiEnvelope(
+                    isSuccess = true,
+                    data = PagedResponse(
+                        items = listOf(
+                            trip(
+                                if (pageNumber == totalPages) {
+                                    "2020-01-01T00:00:00Z"
+                                } else {
+                                    "2024-01-01T00:00:00Z"
+                                },
+                            ),
+                        ),
+                        pageNumber = pageNumber,
+                        pageSize = 1,
+                        totalCount = totalPages,
+                        totalPages = totalPages,
+                        hasNextPage = pageNumber < totalPages,
+                    ),
+                ),
+            )
+        }
+
+        val result = repository.getAvailableYears()
+
+        assertEquals(AvailableYearsResult.Success(listOf(2024, 2020)), result)
+        assertEquals(totalPages, tripService.calls.size)
+        assertEquals((1..totalPages).toList(), tripService.calls.map { it.pageNumber })
+    }
+
+    @Test
     fun returnsEmptyYearsWhenUserHasNoTrips() = runTest {
         tripService.pageProvider = { _, _, _, _, _, _ ->
             Response.success(
@@ -381,9 +417,6 @@ private class FakeAnalyticsTripApiService : TripApiService {
         return pageProvider(pageNumber, pageSize, sortBy, sortDescending, searchTerm, userId)
     }
 
-    override suspend fun searchPlaces(query: String): Response<ApiEnvelope<List<PlaceSearchResponse>>> =
-        throw NotImplementedError()
-
     override suspend fun getTrips(
         pageNumber: Int,
         pageSize: Int,
@@ -394,6 +427,15 @@ private class FakeAnalyticsTripApiService : TripApiService {
 
     override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<TripDetailsResponse>> =
         throw NotImplementedError()
+
+    override suspend fun getTripRoutes(
+        year: Int?,
+        userId: String?,
+    ): Response<ApiEnvelope<List<TripRouteResponse>>> = throw NotImplementedError()
+
+    override suspend fun getVisitedCountries(
+        userId: String?,
+    ): Response<ApiEnvelope<List<VisitedCountryResponse>>> = throw NotImplementedError()
 
     override suspend fun createTrip(request: UpsertTripRequest): Response<ApiEnvelope<JsonObject>> =
         throw NotImplementedError()
