@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -75,6 +75,7 @@ class PublicProfileScreenUiTest {
         composeRule.onNodeWithTag("analytics_visited_countries_value").assertTextEquals("2")
         composeRule.onNodeWithTag("analytics_unique_places_value").assertTextEquals("3")
         composeRule.onAllNodesWithTag("public_profile_stats").assertCountEquals(0)
+        composeRule.onNodeWithTag("trips_list").performScrollToIndex(1)
         composeRule.onNodeWithTag("trip_card_trip-1").assertIsDisplayed()
 
         composeRule.onAllNodesWithTag("trip_edit_trip-1").assertCountEquals(0)
@@ -209,9 +210,9 @@ class PublicProfileScreenUiTest {
             uiState = PublicProfileUiState(profile = profile()),
         )
 
+        composeRule.onNodeWithTag("trips_list").performScrollToIndex(1)
         composeRule
             .onNodeWithText("Ten użytkownik nie ma jeszcze żadnych podróży.")
-            .performScrollTo()
             .assertIsDisplayed()
         composeRule.onAllNodesWithTag("trips_create_first").assertCountEquals(0)
     }
