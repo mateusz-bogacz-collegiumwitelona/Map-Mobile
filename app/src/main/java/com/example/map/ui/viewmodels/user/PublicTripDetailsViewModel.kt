@@ -56,11 +56,12 @@ class PublicTripDetailsViewModel
                     when (val result = session.getTripDetails(tripId)) {
                         is PublicTripDetailsResult.Success -> {
                             val trip = result.trip
-                            val routeSegments = loadRouteSegments(userId, tripId, trip)
+                            val routeSegments = loadRouteSegmentsOrNull(userId, tripId, trip)
                             _uiState.value =
                                 TripDetailsUiState(
                                     trip = trip,
-                                    routeSegments = routeSegments,
+                                    routeSegments = routeSegments.orEmpty(),
+                                    isRouteLoadFailed = routeSegments == null,
                                     totalDistanceKm = trip.segmentDetails.sumOf { it.distanceKm },
                                 )
                         }
@@ -75,11 +76,11 @@ class PublicTripDetailsViewModel
                 }
         }
 
-        private suspend fun loadRouteSegments(
+        private suspend fun loadRouteSegmentsOrNull(
             userId: String,
             tripId: String,
             trip: TripDetails,
-        ): List<TripRouteSegment> =
+        ): List<TripRouteSegment>? =
             try {
                 val year =
                     Instant
@@ -93,12 +94,12 @@ class PublicTripDetailsViewModel
                             ?.toRouteSegments()
                             .orEmpty()
 
-                    is PublicTripsResult.Failure -> emptyList()
+                    is PublicTripsResult.Failure -> null
                 }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {
-                emptyList()
+                null
             }
 
         fun retry() {

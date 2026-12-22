@@ -8,6 +8,7 @@ import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripSegmentDetails
+import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.domain.session.TripSession
 import com.example.map.testing.FakeTripRepository
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
@@ -142,6 +143,28 @@ class TripDetailsViewModelTest {
                     .isEmpty(),
             )
             assertNull(viewModel.uiState.value.errorMessage)
+        }
+
+    @Test
+    fun reportsAMissingRouteOnlyForCarTrips() =
+        runTest(dispatcher) {
+            val start = Instant.parse("2026-05-01T00:00:00Z").toEpochMilli()
+
+            suspend fun hasMissingRoute(transportType: TripTransportType): Boolean {
+                val details = detailsForTest("trip-1", start)
+                val segment = TripSegmentDraft(id = 1L, transportType = transportType)
+                repository.tripDetails["trip-1"] =
+                    details.copy(draft = details.draft.copy(segments = listOf(segment)))
+                viewModel.loadTrip("trip-1", 100.0)
+                advanceUntilIdle()
+                return viewModel.uiState.value.hasMissingCarRoute
+            }
+
+            assertFalse(hasMissingRoute(TripTransportType.CAR))
+
+            repository.getTripRoutesError = IOException("route fetch failed")
+            assertTrue(hasMissingRoute(TripTransportType.CAR))
+            assertFalse(hasMissingRoute(TripTransportType.TRAIN))
         }
 
     @Test

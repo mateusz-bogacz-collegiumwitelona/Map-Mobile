@@ -3,10 +3,13 @@ package com.example.map.ui.components.map
 import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
+import com.example.map.domain.model.trip.TransportType
 import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.domain.model.trip.TripWaypoint
 import com.example.map.ui.components.transport.style
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -250,11 +253,78 @@ class TripMapDataTest {
         val lines = tripSegmentsToMapLines(segments, savedRouteSegments = emptyList())
 
         TripTransportType.entries.zip(lines).forEach { (type, line) ->
-            assertEquals(type.style.color, line.color)
+            if (type != TripTransportType.CAR) assertEquals(type.style.color, line.color)
             assertEquals(type.style.linePattern, line.pattern)
             assertEquals(type.style.icon, line.icon)
         }
     }
+
+    @Test
+    fun unsavedCarRouteGoesThroughWaypointsAndIsApproximate() {
+        val line = tripSegmentsToMapLines(listOf(carWithWaypoint()), emptyList()).single()
+
+        assertEquals(
+            listOf(GeoPoint(52.23, 21.01), GeoPoint(50.06, 19.94), GeoPoint(52.52, 13.40)),
+            line.points,
+        )
+        assertNotEquals(TransportType.CAR.style.color, line.color)
+    }
+
+    @Test
+    fun savedCarRouteIsApproximateOnlyWhenTheApiFellBack() {
+        val segment = carWithWaypoint().copy(serverSegmentId = "segment-1")
+        val saved = route("segment-1", 0, listOf(GeoPoint(52.23, 21.01), GeoPoint(52.52, 13.40)))
+
+        listOf(true, false).forEach { isFallback ->
+            val line =
+                tripSegmentsToMapLines(
+                    listOf(segment),
+                    listOf(saved.copy(isFallbackRoute = isFallback)),
+                ).single()
+
+            assertEquals(isFallback, line.color != TransportType.CAR.style.color)
+        }
+    }
+
+    @Test
+    fun otherTransportTypesAreNeverApproximate() {
+        val saved =
+            route("segment-1", 0, listOf(GeoPoint(52.23, 21.01), GeoPoint(52.52, 13.40)))
+                .copy(isFallbackRoute = true)
+
+        (TripTransportType.entries - TripTransportType.CAR).forEach { type ->
+            val segment =
+                carWithWaypoint().copy(
+                    serverSegmentId = "segment-1",
+                    transportType = type,
+                    waypoints = emptyList(),
+                )
+
+            assertEquals(type.style.color, tripSegmentsToMapLines(listOf(segment), listOf(saved)).single().color)
+            assertEquals(type.style.color, tripSegmentsToMapLines(listOf(segment), emptyList()).single().color)
+        }
+    }
+
+    @Test
+    fun waypointMarkersAreSmallerAndDrawnBelowPlaceMarkers() {
+        val markers = tripSegmentsToMapMarkers(listOf(carWithWaypoint()))
+
+        assertEquals(
+            listOf(GeoPoint(50.06, 19.94), GeoPoint(52.23, 21.01), GeoPoint(52.52, 13.40)),
+            markers.map { it.point },
+        )
+        assertTrue(markers[0].radius < markers[1].radius)
+        assertEquals(markers.size, markers.map { it.id }.distinct().size)
+    }
+
+    private fun carWithWaypoint() =
+        TripSegmentDraft(
+            id = 1L,
+            origin = place("warsaw", "Warszawa", 52.23, 21.01),
+            destination = place("berlin", "Berlin", 52.52, 13.40),
+            transportType = TripTransportType.CAR,
+            waypoints = listOf(TripWaypoint(id = 1L, point = GeoPoint(50.06, 19.94))),
+        )
 
     private fun place(
         id: String,

@@ -12,4 +12,12 @@ interface PhotonApi {
         @Query("limit") limit: Int = 8,
         @Query("lang") language: String = "default",
     ): Response<PhotonSearchResponseDto>
+
+    @GET("reverse")
+    suspend fun reverse(
+        @Query("lat") latitude: Double,
+        @Query("lon") longitude: Double,
+        @Query("limit") limit: Int = 5,
+        @Query("lang") language: String = "default",
+    ): Response<PhotonSearchResponseDto>
 }

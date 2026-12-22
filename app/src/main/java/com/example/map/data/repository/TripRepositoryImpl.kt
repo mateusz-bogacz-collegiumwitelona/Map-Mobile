@@ -1,7 +1,9 @@
 package com.example.map.data.repository
 
 import com.example.map.data.helpers.executeDataApiCall
+import com.example.map.data.helpers.executeUnitApiCall
 import com.example.map.data.remote.dto.common.ApiEnvelope
+import com.example.map.data.remote.mapper.mapTripSaveError
 import com.example.map.data.remote.mapper.mapTripsError
 import com.example.map.data.remote.mapper.toDomain
 import com.example.map.data.remote.mapper.toRequest
@@ -10,12 +12,15 @@ import com.example.map.domain.model.TripSummary
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
+import com.example.map.domain.model.trip.TripSaveError
+import com.example.map.domain.model.trip.TripSaveResult
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsError
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.repository.TripRepository
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import retrofit2.Response
 import java.io.IOException
 import javax.inject.Inject
 
@@ -108,18 +113,12 @@ class TripRepositoryImpl
             return body.data.map { it.toDomain() }
         }
 
-        override suspend fun createTrip(trip: TripDraft) {
-            val response = tripApiService.createTrip(trip.toRequest())
-            ensureUpsertSucceeded(response.body(), response.errorBody()?.string())
-        }
+        override suspend fun createTrip(trip: TripDraft): TripSaveResult = saveTrip { tripApiService.createTrip(trip.toRequest()) }
 
         override suspend fun updateTrip(
             tripId: String,
             trip: TripDraft,
-        ) {
-            val response = tripApiService.updateTrip(tripId, trip.toRequest())
-            ensureUpsertSucceeded(response.body(), response.errorBody()?.string())
-        }
+        ): TripSaveResult = saveTrip { tripApiService.updateTrip(tripId, trip.toRequest()) }
 
         override suspend fun deleteTrip(tripId: String) {
             val response = tripApiService.deleteTrip(tripId)
@@ -134,18 +133,18 @@ class TripRepositoryImpl
             }
         }
 
-        private fun ensureUpsertSucceeded(
-            body: ApiEnvelope<JsonObject>?,
-            rawErrorBody: String?,
-        ) {
-            if (body?.isSuccess != true) {
-                throw IOException(
-                    body?.message
-                        ?: readErrorMessage(rawErrorBody)
-                        ?: "Nie udało się zapisać podróży.",
-                )
-            }
-        }
+        private suspend fun saveTrip(request: suspend () -> Response<ApiEnvelope<JsonObject>>): TripSaveResult =
+            executeUnitApiCall(
+                json = json,
+                request = request,
+                onSuccess = { TripSaveResult.Success },
+                onApiError = { status, code, _ ->
+                    TripSaveResult.Failure(mapTripSaveError(status, code))
+                },
+                onNetworkError = { TripSaveResult.Failure(TripSaveError.NETWORK) },
+                onUnknownError = { TripSaveResult.Failure(TripSaveError.UNKNOWN) },
+                onTimeout = { TripSaveResult.Failure(TripSaveError.TIMEOUT) },
+            )
 
         private fun readErrorMessage(rawBody: String?): String? {
             if (rawBody.isNullOrBlank()) return null

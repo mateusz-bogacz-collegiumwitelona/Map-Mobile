@@ -9,10 +9,12 @@ import com.example.map.data.remote.dto.response.trip.PhotonSearchResponseDto
 import com.example.map.data.remote.dto.response.trip.PlaceSearchResponse
 import com.example.map.data.remote.service.PhotonApi
 import com.example.map.data.remote.service.PlaceApi
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.PlaceResolutionResult
 import com.example.map.domain.model.trip.PlaceSearchError
 import com.example.map.domain.model.trip.PlaceSearchResult
+import com.example.map.domain.model.trip.TownNameResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -287,6 +289,90 @@ class PhotonPlaceRepositoryTest {
             )
         }
 
+    @Test
+    fun findTownNameReturnsTheCity() =
+        runTest {
+            val repository =
+                repository(
+                    photonResponse = {
+                        Response.success(
+                            addressResponse(PhotonPropertiesDto(name = "Zamek Wawel", city = " Kraków ")),
+                        )
+                    },
+                )
+
+            assertEquals(
+                TownNameResult.Success("Kraków"),
+                repository.findTownName(GeoPoint(50.0544, 19.9354)),
+            )
+        }
+
+    @Test
+    fun findTownNameHandlesThePointOfTheTownItself() =
+        runTest {
+            val boundary = PhotonPropertiesDto(name = "powiat", type = "other")
+            val town = PhotonPropertiesDto(name = "Nowy Targ", type = "city")
+            val address = PhotonPropertiesDto(name = "Hotel", type = "house", city = "Kielce")
+
+            listOf(
+                listOf(town, address) to TownNameResult.Success("Nowy Targ"),
+                listOf(boundary, address) to TownNameResult.Success("Kielce"),
+                listOf(boundary) to TownNameResult.Empty,
+            ).forEach { (properties, expected) ->
+                val repository =
+                    repository(
+                        photonResponse = {
+                            Response.success(addressResponse(*properties.toTypedArray()))
+                        },
+                    )
+
+                assertEquals(expected, repository.findTownName(GeoPoint(49.4818, 20.0305)))
+            }
+        }
+
+    @Test
+    fun findTownNameTellsAnUnknownTownFromAFailedRequest() =
+        runTest {
+            val unknownTown =
+                listOf<suspend (String) -> Response<PhotonSearchResponseDto>>(
+                    { Response.success(PhotonSearchResponseDto()) },
+                    { Response.success(addressResponse(PhotonPropertiesDto(name = "Las"))) },
+                )
+            val failedRequest =
+                listOf<suspend (String) -> Response<PhotonSearchResponseDto>>(
+                    { errorResponse(429) },
+                    { errorResponse(503) },
+                    { throw IOException("offline") },
+                )
+
+            unknownTown.forEach { response ->
+                assertEquals(
+                    TownNameResult.Empty,
+                    repository(photonResponse = response).findTownName(GeoPoint(0.0, 0.0)),
+                )
+            }
+            failedRequest.forEach { response ->
+                assertEquals(
+                    TownNameResult.Failure,
+                    repository(photonResponse = response).findTownName(GeoPoint(0.0, 0.0)),
+                )
+            }
+        }
+
+    @Test
+    fun findTownNameRethrowsCancellation() {
+        val repository = repository(photonResponse = { throw CancellationException("cancelled") })
+
+        assertThrows(CancellationException::class.java) {
+            runBlocking { repository.findTownName(GeoPoint(0.0, 0.0)) }
+        }
+    }
+
+    private fun addressResponse(vararg properties: PhotonPropertiesDto) =
+        PhotonSearchResponseDto(
+            features = properties.map { PhotonFeatureDto(properties = it) },
+        )
+
     private fun repository(
         photonResponse: (suspend (String) -> Response<PhotonSearchResponseDto>)? = null,
         placeResponse: (suspend (ResolvePlaceRequestDto) -> Response<ApiEnvelope<PlaceSearchResponse>>)? = null,
@@ -330,6 +416,13 @@ class PhotonPlaceRepositoryTest {
             limit: Int,
             language: String,
         ): Response<PhotonSearchResponseDto> = handler(query)
+
+        override suspend fun reverse(
+            latitude: Double,
+            longitude: Double,
+            limit: Int,
+            language: String,
+        ): Response<PhotonSearchResponseDto> = handler("")
     }
 
     private class StubPlaceApi(

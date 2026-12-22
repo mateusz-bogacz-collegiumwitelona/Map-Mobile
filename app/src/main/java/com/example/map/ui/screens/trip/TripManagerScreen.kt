@@ -81,6 +81,7 @@ import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
+import com.example.map.ui.viewmodels.trip.PlacePickerTarget
 import com.example.map.ui.viewmodels.trip.TripManagerUiState
 import sh.calvin.reorderable.ReorderableColumn
 import java.text.SimpleDateFormat
@@ -111,6 +112,9 @@ fun TripManagerScreen(
     onMoveSegment: (Int, Int) -> Unit = { _, _ -> },
     onTransportTypeChange: (Long, TripTransportType) -> Unit = { _, _ -> },
     onOpenPlacePicker: (Long, Boolean) -> Unit = { _, _ -> },
+    onAddWaypoint: (Long) -> Unit = {},
+    onRemoveWaypoint: (Long, Long) -> Unit = { _, _ -> },
+    onMoveWaypoint: (Long, Int, Int) -> Unit = { _, _, _ -> },
     onClosePlacePicker: () -> Unit = {},
     onPlaceQueryChange: (String) -> Unit = {},
     onPlaceSelected: (PlaceOption) -> Unit = {},
@@ -257,6 +261,22 @@ fun TripManagerScreen(
                             },
                 )
 
+                when {
+                    state.hasUnsavedCarRoute ->
+                        Text(
+                            text = "Dokładną drogę zobaczysz po zapisaniu podróży.",
+                            color = TextGray,
+                            fontSize = 13.sp,
+                            modifier =
+                                Modifier
+                                    .padding(top = 6.dp)
+                                    .testTag("trip_unsaved_route_note"),
+                        )
+
+                    state.hasMissingCarRoute ->
+                        MissingRouteNote(Modifier.padding(top = 6.dp))
+                }
+
                 Spacer(Modifier.height(16.dp))
 
                 ReorderableColumn(
@@ -296,6 +316,9 @@ fun TripManagerScreen(
                                     dragHandleModifier =
                                         Modifier.longPressDraggableHandle(),
                                     onOpenPlacePicker = onOpenPlacePicker,
+                                    onAddWaypoint = onAddWaypoint,
+                                    onRemoveWaypoint = onRemoveWaypoint,
+                                    onMoveWaypoint = onMoveWaypoint,
                                     onTransportTypeChange = onTransportTypeChange,
                                 )
                             }
@@ -343,6 +366,19 @@ fun TripManagerScreen(
                     textColor = Black,
                     border = BorderStroke(1.dp, Color.White),
                 )
+
+                if (state.isSaving && state.hasUnsavedCarRoute) {
+                    Text(
+                        text = "Wyznaczamy drogę dla samochodu, to może chwilę potrwać…",
+                        color = TextGray,
+                        fontSize = 13.sp,
+                        modifier =
+                            Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .padding(top = 6.dp)
+                                .testTag("trip_routing_note"),
+                    )
+                }
 
                 OutlinedButton(
                     onClick = onBackClick,
@@ -532,6 +568,9 @@ private fun TripSegmentCard(
     onRemove: () -> Unit,
     dragHandleModifier: Modifier,
     onOpenPlacePicker: (Long, Boolean) -> Unit,
+    onAddWaypoint: (Long) -> Unit,
+    onRemoveWaypoint: (Long, Long) -> Unit,
+    onMoveWaypoint: (Long, Int, Int) -> Unit,
     onTransportTypeChange: (Long, TripTransportType) -> Unit,
 ) {
     Column(
@@ -588,6 +627,15 @@ private fun TripSegmentCard(
         )
 
         Spacer(Modifier.height(6.dp))
+
+        if (segment.allowsWaypoints) {
+            TripWaypointsSection(
+                segment = segment,
+                onAddWaypoint = { onAddWaypoint(segment.id) },
+                onRemoveWaypoint = { waypointId -> onRemoveWaypoint(segment.id, waypointId) },
+                onMoveWaypoint = { from, to -> onMoveWaypoint(segment.id, from, to) },
+            )
+        }
 
         PlaceButton(
             text =
@@ -750,7 +798,15 @@ private fun PlaceSearchDialog(
 ) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Wybierz miejsce") },
+        title = {
+            Text(
+                if (state.activePlaceTarget == PlacePickerTarget.WAYPOINT) {
+                    "Dodaj przystanek"
+                } else {
+                    "Wybierz miejsce"
+                },
+            )
+        },
         text = {
             Column {
                 OutlinedTextField(

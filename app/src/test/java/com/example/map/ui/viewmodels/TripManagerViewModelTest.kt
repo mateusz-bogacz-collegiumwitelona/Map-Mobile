@@ -7,18 +7,24 @@ import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.PlaceResolutionResult
 import com.example.map.domain.model.trip.PlaceSearchError
 import com.example.map.domain.model.trip.PlaceSearchResult
+import com.example.map.domain.model.trip.TownNameResult
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripRouteSegment
+import com.example.map.domain.model.trip.TripSaveError
+import com.example.map.domain.model.trip.TripSaveResult
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.domain.model.trip.TripWaypoint
 import com.example.map.domain.session.TripSession
 import com.example.map.testing.FakeTripRepository
+import com.example.map.ui.viewmodels.trip.TripManagerUiState
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -658,6 +664,298 @@ class TripManagerViewModelTest {
 
             assertEquals(1, placeSearchRepository.resolveCalls)
         }
+
+    @Test
+    fun addsWaypointWithoutResolvingItInTheBackend() {
+        addWaypoint(warsaw)
+
+        val state = viewModel.uiState.value
+        val waypoint =
+            state.segments
+                .single()
+                .waypoints
+                .single()
+
+        assertEquals("Warszawa", waypoint.name)
+        assertEquals(GeoPoint(52.2297, 21.0122), waypoint.point)
+        assertNull(state.activePlaceSegmentId)
+        assertEquals(0, placeSearchRepository.resolveCalls)
+    }
+
+    @Test
+    fun movesAndRemovesWaypoints() {
+        listOf(warsaw, wroclaw, warsaw).forEach(::addWaypoint)
+        val (first, second, third) = waypointIds()
+
+        viewModel.moveWaypoint(segmentId = 1L, fromIndex = 0, toIndex = 2)
+        assertEquals(listOf(second, third, first), waypointIds())
+
+        viewModel.moveWaypoint(segmentId = 1L, fromIndex = 0, toIndex = 3)
+        assertEquals(listOf(second, third, first), waypointIds())
+
+        viewModel.removeWaypoint(segmentId = 1L, waypointId = third)
+        assertEquals(listOf(second, first), waypointIds())
+    }
+
+    @Test
+    fun doesNotAddMoreWaypointsThanTheLimit() {
+        repeat(TripSegmentDraft.MAX_WAYPOINTS) { addWaypoint(warsaw) }
+
+        viewModel.openWaypointPicker(segmentId = 1L)
+
+        assertNull(viewModel.uiState.value.activePlaceSegmentId)
+        assertEquals(TripSegmentDraft.MAX_WAYPOINTS, waypointIds().size)
+        assertEquals(TripSegmentDraft.MAX_WAYPOINTS, waypointIds().distinct().size)
+    }
+
+    @Test
+    fun clearsWaypointsWhenTransportIsNoLongerCar() {
+        addWaypoint(warsaw)
+
+        viewModel.onTransportTypeChange(1L, TripTransportType.CAR)
+        assertEquals(1, waypointIds().size)
+
+        viewModel.onTransportTypeChange(1L, TripTransportType.TRAIN)
+        assertTrue(waypointIds().isEmpty())
+
+        viewModel.openWaypointPicker(segmentId = 1L)
+        assertNull(viewModel.uiState.value.activePlaceSegmentId)
+
+        viewModel.onTransportTypeChange(1L, TripTransportType.CAR)
+        assertTrue(waypointIds().isEmpty())
+    }
+
+    @Test
+    fun changingWaypointsDropsTheStaleSavedRoute() =
+        runTest(dispatcher) {
+            val changedRoute = routeSegmentForTest("server-segment-1")
+            val untouchedRoute = routeSegmentForTest("server-segment-2", orderIndex = 1)
+            repository.tripDetails["trip-1"] =
+                TripDetails(
+                    id = "trip-1",
+                    draft =
+                        TripDraft(
+                            title = "Wyjazd",
+                            description = null,
+                            startDateMillis = Instant.parse("2026-05-01T00:00:00Z").toEpochMilli(),
+                            endDateMillis = null,
+                            segments =
+                                listOf(
+                                    TripSegmentDraft(
+                                        id = 1L,
+                                        serverSegmentId = "server-segment-1",
+                                        origin = wroclaw,
+                                        destination = warsaw,
+                                    ),
+                                    TripSegmentDraft(
+                                        id = 2L,
+                                        serverSegmentId = "server-segment-2",
+                                        origin = warsaw,
+                                        destination = wroclaw,
+                                    ),
+                                ),
+                        ),
+                )
+            repository.tripRoutes += TripRoute("trip-1", listOf(changedRoute, untouchedRoute))
+            viewModel.loadTrip("trip-1")
+            advanceUntilIdle()
+
+            viewModel.moveWaypoint(segmentId = 1L, fromIndex = 0, toIndex = 1)
+            assertEquals(
+                listOf(changedRoute, untouchedRoute),
+                viewModel.uiState.value.routeSegments,
+            )
+
+            addWaypoint(warsaw)
+            assertEquals(listOf(untouchedRoute), viewModel.uiState.value.routeSegments)
+        }
+
+    @Test
+    fun namesWaypointsOfALoadedTrip() =
+        runTest(dispatcher) {
+            val known = GeoPoint(50.0544, 19.9354)
+            val unknown = GeoPoint(49.2324, 19.9817)
+            placeSearchRepository.townResults[known] = TownNameResult.Success("Kraków")
+            loadTripWithWaypoints(unknown, known)
+
+            assertEquals(
+                listOf(null, "Kraków"),
+                viewModel.uiState.value.segments
+                    .single()
+                    .waypoints
+                    .map { it.name },
+            )
+        }
+
+    @Test
+    fun stopsAskingForNamesAfterAFailedLookup() =
+        runTest(dispatcher) {
+            val named = GeoPoint(50.0544, 19.9354)
+            val refused = GeoPoint(49.2324, 19.9817)
+            val skipped = GeoPoint(49.4775, 20.0326)
+            placeSearchRepository.townResults[named] = TownNameResult.Success("Kraków")
+            placeSearchRepository.townResults[refused] = TownNameResult.Failure
+            placeSearchRepository.townResults[skipped] = TownNameResult.Success("Nowy Targ")
+            loadTripWithWaypoints(named, refused, skipped)
+
+            assertEquals(listOf(named, refused), placeSearchRepository.townLookups)
+            assertEquals(
+                listOf("Kraków", null, null),
+                viewModel.uiState.value.segments
+                    .single()
+                    .waypoints
+                    .map { it.name },
+            )
+        }
+
+    @Test
+    fun asksForNamesOneAtATimeWithAPause() =
+        runTest(dispatcher) {
+            loadTripWithWaypoints(
+                GeoPoint(50.0544, 19.9354),
+                GeoPoint(49.4775, 20.0326),
+                waitForNames = false,
+            )
+
+            runCurrent()
+            assertEquals(1, placeSearchRepository.townLookups.size)
+
+            advanceUntilIdle()
+            assertEquals(2, placeSearchRepository.townLookups.size)
+        }
+
+    @Test
+    fun failedRouteLoadDoesNotLookLikeAnUnsavedChange() =
+        runTest(dispatcher) {
+            repository.getTripRoutesError = IOException("route fetch failed")
+            loadTripWithWaypoints(GeoPoint(50.0544, 19.9354))
+            assertFalse(viewModel.uiState.value.hasUnsavedCarRoute)
+            assertTrue(viewModel.uiState.value.hasMissingCarRoute)
+
+            viewModel.removeWaypoint(segmentId = 1L, waypointId = 1L)
+            assertTrue(viewModel.uiState.value.hasUnsavedCarRoute)
+
+            viewModel.onTransportTypeChange(1L, TripTransportType.TRAIN)
+            assertFalse(viewModel.uiState.value.hasUnsavedCarRoute)
+            assertFalse(viewModel.uiState.value.hasMissingCarRoute)
+        }
+
+    @Test
+    fun changingThePlaceMarksTheRouteAsUnsaved() =
+        runTest(dispatcher) {
+            loadTripWithWaypoints()
+            assertFalse(viewModel.uiState.value.hasUnsavedCarRoute)
+            assertFalse(viewModel.uiState.value.hasMissingCarRoute)
+
+            viewModel.openPlacePicker(segmentId = 1L, isOrigin = false)
+            viewModel.selectPlace(warsaw.copy(id = "N:999"))
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.hasUnsavedCarRoute)
+        }
+
+    @Test
+    fun failedSaveKeepsTheFormAndShowsAMessage() =
+        runTest(dispatcher) {
+            loadTripWithWaypoints(GeoPoint(50.0544, 19.9354))
+            val before = viewModel.uiState.value
+
+            TripSaveError.entries.forEach { error ->
+                repository.saveResult = TripSaveResult.Failure(error)
+                viewModel.saveTrip()
+                assertTrue(viewModel.uiState.value.isSaving)
+                advanceUntilIdle()
+
+                val after = viewModel.uiState.value
+                assertFalse(after.isSaving)
+                assertFalse(after.isSaved)
+                assertNotNull(after.errorMessage)
+                assertEquals(before, after.copy(errorMessage = null))
+            }
+        }
+
+    @Test
+    fun savesWaypointsInTheOrderSetByTheUser() =
+        runTest(dispatcher) {
+            val first = GeoPoint(50.0544, 19.9354)
+            val second = GeoPoint(49.4775, 20.0326)
+            loadTripWithWaypoints(first, second)
+
+            viewModel.moveWaypoint(segmentId = 1L, fromIndex = 1, toIndex = 0)
+            viewModel.saveTrip()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isSaved)
+            assertEquals(
+                listOf(second, first),
+                repository.updatedTrips
+                    .single()
+                    .second
+                    .segments
+                    .single()
+                    .waypoints
+                    .map { it.point },
+            )
+        }
+
+    @Test
+    fun unsavedCarRouteIsReportedOnlyForCompleteCarSegments() {
+        val segment = TripSegmentDraft(id = 1L, serverSegmentId = "s1", origin = warsaw, destination = wroclaw)
+
+        fun hasUnsavedRoute(
+            draft: TripSegmentDraft,
+            changedIds: Set<String> = setOf("s1"),
+        ) = TripManagerUiState(segments = listOf(draft), changedRouteSegmentIds = changedIds).hasUnsavedCarRoute
+
+        assertTrue(hasUnsavedRoute(segment))
+        assertTrue(hasUnsavedRoute(segment.copy(serverSegmentId = null), changedIds = emptySet()))
+        assertFalse(hasUnsavedRoute(segment, changedIds = emptySet()))
+        assertFalse(hasUnsavedRoute(segment.copy(destination = null)))
+        assertFalse(hasUnsavedRoute(segment.copy(transportType = TripTransportType.TRAIN)))
+    }
+
+    private fun TestScope.loadTripWithWaypoints(
+        vararg points: GeoPoint,
+        waitForNames: Boolean = true,
+    ) {
+        repository.tripDetails["trip-1"] =
+            TripDetails(
+                id = "trip-1",
+                draft =
+                    TripDraft(
+                        title = "Wyjazd",
+                        description = null,
+                        startDateMillis = Instant.parse("2026-05-01T00:00:00Z").toEpochMilli(),
+                        endDateMillis = null,
+                        segments =
+                            listOf(
+                                TripSegmentDraft(
+                                    id = 1L,
+                                    serverSegmentId = "server-segment-1",
+                                    origin = wroclaw,
+                                    destination = warsaw,
+                                    waypoints =
+                                        points.mapIndexed { index, point ->
+                                            TripWaypoint(id = index + 1L, point = point)
+                                        },
+                                ),
+                            ),
+                    ),
+            )
+        viewModel.loadTrip("trip-1")
+        if (waitForNames) advanceUntilIdle()
+    }
+
+    private fun addWaypoint(place: PlaceOption) {
+        viewModel.openWaypointPicker(segmentId = 1L)
+        viewModel.selectPlace(place)
+    }
+
+    private fun waypointIds(): List<Long> =
+        viewModel.uiState.value.segments
+            .first()
+            .waypoints
+            .map { it.id }
 
     private fun routeSegmentForTest(
         segmentId: String,

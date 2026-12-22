@@ -11,4 +11,5 @@ data class TripDetailsSegmentResponse(
     val isFallbackRoute: Boolean = false,
     val origin: TripPointResponse,
     val destination: TripPointResponse,
+    val waypoints: List<TripRouteCoordinateResponse> = emptyList(),
 )

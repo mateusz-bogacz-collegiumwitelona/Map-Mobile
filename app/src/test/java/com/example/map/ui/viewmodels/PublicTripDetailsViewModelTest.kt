@@ -174,6 +174,7 @@ class PublicTripDetailsViewModelTest {
             val state = viewModel.uiState.value
             assertEquals(details, state.trip)
             assertTrue(state.routeSegments.isEmpty())
+            assertTrue(state.isRouteLoadFailed)
             assertNull(state.errorMessage)
             assertFalse(state.isLoading)
         }
@@ -195,6 +196,7 @@ class PublicTripDetailsViewModelTest {
             val state = viewModel.uiState.value
             assertNotNull(state.trip)
             assertTrue(state.routeSegments.isEmpty())
+            assertFalse(state.isRouteLoadFailed)
             assertNull(state.errorMessage)
             assertEquals(listOf<Int?>(2026), repository.requestedTripYears)
         }

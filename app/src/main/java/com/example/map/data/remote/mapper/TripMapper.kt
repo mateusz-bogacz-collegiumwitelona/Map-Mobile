@@ -1,11 +1,13 @@
 package com.example.map.data.remote.mapper
 
 import com.example.map.data.remote.dto.common.PagedResponse
+import com.example.map.data.remote.dto.request.trip.RoutePointRequest
 import com.example.map.data.remote.dto.request.trip.TripPointRequest
 import com.example.map.data.remote.dto.request.trip.TripSegmentRequest
 import com.example.map.data.remote.dto.request.trip.UpsertTripRequest
 import com.example.map.data.remote.dto.response.trip.TripDetailsResponse
 import com.example.map.data.remote.dto.response.trip.TripPointResponse
+import com.example.map.data.remote.dto.response.trip.TripRouteCoordinateResponse
 import com.example.map.data.remote.dto.response.trip.TripRouteResponse
 import com.example.map.data.remote.dto.response.trip.TripSummaryResponse
 import com.example.map.domain.model.TripSummary
@@ -18,8 +20,10 @@ import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripRouteSegment
+import com.example.map.domain.model.trip.TripSaveError
 import com.example.map.domain.model.trip.TripSegmentDetails
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.domain.model.trip.TripWaypoint
 import com.example.map.domain.model.trip.TripsError
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -79,6 +83,7 @@ fun TripDetailsResponse.toDomain(): TripDetails {
                             TripTransportType.entries.firstOrNull {
                                 it.apiValue.equals(segment.transportType, ignoreCase = true)
                             } ?: TripTransportType.OTHER,
+                        waypoints = segment.waypoints.toWaypoints(),
                     )
                 },
         )
@@ -122,12 +127,7 @@ fun TripRouteResponse.toDomain(): TripRoute =
                     originName = segment.originName,
                     destinationName = segment.destinationName,
                     coordinates =
-                        segment.coordinates.map { coordinate ->
-                            GeoPoint(
-                                latitude = coordinate.latitude,
-                                longitude = coordinate.longitude,
-                            )
-                        },
+                        segment.coordinates.map { it.toGeoPoint() },
                 )
             },
     )
@@ -154,11 +154,35 @@ fun TripDraft.toRequest(): UpsertTripRequest =
                     origin = requireNotNull(segment.origin).toRequest(),
                     destination = requireNotNull(segment.destination).toRequest(),
                     transportType = segment.transportType.apiValue,
+                    waypoints =
+                        segment.waypoints
+                            .takeIf { segment.allowsWaypoints && it.isNotEmpty() }
+                            ?.map { it.toRequest() },
                 )
             },
     )
 
 fun PlaceOption.toRequest(): TripPointRequest = TripPointRequest(placeId = id)
+
+private fun TripWaypoint.toRequest(): RoutePointRequest =
+    RoutePointRequest(
+        latitude = point.latitude,
+        longitude = point.longitude,
+    )
+
+private fun List<TripRouteCoordinateResponse>.toWaypoints(): List<TripWaypoint> =
+    mapIndexed { index, coordinate ->
+        TripWaypoint(
+            id = (index + 1).toLong(),
+            point = coordinate.toGeoPoint(),
+        )
+    }
+
+private fun TripRouteCoordinateResponse.toGeoPoint(): GeoPoint =
+    GeoPoint(
+        latitude = latitude,
+        longitude = longitude,
+    )
 
 fun mapTripsError(
     statusCode: Int,
@@ -171,6 +195,22 @@ fun mapTripsError(
                 401, 403 -> TripsError.UNAUTHORIZED
                 429 -> TripsError.RATE_LIMITED
                 else -> TripsError.UNKNOWN
+            }
+    }
+
+fun mapTripSaveError(
+    statusCode: Int,
+    errorCode: String?,
+): TripSaveError =
+    when (errorCode) {
+        "TRIP_011" -> TripSaveError.INVALID_WAYPOINTS
+        "COMMON_005" -> TripSaveError.RATE_LIMITED
+        else ->
+            when (statusCode) {
+                400 -> TripSaveError.INVALID_DATA
+                401, 403 -> TripSaveError.UNAUTHORIZED
+                429 -> TripSaveError.RATE_LIMITED
+                else -> TripSaveError.UNKNOWN
             }
     }
 

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.TripSegmentDetails
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.map.TripMap
@@ -201,6 +202,10 @@ fun TripDetailsScreen(
                                         updateMapBounds()
                                     },
                         )
+
+                        if (state.hasMissingCarRoute) {
+                            MissingRouteNote()
+                        }
 
                         Text(
                             text = "Odcinki trasy",
@@ -373,6 +378,14 @@ private fun SegmentDetailsCard(
             text = "Dystans: ${formatDistance(segment.distanceKm)}",
             color = TextGray,
         )
+
+        if (segment.isFallbackRoute && segment.transportType == TripTransportType.CAR) {
+            Text(
+                text = "Trasa przybliżona, nie udało się wyznaczyć drogi",
+                color = TextGray,
+                fontSize = 13.sp,
+            )
+        }
 
         if (segment.isFallbackRoute) {
             Text(

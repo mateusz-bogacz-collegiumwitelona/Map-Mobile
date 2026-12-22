@@ -5,6 +5,7 @@ import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
+import com.example.map.domain.model.trip.TripSaveResult
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.repository.TripRepository
@@ -51,8 +52,7 @@ class FakeTripRepository : TripRepository {
 
     var getTripsError: Exception? = null
     var getTripDetailsError: Exception? = null
-    var createTripError: Exception? = null
-    var updateTripError: Exception? = null
+    var saveResult: TripSaveResult = TripSaveResult.Success
     var deleteError: Exception? = null
 
     var lastTripsSearchTerm: String? = null
@@ -89,17 +89,17 @@ class FakeTripRepository : TripRepository {
         return tripRoutes.toList()
     }
 
-    override suspend fun createTrip(trip: TripDraft) {
-        createTripError?.let { throw it }
+    override suspend fun createTrip(trip: TripDraft): TripSaveResult {
         createdTrips += trip
+        return saveResult
     }
 
     override suspend fun updateTrip(
         tripId: String,
         trip: TripDraft,
-    ) {
-        updateTripError?.let { throw it }
+    ): TripSaveResult {
         updatedTrips += tripId to trip
+        return saveResult
     }
 
     override suspend fun deleteTrip(tripId: String) {

@@ -13,6 +13,7 @@ import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripSegmentDetails
+import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.ui.screens.trip.TripDetailsScreen
 import com.example.map.ui.viewmodels.trip.TripDetailsUiState
 import org.junit.Assert.assertTrue
@@ -50,17 +51,14 @@ class TripDetailsScreenUiTest {
         )
 
     private fun showScreen(
+        shownTrip: TripDetails = trip,
+        state: TripDetailsUiState = TripDetailsUiState(trip = shownTrip, totalDistanceKm = 603.68),
         onBackClick: () -> Unit = {},
         isReadOnly: Boolean = false,
-        shownTrip: TripDetails = trip,
     ) {
         composeRule.setContent {
             TripDetailsScreen(
-                state =
-                    TripDetailsUiState(
-                        trip = shownTrip,
-                        totalDistanceKm = 603.68,
-                    ),
+                state = state,
                 onBackClick = onBackClick,
                 onSettingsClick = {},
                 onLogoutClick = {},
@@ -97,6 +95,21 @@ class TripDetailsScreenUiTest {
             .onNodeWithText("Dystans orientacyjny")
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun failedRouteLoadIsExplainedUnderTheMap() {
+        val carTrip = trip.copy(draft = trip.draft.copy(segments = listOf(TripSegmentDraft(id = 1L))))
+        showScreen(state = TripDetailsUiState(trip = carTrip, isRouteLoadFailed = true))
+
+        composeRule.onNodeWithTag("trip_missing_route_note").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun loadedRouteHasNoMissingRouteNote() {
+        showScreen()
+
+        composeRule.onNodeWithTag("trip_missing_route_note").assertDoesNotExist()
     }
 
     @Test

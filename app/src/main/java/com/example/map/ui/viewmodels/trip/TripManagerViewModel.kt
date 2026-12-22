@@ -3,18 +3,24 @@ package com.example.map.ui.viewmodels.trip
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.map.domain.model.TripTransportType
+import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.PlaceResolutionResult
 import com.example.map.domain.model.trip.PlaceSearchError
 import com.example.map.domain.model.trip.PlaceSearchResult
+import com.example.map.domain.model.trip.TownNameResult
 import com.example.map.domain.model.trip.TripDraft
+import com.example.map.domain.model.trip.TripSaveError
+import com.example.map.domain.model.trip.TripSaveResult
 import com.example.map.domain.model.trip.TripSegmentDraft
+import com.example.map.domain.model.trip.TripWaypoint
 import com.example.map.domain.session.TripSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
@@ -39,6 +45,7 @@ class TripManagerViewModel
         private val placeQueryFlow = MutableStateFlow("")
         private var placeSearchJob: Job? = null
         private var placeResolveJob: Job? = null
+        private var waypointNamesJob: Job? = null
 
         init {
             observePlaceQuery()
@@ -46,6 +53,7 @@ class TripManagerViewModel
 
         fun loadTrip(tripId: String?) {
             if (tripId == null) {
+                waypointNamesJob?.cancel()
                 loadedTripId = null
                 nextSegmentId = 2L
                 _uiState.value = TripManagerUiState()
@@ -54,6 +62,7 @@ class TripManagerViewModel
 
             if (loadedTripId == tripId) return
 
+            waypointNamesJob?.cancel()
             loadedTripId = tripId
             _uiState.value =
                 TripManagerUiState(
@@ -64,6 +73,7 @@ class TripManagerViewModel
             viewModelScope.launch {
                 try {
                     val details = tripSession.getTripDetails(tripId)
+                    var isRouteLoadFailed = false
                     val routeSegments =
                         try {
                             tripSession
@@ -79,6 +89,7 @@ class TripManagerViewModel
                         } catch (routeException: CancellationException) {
                             throw routeException
                         } catch (_: Exception) {
+                            isRouteLoadFailed = true
                             emptyList()
                         }
                     nextSegmentId = (details.draft.segments.size + 1).toLong()
@@ -93,8 +104,10 @@ class TripManagerViewModel
                             endDateMillis = details.draft.endDateMillis,
                             segments = details.draft.segments,
                             routeSegments = routeSegments,
+                            isRouteLoadFailed = isRouteLoadFailed,
                             isLoadingTrip = false,
                         )
+                    loadWaypointNames()
                 } catch (exception: CancellationException) {
                     throw exception
                 } catch (exception: Exception) {
@@ -107,6 +120,49 @@ class TripManagerViewModel
                         )
                     }
                 }
+            }
+        }
+
+        private fun loadWaypointNames() {
+            val points =
+                _uiState.value.segments
+                    .flatMap { it.waypoints }
+                    .map { it.point }
+                    .distinct()
+
+            waypointNamesJob =
+                viewModelScope.launch {
+                    for (point in points) {
+                        when (val result = tripSession.findTownName(point)) {
+                            is TownNameResult.Success -> nameWaypointsAt(point, result.name)
+                            TownNameResult.Empty -> Unit
+                            TownNameResult.Failure -> break
+                        }
+                        delay(TOWN_LOOKUP_DELAY_MILLIS)
+                    }
+                }
+        }
+
+        private fun nameWaypointsAt(
+            point: GeoPoint,
+            name: String,
+        ) {
+            _uiState.update { state ->
+                state.copy(
+                    segments =
+                        state.segments.map { segment ->
+                            segment.copy(
+                                waypoints =
+                                    segment.waypoints.map { waypoint ->
+                                        if (waypoint.point == point && waypoint.name == null) {
+                                            waypoint.copy(name = name)
+                                        } else {
+                                            waypoint
+                                        }
+                                    },
+                            )
+                        },
+                )
             }
         }
 
@@ -211,29 +267,94 @@ class TripManagerViewModel
                     return@update state
                 }
 
-                val updatedRoutes =
-                    changedSegment.serverSegmentId?.let { serverId ->
-                        state.routeSegments.filterNot { it.segmentId == serverId }
-                    } ?: state.routeSegments
+                val updatedSegment = changedSegment.copy(transportType = transportType)
 
-                state.copy(
-                    segments =
-                        state.segments.map { segment ->
-                            if (segment.id == segmentId) {
-                                segment.copy(transportType = transportType)
-                            } else {
-                                segment
-                            }
-                        },
-                    routeSegments = updatedRoutes,
-                    errorMessage = null,
+                state.withChangedRoute(
+                    if (updatedSegment.allowsWaypoints) {
+                        updatedSegment
+                    } else {
+                        updatedSegment.copy(waypoints = emptyList())
+                    },
                 )
             }
         }
 
+        fun moveWaypoint(
+            segmentId: Long,
+            fromIndex: Int,
+            toIndex: Int,
+        ) {
+            updateWaypoints(segmentId) { waypoints ->
+                if (fromIndex !in waypoints.indices || toIndex !in waypoints.indices) {
+                    return@updateWaypoints waypoints
+                }
+
+                waypoints.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+            }
+        }
+
+        fun removeWaypoint(
+            segmentId: Long,
+            waypointId: Long,
+        ) {
+            updateWaypoints(segmentId) { waypoints ->
+                waypoints.filterNot { it.id == waypointId }
+            }
+        }
+
+        private fun updateWaypoints(
+            segmentId: Long,
+            transform: (List<TripWaypoint>) -> List<TripWaypoint>,
+        ) {
+            _uiState.update { state ->
+                val segment =
+                    state.segments.firstOrNull { it.id == segmentId }
+                        ?: return@update state
+                val waypoints = transform(segment.waypoints)
+
+                if (waypoints == segment.waypoints) return@update state
+
+                state.withChangedRoute(segment.copy(waypoints = waypoints))
+            }
+        }
+
+        private fun TripManagerUiState.withChangedRoute(changedSegment: TripSegmentDraft): TripManagerUiState =
+            copy(
+                segments = segments.map { if (it.id == changedSegment.id) changedSegment else it },
+                errorMessage = null,
+            ).withoutSavedRoutes(setOfNotNull(changedSegment.serverSegmentId))
+
+        private fun TripManagerUiState.withoutSavedRoutes(serverSegmentIds: Set<String>): TripManagerUiState =
+            copy(
+                routeSegments = routeSegments.filterNot { it.segmentId in serverSegmentIds },
+                changedRouteSegmentIds = changedRouteSegmentIds + serverSegmentIds,
+            )
+
         fun openPlacePicker(
             segmentId: Long,
             isOrigin: Boolean,
+        ) {
+            openPlacePicker(
+                segmentId = segmentId,
+                target =
+                    if (isOrigin) {
+                        PlacePickerTarget.ORIGIN
+                    } else {
+                        PlacePickerTarget.DESTINATION
+                    },
+            )
+        }
+
+        fun openWaypointPicker(segmentId: Long) {
+            val segment = _uiState.value.segments.firstOrNull { it.id == segmentId }
+            if (segment?.canAddWaypoint != true) return
+
+            openPlacePicker(segmentId, PlacePickerTarget.WAYPOINT)
+        }
+
+        private fun openPlacePicker(
+            segmentId: Long,
+            target: PlacePickerTarget,
         ) {
             placeResolveJob?.cancel()
             placeQueryFlow.value = ""
@@ -241,7 +362,7 @@ class TripManagerViewModel
             _uiState.update {
                 it.copy(
                     activePlaceSegmentId = segmentId,
-                    activePlaceIsOrigin = isOrigin,
+                    activePlaceTarget = target,
                     placeQuery = "",
                     placeResults = emptyList(),
                     placeSearchError = null,
@@ -293,6 +414,11 @@ class TripManagerViewModel
         fun selectPlace(place: PlaceOption) {
             if (_uiState.value.isResolvingPlace) return
 
+            if (_uiState.value.activePlaceTarget == PlacePickerTarget.WAYPOINT) {
+                addWaypoint(place)
+                return
+            }
+
             placeResolveJob?.cancel()
             _uiState.update {
                 it.copy(isResolvingPlace = true, placeSearchError = null)
@@ -317,6 +443,24 @@ class TripManagerViewModel
                         }
                     }
                 }
+        }
+
+        private fun addWaypoint(place: PlaceOption) {
+            _uiState.value.activePlaceSegmentId?.let { segmentId ->
+                updateWaypoints(segmentId) { waypoints ->
+                    if (waypoints.size >= TripSegmentDraft.MAX_WAYPOINTS) {
+                        return@updateWaypoints waypoints
+                    }
+
+                    waypoints +
+                        TripWaypoint(
+                            id = (waypoints.maxOfOrNull { it.id } ?: 0L) + 1L,
+                            point = GeoPoint(place.latitude, place.longitude),
+                            name = place.name,
+                        )
+                }
+            }
+            closePlacePicker()
         }
 
         private fun observePlaceQuery() {
@@ -404,7 +548,7 @@ class TripManagerViewModel
                 val updated = state.segments.toMutableList()
                 val current = updated[segmentIndex]
 
-                if (state.activePlaceIsOrigin) {
+                if (state.activePlaceTarget == PlacePickerTarget.ORIGIN) {
                     updated[segmentIndex] = current.copy(origin = place)
                 } else {
                     val oldDestination = current.destination
@@ -432,18 +576,15 @@ class TripManagerViewModel
                             if (placesChanged) before.serverSegmentId else null
                         }.toSet()
 
-                state.copy(
-                    segments = updated,
-                    activePlaceSegmentId = null,
-                    placeQuery = "",
-                    placeResults = emptyList(),
-                    placeSearchError = null,
-                    errorMessage = null,
-                    routeSegments =
-                        state.routeSegments.filterNot {
-                            it.segmentId in changedServerSegmentIds
-                        },
-                )
+                state
+                    .copy(
+                        segments = updated,
+                        activePlaceSegmentId = null,
+                        placeQuery = "",
+                        placeResults = emptyList(),
+                        placeSearchError = null,
+                        errorMessage = null,
+                    ).withoutSavedRoutes(changedServerSegmentIds)
             }
         }
 
@@ -468,32 +609,52 @@ class TripManagerViewModel
             _uiState.update { it.copy(isSaving = true, errorMessage = null) }
 
             viewModelScope.launch {
-                try {
+                val result =
                     if (state.tripId == null) {
                         tripSession.createTrip(draft)
                     } else {
                         tripSession.updateTrip(state.tripId, draft)
                     }
-                    _uiState.update {
-                        it.copy(isSaving = false, isSaved = true)
-                    }
-                } catch (exception: CancellationException) {
-                    throw exception
-                } catch (exception: Exception) {
-                    _uiState.update {
-                        it.copy(
-                            isSaving = false,
-                            errorMessage =
-                                exception.message
-                                    ?: "Nie udało się zapisać podróży.",
-                        )
+
+                _uiState.update {
+                    when (result) {
+                        TripSaveResult.Success ->
+                            it.copy(isSaving = false, isSaved = true)
+
+                        is TripSaveResult.Failure ->
+                            it.copy(isSaving = false, errorMessage = result.error.message())
                     }
                 }
             }
         }
 
+        private fun TripSaveError.message(): String =
+            when (this) {
+                TripSaveError.INVALID_WAYPOINTS ->
+                    "Przystanki są nieprawidłowe. Popraw je i spróbuj ponownie."
+
+                TripSaveError.INVALID_DATA ->
+                    "Dane podróży są nieprawidłowe. Popraw je i spróbuj ponownie."
+
+                TripSaveError.UNAUTHORIZED ->
+                    "Nie masz dostępu do tej podróży. Zaloguj się ponownie."
+
+                TripSaveError.RATE_LIMITED ->
+                    "Zbyt wiele zapisów. Odczekaj chwilę i spróbuj ponownie."
+
+                TripSaveError.TIMEOUT ->
+                    "Zapisywanie trwa zbyt długo. Sprawdź listę podróży, zanim zapiszesz ponownie."
+
+                TripSaveError.NETWORK ->
+                    "Brak połączenia z serwerem. Sprawdź sieć i spróbuj ponownie."
+
+                TripSaveError.UNKNOWN ->
+                    "Nie udało się zapisać podróży. Spróbuj ponownie."
+            }
+
         private companion object {
             const val SEARCH_DEBOUNCE_MILLIS = 300L
+            const val TOWN_LOOKUP_DELAY_MILLIS = 500L
             const val MIN_QUERY_LENGTH = 2
             const val MAX_QUERY_LENGTH = 100
         }

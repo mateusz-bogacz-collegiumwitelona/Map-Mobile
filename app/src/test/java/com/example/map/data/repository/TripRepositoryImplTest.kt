@@ -15,8 +15,11 @@ import com.example.map.domain.model.TripTransportType
 import com.example.map.domain.model.common.PagedData
 import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.TransportType
+import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
 import com.example.map.domain.model.trip.TripRouteSegment
+import com.example.map.domain.model.trip.TripSaveError
+import com.example.map.domain.model.trip.TripSaveResult
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripSummary
 import com.example.map.domain.model.trip.TripsError
@@ -24,6 +27,7 @@ import com.example.map.domain.model.trip.TripsResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -32,6 +36,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import retrofit2.Response
 import java.io.IOException
+import java.io.InterruptedIOException
 
 class TripRepositoryImplTest {
     private val json = Json { ignoreUnknownKeys = true }
@@ -303,6 +308,73 @@ class TripRepositoryImplTest {
             }
         }
 
+    @Test
+    fun savingSendsTheTripAndReturnsSuccess() =
+        runTest {
+            assertEquals(TripSaveResult.Success, repository.createTrip(tripDraft))
+            assertEquals(TripSaveResult.Success, repository.updateTrip("trip-1", tripDraft))
+
+            assertEquals(listOf("Wyjazd", "Wyjazd"), service.savedRequests.map { it.title })
+        }
+
+    @Test
+    fun savingMapsApiErrors() =
+        runTest {
+            mapOf(
+                (400 to "TRIP_011") to TripSaveError.INVALID_WAYPOINTS,
+                (400 to "TRIP_004") to TripSaveError.INVALID_DATA,
+                (403 to null) to TripSaveError.UNAUTHORIZED,
+                (429 to "COMMON_005") to TripSaveError.RATE_LIMITED,
+                (429 to null) to TripSaveError.RATE_LIMITED,
+                (500 to null) to TripSaveError.UNKNOWN,
+            ).forEach { (response, expected) ->
+                val (status, errorCode) = response
+                service.saveResponse = { saveErrorResponse(status, errorCode) }
+
+                assertEquals(TripSaveResult.Failure(expected), repository.createTrip(tripDraft))
+                assertEquals(
+                    TripSaveResult.Failure(expected),
+                    repository.updateTrip("trip-1", tripDraft),
+                )
+            }
+        }
+
+    @Test
+    fun savingTellsTimeoutApartFromNoConnection() =
+        runTest {
+            service.saveResponse = { throw InterruptedIOException("timeout") }
+            assertEquals(
+                TripSaveResult.Failure(TripSaveError.TIMEOUT),
+                repository.createTrip(tripDraft),
+            )
+
+            service.saveResponse = { throw IOException("offline") }
+            assertEquals(
+                TripSaveResult.Failure(TripSaveError.NETWORK),
+                repository.createTrip(tripDraft),
+            )
+        }
+
+    private val tripDraft =
+        TripDraft(
+            title = "Wyjazd",
+            description = null,
+            startDateMillis = 0L,
+            endDateMillis = null,
+            segments = emptyList(),
+        )
+
+    private fun saveErrorResponse(
+        status: Int,
+        errorCode: String?,
+    ): Response<ApiEnvelope<JsonObject>> =
+        Response.error(
+            status,
+            json
+                .encodeToString(ApiEnvelope<JsonObject>(isSuccess = false, errorCode = errorCode))
+                .toResponseBody("application/json".toMediaType()),
+        )
+
     private fun routeErrorResponse(
         status: Int,
         message: String,
@@ -359,6 +431,10 @@ private class FakeTripApiService : TripApiService {
             ),
         )
     var routesException: Exception? = null
+    var saveResponse: () -> Response<ApiEnvelope<JsonObject>> = {
+        Response.success(ApiEnvelope(isSuccess = true))
+    }
+    val savedRequests = mutableListOf<UpsertTripRequest>()
     var lastRequestedYear: Int? = null
     var lastPageNumber: Int? = null
     var lastPageSize: Int? = null
@@ -401,13 +477,18 @@ private class FakeTripApiService : TripApiService {
 
     override suspend fun getTripDetails(tripId: String): Response<ApiEnvelope<TripDetailsResponse>> = throw NotImplementedError()
 
-    override suspend fun createTrip(request: UpsertTripRequest): Response<ApiEnvelope<kotlinx.serialization.json.JsonObject>> =
-        throw NotImplementedError()
+    override suspend fun createTrip(request: UpsertTripRequest): Response<ApiEnvelope<JsonObject>> {
+        savedRequests += request
+        return saveResponse()
+    }
 
     override suspend fun updateTrip(
         tripId: String,
         request: UpsertTripRequest,
-    ): Response<ApiEnvelope<kotlinx.serialization.json.JsonObject>> = throw NotImplementedError()
+    ): Response<ApiEnvelope<JsonObject>> {
+        savedRequests += request
+        return saveResponse()
+    }
 
     override suspend fun deleteTrip(tripId: String): Response<ApiEnvelope<Unit>> = throw NotImplementedError()
 
