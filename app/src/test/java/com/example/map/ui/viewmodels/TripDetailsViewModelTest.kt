@@ -52,7 +52,7 @@ class TripDetailsViewModelTest {
     }
 
     @Test
-    fun loadTripDisplaysDetailsAndListDistance() =
+    fun loadTripDisplaysDetailsAndTheSumOfStageDistances() =
         runTest(dispatcher) {
             val tripId = "trip-1"
             val details =
@@ -68,23 +68,17 @@ class TripDetailsViewModelTest {
                         ),
                     segmentDetails =
                         listOf(
-                            TripSegmentDetails(
-                                orderIndex = 0,
-                                originName = "Wrocław",
-                                destinationName = "Warszawa",
-                                transportType = TripTransportType.TRAIN,
-                                distanceKm = 301.84,
-                                isFallbackRoute = true,
-                            ),
+                            segmentDetailsForTest(distanceKm = 301.84),
+                            segmentDetailsForTest(distanceKm = 120.5),
                         ),
                 )
             repository.tripDetails[tripId] = details
 
-            viewModel.loadTrip(tripId, 603.68)
+            viewModel.loadTrip(tripId)
             advanceUntilIdle()
 
             assertEquals(details, viewModel.uiState.value.trip)
-            assertEquals(603.68, viewModel.uiState.value.totalDistanceKm, 0.0)
+            assertEquals(422.34, viewModel.uiState.value.totalDistanceKm, 1e-9)
             assertFalse(viewModel.uiState.value.isLoading)
             assertEquals(null, viewModel.uiState.value.errorMessage)
         }
@@ -92,7 +86,7 @@ class TripDetailsViewModelTest {
     @Test
     fun loadTripShowsErrorWhenRepositoryFails() =
         runTest(dispatcher) {
-            viewModel.loadTrip("missing-trip", 0.0)
+            viewModel.loadTrip("missing-trip")
             advanceUntilIdle()
 
             assertNotNull(viewModel.uiState.value.errorMessage)
@@ -110,7 +104,7 @@ class TripDetailsViewModelTest {
             repository.tripDetails[tripId] = details
             repository.tripRoutes += TripRoute(tripId, listOf(savedSegment))
 
-            viewModel.loadTrip(tripId, 100.0)
+            viewModel.loadTrip(tripId)
             advanceUntilIdle()
 
             assertEquals(details, viewModel.uiState.value.trip)
@@ -134,7 +128,7 @@ class TripDetailsViewModelTest {
                     segments = listOf(routeSegmentForTest("segment-1")),
                 )
 
-            viewModel.loadTrip(tripId, 100.0)
+            viewModel.loadTrip(tripId)
             advanceUntilIdle()
 
             assertEquals(details, viewModel.uiState.value.trip)
@@ -155,7 +149,7 @@ class TripDetailsViewModelTest {
                 val segment = TripSegmentDraft(id = 1L, transportType = transportType)
                 repository.tripDetails["trip-1"] =
                     details.copy(draft = details.draft.copy(segments = listOf(segment)))
-                viewModel.loadTrip("trip-1", 100.0)
+                viewModel.loadTrip("trip-1")
                 advanceUntilIdle()
                 return viewModel.uiState.value.hasMissingCarRoute
             }
@@ -179,7 +173,7 @@ class TripDetailsViewModelTest {
             repository.tripDetails[tripId] = details
             repository.getTripRoutesError = IOException("route fetch failed")
 
-            viewModel.loadTrip(tripId, 100.0)
+            viewModel.loadTrip(tripId)
             advanceUntilIdle()
 
             assertEquals(details, viewModel.uiState.value.trip)
@@ -190,6 +184,136 @@ class TripDetailsViewModelTest {
             assertNull(viewModel.uiState.value.errorMessage)
             assertFalse(viewModel.uiState.value.isLoading)
         }
+
+    @Test
+    fun refreshShowsTheUpdatedTripWithoutTheLoadingState() =
+        runTest(dispatcher) {
+            val details = detailsForTest("trip-1", 1_000L)
+            repository.tripDetails["trip-1"] = details
+            viewModel.loadTrip("trip-1")
+            advanceUntilIdle()
+
+            val edited = details.copy(draft = details.draft.copy(title = "Edited"))
+            repository.tripDetails["trip-1"] = edited
+            viewModel.refresh()
+
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertEquals(details, viewModel.uiState.value.trip)
+
+            advanceUntilIdle()
+
+            assertEquals(edited, viewModel.uiState.value.trip)
+        }
+
+    @Test
+    fun refreshKeepsTheShownTripWhenItFails() =
+        runTest(dispatcher) {
+            val details = detailsForTest("trip-1", 1_000L)
+            repository.tripDetails["trip-1"] = details
+            viewModel.loadTrip("trip-1")
+            advanceUntilIdle()
+
+            repository.getTripDetailsError = IOException("offline")
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            assertEquals(details, viewModel.uiState.value.trip)
+            assertNull(viewModel.uiState.value.errorMessage)
+        }
+
+    @Test
+    fun refreshDoesNothingBeforeATripIsLoaded() =
+        runTest(dispatcher) {
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.trip)
+            assertTrue(repository.requestedRouteYears.isEmpty())
+        }
+
+    @Test
+    fun deleteTripDeletesItAndMarksItDeleted() =
+        runTest(dispatcher) {
+            repository.tripDetails["trip-1"] = detailsForTest("trip-1", 1_000L)
+            viewModel.loadTrip("trip-1")
+            advanceUntilIdle()
+
+            viewModel.deleteTrip()
+
+            assertTrue(viewModel.uiState.value.isDeleting)
+
+            advanceUntilIdle()
+
+            assertEquals(listOf("trip-1"), repository.deletedTripIds)
+            assertTrue(viewModel.uiState.value.isDeleted)
+            assertFalse(viewModel.uiState.value.isDeleting)
+        }
+
+    @Test
+    fun deleteTripTwiceDeletesOnce() =
+        runTest(dispatcher) {
+            repository.tripDetails["trip-1"] = detailsForTest("trip-1", 1_000L)
+            viewModel.loadTrip("trip-1")
+            advanceUntilIdle()
+
+            viewModel.deleteTrip()
+            viewModel.deleteTrip()
+            advanceUntilIdle()
+            viewModel.deleteTrip()
+            advanceUntilIdle()
+
+            assertEquals(listOf("trip-1"), repository.deletedTripIds)
+        }
+
+    @Test
+    fun deleteTripFailureKeepsTheTripAndShowsAnError() =
+        runTest(dispatcher) {
+            val details = detailsForTest("trip-1", 1_000L)
+            repository.tripDetails["trip-1"] = details
+            repository.deleteError = IOException("offline")
+            viewModel.loadTrip("trip-1")
+            advanceUntilIdle()
+
+            viewModel.deleteTrip()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(details, state.trip)
+            assertFalse(state.isDeleted)
+            assertFalse(state.isDeleting)
+            assertEquals("Nie udało się usunąć podróży. Spróbuj ponownie.", state.deleteErrorMessage)
+
+            viewModel.dismissDeleteError()
+
+            assertNull(viewModel.uiState.value.deleteErrorMessage)
+        }
+
+    @Test
+    fun deleteTripStopsARefreshInProgress() =
+        runTest(dispatcher) {
+            val details = detailsForTest("trip-1", 1_000L)
+            repository.tripDetails["trip-1"] = details
+            viewModel.loadTrip("trip-1")
+            advanceUntilIdle()
+
+            repository.tripDetails["trip-1"] = details.copy(draft = details.draft.copy(title = "Edited"))
+            viewModel.refresh()
+            viewModel.deleteTrip()
+            advanceUntilIdle()
+
+            assertEquals(details, viewModel.uiState.value.trip)
+            assertTrue(viewModel.uiState.value.isDeleted)
+        }
+
+    private fun segmentDetailsForTest(distanceKm: Double) =
+        TripSegmentDetails(
+            orderIndex = 0,
+            originName = "Wrocław",
+            destinationName = "Warszawa",
+            transportType = TripTransportType.TRAIN,
+            distanceKm = distanceKm,
+            isFallbackRoute = true,
+        )
 
     private fun detailsForTest(
         tripId: String,

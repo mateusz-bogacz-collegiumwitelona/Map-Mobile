@@ -1,15 +1,21 @@
 package com.example.map.ui.components.map
 
 import android.graphics.PointF
+import android.graphics.RectF
 import android.util.Log
 import android.view.MotionEvent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -17,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -25,13 +32,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.map.domain.geo.GeoBounds
 import com.example.map.domain.model.geo.GeoPoint
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -53,12 +64,16 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
+import kotlin.math.roundToInt
 
 private const val OPENFREEMAP_STYLE =
     "https://tiles.openfreemap.org/styles/liberty"
 private const val SELECTED_ROAD_SOURCE_ID = "trip-map-selected-road-source"
 private const val SELECTED_ROAD_LAYER_ID = "trip-map-selected-road-layer"
 private const val OVERLAY_ID_PREFIX = "trip-map-overlay-"
+private const val ROUTE_FIT_PADDING_DP = 32f
+private const val ROUTE_TOUCH_RADIUS_DP = 24f
+private const val MAX_FOCUS_INSET_RATIO = 0.6f
 
 @Composable
 fun TripMap(
@@ -70,6 +85,10 @@ fun TripMap(
     polygons: List<TripMapPolygon> = emptyList(),
     allowRoadSelection: Boolean = false,
     onRoadSelected: (GeoPoint) -> Unit = {},
+    onRouteClick: ((String) -> Unit)? = null,
+    focusedRouteId: String? = null,
+    focusBottomInsetPx: Int = 0,
+    showFitRouteButton: Boolean = false,
     cameraTarget: GeoPoint? = null,
     cameraZoom: Double = 6.0,
     styleUri: String = OPENFREEMAP_STYLE,
@@ -79,6 +98,9 @@ fun TripMap(
     var cameraZoomSnapshot by rememberSaveable { mutableStateOf(5.2) }
     var cameraBearingSnapshot by rememberSaveable { mutableStateOf(0.0) }
     var cameraTiltSnapshot by rememberSaveable { mutableStateOf(0.0) }
+    var isFollowingRoute by rememberSaveable { mutableStateOf(true) }
+    var fitRouteRequest by remember { mutableIntStateOf(0) }
+    val statusBarHeight = WindowInsets.statusBars.getTop(LocalDensity.current)
 
     val cameraSnapshot =
         if (cameraLatitude != null && cameraLongitude != null) {
@@ -113,6 +135,9 @@ fun TripMap(
                 if (point != null) currentOnRoadSelected(point)
             },
             allowRoadSelection = allowRoadSelection,
+            onRouteClick = onRouteClick,
+            focusedRouteId = focusedRouteId,
+            focusBottomInsetPx = focusBottomInsetPx,
             cameraTarget = cameraTarget,
             cameraZoom = cameraZoom,
             initialCamera = cameraSnapshot,
@@ -123,29 +148,59 @@ fun TripMap(
                 cameraBearingSnapshot = it.bearing
                 cameraTiltSnapshot = it.tilt
             },
+            isFollowingRoute = isFollowingRoute,
+            onFollowingRouteChange = { isFollowingRoute = it },
+            fitRouteRequest = fitRouteRequest,
+            topInsetPx = if (isFullscreen) statusBarHeight else 0,
             styleUri = styleUri,
         )
 
-        MapControlButton(
+        val isFitRouteButtonVisible =
+            showFitRouteButton && !isFollowingRoute && focusedRouteId == null && cameraTarget == null
+
+        Column(
             modifier =
                 Modifier
                     .align(if (isFullscreen) Alignment.TopEnd else Alignment.BottomEnd)
                     .padding(if (isFullscreen) 12.dp else 10.dp),
-            description =
-                if (isFullscreen) {
-                    "Zamknij pełny ekran"
-                } else {
-                    "Powiększ mapę"
-                },
-            icon =
-                if (isFullscreen) {
-                    Icons.Default.Close
-                } else {
-                    Icons.Default.Fullscreen
-                },
-            onClick = { onFullscreenChange(!isFullscreen) },
-        )
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (isFitRouteButtonVisible && !isFullscreen) {
+                FitRouteButton(onClick = { fitRouteRequest++ })
+            }
+
+            MapControlButton(
+                modifier = Modifier,
+                description =
+                    if (isFullscreen) {
+                        "Zamknij pełny ekran"
+                    } else {
+                        "Powiększ mapę"
+                    },
+                icon =
+                    if (isFullscreen) {
+                        Icons.Default.Close
+                    } else {
+                        Icons.Default.Fullscreen
+                    },
+                onClick = { onFullscreenChange(!isFullscreen) },
+            )
+
+            if (isFitRouteButtonVisible && isFullscreen) {
+                FitRouteButton(onClick = { fitRouteRequest++ })
+            }
+        }
     }
+}
+
+@Composable
+private fun FitRouteButton(onClick: () -> Unit) {
+    MapControlButton(
+        modifier = Modifier.testTag("trip_map_fit_route_button"),
+        description = "Pokaż całą trasę",
+        icon = Icons.Default.Route,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -175,10 +230,17 @@ private fun MapLibreSurface(
     selectedRoad: Feature?,
     onSelectedRoadChange: (Feature?, GeoPoint?) -> Unit,
     allowRoadSelection: Boolean,
+    onRouteClick: ((String) -> Unit)?,
+    focusedRouteId: String?,
+    focusBottomInsetPx: Int,
     cameraTarget: GeoPoint?,
     cameraZoom: Double,
     initialCamera: TripMapCamera?,
     onCameraChanged: (TripMapCamera) -> Unit,
+    isFollowingRoute: Boolean,
+    onFollowingRouteChange: (Boolean) -> Unit,
+    fitRouteRequest: Int,
+    topInsetPx: Int,
     styleUri: String,
 ) {
     val context = LocalContext.current
@@ -186,6 +248,10 @@ private fun MapLibreSurface(
     val currentOnSelectedRoadChange by rememberUpdatedState(onSelectedRoadChange)
     val currentOnCameraChanged by rememberUpdatedState(onCameraChanged)
     val currentAllowRoadSelection by rememberUpdatedState(allowRoadSelection)
+    val currentOnRouteClick by rememberUpdatedState(onRouteClick)
+    val currentOnFollowingRouteChange by rememberUpdatedState(onFollowingRouteChange)
+    val latestIsFollowingRoute by rememberUpdatedState(isFollowingRoute)
+    val latestFocusedRouteId by rememberUpdatedState(focusedRouteId)
     val mapView =
         remember(context) {
             MapLibre.getInstance(context.applicationContext)
@@ -244,6 +310,16 @@ private fun MapLibreSurface(
                 markers.map { it.point } +
                 polygons.flatMap { it.points }
         }
+    var mapSize by remember(mapView) { mutableStateOf(IntSize.Zero) }
+    var fittedMapSize by remember(mapView) { mutableStateOf<IntSize?>(null) }
+    var shownFocusedRouteId by remember(mapView) { mutableStateOf<String?>(null) }
+
+    fun fitRoute(map: MapLibreMap) {
+        fitMapToPoints(mapView, map, fitPoints, topInsetPx = topInsetPx)
+        fittedMapSize = mapSize
+        currentOnFollowingRouteChange(true)
+    }
+
     var mapViewStarted by remember(mapView) { mutableStateOf(false) }
     var mapViewResumed by remember(mapView) { mutableStateOf(false) }
 
@@ -308,7 +384,7 @@ private fun MapLibreSurface(
     }
 
     AndroidView(
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { mapSize = it },
         factory = { mapView },
         update = {
             if (!hasRequestedMap) {
@@ -324,7 +400,11 @@ private fun MapLibreSurface(
                     }
                     map.addOnMapClickListener { latLng ->
                         if (!currentAllowRoadSelection) {
-                            false
+                            map.selectRouteAt(
+                                point = map.projection.toScreenLocation(latLng),
+                                touchRadius = ROUTE_TOUCH_RADIUS_DP * mapView.resources.displayMetrics.density,
+                                onRouteClick = currentOnRouteClick,
+                            )
                         } else {
                             val screenPoint: PointF =
                                 map.projection.toScreenLocation(latLng)
@@ -349,6 +429,11 @@ private fun MapLibreSurface(
                                 }
                             currentOnSelectedRoadChange(feature, selectedPoint)
                             feature != null
+                        }
+                    }
+                    map.addOnCameraMoveStartedListener { reason ->
+                        if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                            currentOnFollowingRouteChange(false)
                         }
                     }
                     map.addOnCameraIdleListener {
@@ -600,8 +685,8 @@ private fun MapLibreSurface(
             hasObservedInitialFit = true
             lastFitPoints = fitPoints
 
-            if (initialCameraAtMount == null && cameraTarget == null) {
-                fitMapToPoints(mapView, map, fitPoints)
+            if ((initialCameraAtMount == null || latestIsFollowingRoute) && cameraTarget == null) {
+                fitRoute(map)
             }
 
             return@LaunchedEffect
@@ -612,8 +697,49 @@ private fun MapLibreSurface(
         lastFitPoints = fitPoints
 
         if (cameraTarget == null) {
-            fitMapToPoints(mapView, map, fitPoints)
+            fitRoute(map)
         }
+    }
+
+    LaunchedEffect(mapLibreMap, loadedStyle, mapSize) {
+        val map = mapLibreMap ?: return@LaunchedEffect
+        if (loadedStyle == null || !hasObservedInitialFit) return@LaunchedEffect
+        if (mapSize == IntSize.Zero || mapSize == fittedMapSize) return@LaunchedEffect
+
+        if (latestIsFollowingRoute && latestCameraTarget == null && latestFocusedRouteId == null) {
+            fitRoute(map)
+        }
+    }
+
+    LaunchedEffect(fitRouteRequest) {
+        val map = mapLibreMap ?: return@LaunchedEffect
+        if (loadedStyle == null || fitRouteRequest == 0) return@LaunchedEffect
+
+        fitRoute(map)
+    }
+
+    LaunchedEffect(mapLibreMap, loadedStyle, focusedRouteId, focusBottomInsetPx, mapSize) {
+        val map = mapLibreMap ?: return@LaunchedEffect
+        if (loadedStyle == null || !hasObservedInitialFit) return@LaunchedEffect
+
+        if (focusedRouteId == null) {
+            if (shownFocusedRouteId != null) {
+                shownFocusedRouteId = null
+                fitRoute(map)
+            }
+            return@LaunchedEffect
+        }
+
+        val focusedRoute = polylines.firstOrNull { it.id == focusedRouteId } ?: return@LaunchedEffect
+
+        shownFocusedRouteId = focusedRouteId
+        fitMapToPoints(
+            mapView = mapView,
+            map = map,
+            points = focusedRoute.points,
+            topInsetPx = topInsetPx,
+            bottomInsetPx = focusBottomInsetPx.coerceIn(0, (mapSize.height * MAX_FOCUS_INSET_RATIO).roundToInt()),
+        )
     }
 
     LaunchedEffect(mapLibreMap, loadedStyle, cameraTarget, cameraZoom) {
@@ -665,6 +791,8 @@ private fun fitMapToPoints(
     mapView: MapView,
     map: MapLibreMap,
     points: List<GeoPoint>,
+    topInsetPx: Int = 0,
+    bottomInsetPx: Int = 0,
 ) {
     if (points.isEmpty()) return
 
@@ -704,30 +832,61 @@ private fun fitMapToPoints(
         return
     }
 
-    val bounds =
-        try {
-            LatLngBounds
-                .Builder()
-                .apply {
-                    uniquePoints.forEach {
-                        include(LatLng(it.latitude, it.longitude))
-                    }
-                }.build()
-        } catch (exception: RuntimeException) {
-            Log.e("TripMap", "Failed to build camera bounds.", exception)
-            return
-        }
+    val bounds = GeoBounds.of(uniquePoints) ?: return
+    val padding = (ROUTE_FIT_PADDING_DP * mapView.resources.displayMetrics.density).roundToInt()
 
     mapView.post {
         try {
             map.animateCamera(
-                CameraUpdateFactory.newLatLngBounds(bounds, 56),
+                CameraUpdateFactory.newLatLngBounds(
+                    LatLngBounds.from(bounds.north, bounds.east, bounds.south, bounds.west),
+                    padding,
+                    padding + topInsetPx,
+                    padding,
+                    padding + bottomInsetPx,
+                ),
                 350,
             )
         } catch (exception: RuntimeException) {
             Log.e("TripMap", "Failed to animate the camera to bounds.", exception)
         }
     }
+}
+
+private fun MapLibreMap.selectRouteAt(
+    point: PointF,
+    touchRadius: Float,
+    onRouteClick: ((String) -> Unit)?,
+): Boolean {
+    if (onRouteClick == null) return false
+
+    val routeLayerIds =
+        style
+            ?.layers
+            ?.map { it.id }
+            ?.filter { it.startsWith(ROUTE_LAYER_ID_PREFIX) }
+            ?.toTypedArray()
+            ?.takeIf { it.isNotEmpty() }
+            ?: return false
+
+    val routeId =
+        listOf(0f, touchRadius / 2, touchRadius).firstNotNullOfOrNull { radius ->
+            val features =
+                if (radius == 0f) {
+                    queryRenderedFeatures(point, *routeLayerIds)
+                } else {
+                    queryRenderedFeatures(
+                        RectF(point.x - radius, point.y - radius, point.x + radius, point.y + radius),
+                        *routeLayerIds,
+                    )
+                }
+            features.firstNotNullOfOrNull { feature ->
+                feature.takeIf { it.hasProperty(ROUTE_ID_PROPERTY) }?.getStringProperty(ROUTE_ID_PROPERTY)
+            }
+        } ?: return false
+
+    onRouteClick(routeId)
+    return true
 }
 
 internal fun GeoPoint.toMapLibrePoint(): Point = Point.fromLngLat(longitude, latitude)

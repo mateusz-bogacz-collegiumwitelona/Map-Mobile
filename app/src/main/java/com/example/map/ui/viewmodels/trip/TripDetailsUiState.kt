@@ -8,10 +8,15 @@ data class TripDetailsUiState(
     val trip: TripDetails? = null,
     val routeSegments: List<TripRouteSegment> = emptyList(),
     val isRouteLoadFailed: Boolean = false,
-    val totalDistanceKm: Double = 0.0,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    val isDeleting: Boolean = false,
+    val isDeleted: Boolean = false,
+    val deleteErrorMessage: String? = null,
 ) {
+    val totalDistanceKm: Double
+        get() = trip?.segmentDetails.orEmpty().sumOf { it.distanceKm }
+
     val hasMissingCarRoute: Boolean
         get() =
             isRouteLoadFailed &&
