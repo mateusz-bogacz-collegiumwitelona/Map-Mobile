@@ -88,7 +88,6 @@ fun TripMap(
     onRouteClick: ((String) -> Unit)? = null,
     focusedRouteId: String? = null,
     focusBottomInsetPx: Int = 0,
-    showFitRouteButton: Boolean = false,
     cameraTarget: GeoPoint? = null,
     cameraZoom: Double = 6.0,
     styleUri: String = OPENFREEMAP_STYLE,
@@ -155,8 +154,10 @@ fun TripMap(
             styleUri = styleUri,
         )
 
+        val hasRouteToFit =
+            remember(polylines, markers, polygons) { routeFitPoints(polylines, markers, polygons).isNotEmpty() }
         val isFitRouteButtonVisible =
-            showFitRouteButton && !isFollowingRoute && focusedRouteId == null && cameraTarget == null
+            hasRouteToFit && !isFollowingRoute && focusedRouteId == null && cameraTarget == null
 
         Column(
             modifier =
@@ -304,12 +305,7 @@ private fun MapLibreSurface(
         mutableStateOf(cameraZoom)
     }
 
-    val fitPoints =
-        remember(polylines, markers, polygons) {
-            polylines.flatMap { it.points } +
-                markers.map { it.point } +
-                polygons.flatMap { it.points }
-        }
+    val fitPoints = remember(polylines, markers, polygons) { routeFitPoints(polylines, markers, polygons) }
     var mapSize by remember(mapView) { mutableStateOf(IntSize.Zero) }
     var fittedMapSize by remember(mapView) { mutableStateOf<IntSize?>(null) }
     var shownFocusedRouteId by remember(mapView) { mutableStateOf<String?>(null) }
@@ -694,9 +690,10 @@ private fun MapLibreSurface(
 
         if (!pointsChanged) return@LaunchedEffect
 
+        val hadNoRoute = lastFitPoints.isNullOrEmpty()
         lastFitPoints = fitPoints
 
-        if (cameraTarget == null) {
+        if ((latestIsFollowingRoute || hadNoRoute) && cameraTarget == null && latestFocusedRouteId == null) {
             fitRoute(map)
         }
     }
@@ -890,6 +887,12 @@ private fun MapLibreMap.selectRouteAt(
 }
 
 internal fun GeoPoint.toMapLibrePoint(): Point = Point.fromLngLat(longitude, latitude)
+
+private fun routeFitPoints(
+    polylines: List<TripMapPolyline>,
+    markers: List<TripMapMarker>,
+    polygons: List<TripMapPolygon>,
+): List<GeoPoint> = polylines.flatMap { it.points } + markers.map { it.point } + polygons.flatMap { it.points }
 
 private fun GeoPoint.isValidForMap(): Boolean =
     latitude.isFinite() &&

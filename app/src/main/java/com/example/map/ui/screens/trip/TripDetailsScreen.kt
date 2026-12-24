@@ -288,7 +288,6 @@ fun TripDetailsScreen(
                     },
                     focusedRouteId = selectedLineId?.takeIf { sheetCoveredHeight > 0 },
                     focusBottomInsetPx = sheetCoveredHeight,
-                    showFitRouteButton = true,
                 )
             }
 
