@@ -457,9 +457,12 @@ class TravelAnalyticsViewModelTest {
     }
 
     @Test
-    fun reloadingSameProfilePreservesSelectedYearWithoutRefetching() = runTest(dispatcher) {
+    fun reloadingSameProfileRefreshesSelectedYearWithoutRefetchingYears() = runTest(dispatcher) {
+        var tripsIn2023 = 3
         repository.analyticsResultProvider = { _, year ->
-            TravelAnalyticsResult.Success(analytics(trips = year ?: 1))
+            TravelAnalyticsResult.Success(
+                analytics(trips = if (year == 2023) tripsIn2023 else 1),
+            )
         }
         repository.yearsResult = AvailableYearsResult.Success(listOf(2024, 2023))
 
@@ -468,9 +471,11 @@ class TravelAnalyticsViewModelTest {
         advanceUntilIdle()
         viewModel.selectYear(2023)
         advanceUntilIdle()
+        assertEquals(analytics(trips = 3), viewModel.uiState.value.analytics)
 
         val callsBeforeReload = repository.analyticsCalls.size
         val yearsCallsBeforeReload = repository.yearsCalls.size
+        tripsIn2023 = 7
 
         viewModel.load()
         advanceUntilIdle()
@@ -478,10 +483,41 @@ class TravelAnalyticsViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(2023, state.selectedYear)
         assertEquals(listOf(2024, 2023), state.availableYears)
-        assertEquals(analytics(trips = 2023), state.analytics)
-        assertEquals(callsBeforeReload, repository.analyticsCalls.size)
+        assertEquals(analytics(trips = 7), state.analytics)
+        assertEquals(callsBeforeReload + 1, repository.analyticsCalls.size)
+        assertEquals(2023, repository.analyticsCalls.last().year)
         assertEquals(yearsCallsBeforeReload, repository.yearsCalls.size)
     }
+
+    @Test
+    fun reloadingSameProfileWhileAnalyticsRequestInFlightDoesNotRefetch() =
+        runTest(dispatcher) {
+            repository.analyticsResult = TravelAnalyticsResult.Success(analytics(trips = 4))
+            repository.yearsResult = AvailableYearsResult.Success(listOf(2024))
+
+            val viewModel = TravelAnalyticsViewModel(repository)
+            viewModel.load()
+            advanceUntilIdle()
+
+            val gate = CompletableDeferred<Unit>()
+            repository.analyticsGateProvider = { _, _ -> gate }
+            viewModel.selectYear(2024)
+            runCurrent()
+
+            viewModel.load()
+            runCurrent()
+
+            assertEquals(2, repository.analyticsCalls.size)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(2024, state.selectedYear)
+            assertEquals(analytics(trips = 4), state.analytics)
+            assertFalse(state.isLoading)
+            assertEquals(1, repository.yearsCalls.size)
+        }
 
     @Test
     fun switchingProfilesWhileRequestInFlightIgnoresStaleResponse() = runTest(dispatcher) {

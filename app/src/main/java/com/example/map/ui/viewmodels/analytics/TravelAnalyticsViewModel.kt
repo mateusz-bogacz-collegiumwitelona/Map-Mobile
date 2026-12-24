@@ -34,7 +34,15 @@ class TravelAnalyticsViewModel
             val normalizedUserId = userId?.trim()?.takeIf { it.isNotEmpty() }
             val state = _uiState.value
 
-            if (hasStartedLoad && state.userId == normalizedUserId) return
+            if (hasStartedLoad && state.userId == normalizedUserId) {
+                if (!state.isLoading) {
+                    launchAnalyticsRequest(
+                        userId = normalizedUserId,
+                        year = state.selectedYear,
+                    )
+                }
+                return
+            }
 
             hasStartedLoad = true
             analyticsJob?.cancel()
