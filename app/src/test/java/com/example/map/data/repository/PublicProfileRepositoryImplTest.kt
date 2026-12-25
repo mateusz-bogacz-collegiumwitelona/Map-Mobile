@@ -461,6 +461,7 @@ private class FakePublicTripApiService : TripApiService {
         sortBy: String?,
         sortDescending: Boolean,
         searchTerm: String?,
+        userId: String?,
     ): Response<ApiEnvelope<com.example.map.data.remote.dto.common.PagedResponse<TripSummaryResponse>>> =
         error("Nie używane w testach profilu publicznego.")
 

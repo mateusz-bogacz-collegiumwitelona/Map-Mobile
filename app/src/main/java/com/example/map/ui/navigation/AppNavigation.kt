@@ -30,6 +30,7 @@ import com.example.map.ui.screens.trip.TripManagerScreen
 import com.example.map.ui.screens.trip.TripsScreen
 import com.example.map.ui.screens.user.PublicProfileScreen
 import com.example.map.ui.screens.user.UserDiscoveryScreen
+import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
 import com.example.map.ui.viewmodels.auth.ConfirmEmailViewModel
@@ -64,6 +65,9 @@ fun AppNavigation(
     viewModel: AuthViewModel,
     modifier: Modifier = Modifier,
     homeViewModelFactory: @Composable () -> HomeViewModel = { hiltViewModel() },
+    homeAnalyticsViewModelFactory: @Composable () -> TravelAnalyticsViewModel = {
+        hiltViewModel()
+    },
     settingsViewModelFactory: @Composable () -> SettingsViewModel = { hiltViewModel() },
     changeEmailViewModelFactory: @Composable () -> ChangeEmailViewModel = { hiltViewModel() },
     tripsViewModelFactory: @Composable () -> TripsViewModel = { hiltViewModel() },
@@ -71,6 +75,9 @@ fun AppNavigation(
     tripDetailsViewModelFactory: @Composable () -> TripDetailsViewModel = { hiltViewModel() },
     userDiscoveryViewModelFactory: @Composable () -> UserDiscoveryViewModel = { hiltViewModel() },
     publicProfileViewModelFactory: @Composable () -> PublicProfileViewModel = { hiltViewModel() },
+    publicProfileAnalyticsViewModelFactory: @Composable () -> TravelAnalyticsViewModel = {
+        hiltViewModel()
+    },
     publicTripDetailsViewModelFactory: @Composable () -> PublicTripDetailsViewModel = {
         hiltViewModel()
     },
@@ -177,6 +184,12 @@ fun AppNavigation(
             composable(HOME_ROUTE) {
                 val homeViewModel = homeViewModelFactory()
                 val homeState by homeViewModel.uiState.collectAsState()
+                val analyticsViewModel = homeAnalyticsViewModelFactory()
+                val analyticsState by analyticsViewModel.uiState.collectAsState()
+
+                LaunchedEffect(Unit) {
+                    analyticsViewModel.load()
+                }
 
                 HomeScreen(
                     uiState = homeState,
@@ -197,6 +210,10 @@ fun AppNavigation(
                         navController.navigate(USER_DISCOVERY_ROUTE)
                     },
                     onRetryProfileClick = homeViewModel::loadProfile,
+                    analyticsState = analyticsState,
+                    onAnalyticsYearSelected = analyticsViewModel::selectYear,
+                    onAnalyticsRetry = analyticsViewModel::retry,
+                    onAnalyticsRetryYears = analyticsViewModel::retryYears,
                 )
             }
 
@@ -252,9 +269,12 @@ fun AppNavigation(
 
                 val publicProfileViewModel = publicProfileViewModelFactory()
                 val publicProfileState by publicProfileViewModel.uiState.collectAsState()
+                val analyticsViewModel = publicProfileAnalyticsViewModelFactory()
+                val analyticsState by analyticsViewModel.uiState.collectAsState()
 
                 LaunchedEffect(userId) {
                     publicProfileViewModel.loadProfile(userId)
+                    analyticsViewModel.load(userId)
                 }
 
                 PublicProfileScreen(
@@ -282,6 +302,10 @@ fun AppNavigation(
                     onReportReasonChange = publicProfileViewModel::onReportReasonChange,
                     onSubmitReport = { publicProfileViewModel.submitReport(userId) },
                     onConsumeSuccessMessage = publicProfileViewModel::consumeSuccessMessage,
+                    analyticsState = analyticsState,
+                    onAnalyticsYearSelected = analyticsViewModel::selectYear,
+                    onAnalyticsRetry = analyticsViewModel::retry,
+                    onAnalyticsRetryYears = analyticsViewModel::retryYears,
                 )
             }
 

@@ -33,11 +33,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.map.domain.model.user.toInitials
 import com.example.map.ui.components.Header
+import com.example.map.ui.components.analytics.TravelAnalyticsSection
 import com.example.map.ui.components.dialog.ReportUserDialog
 import com.example.map.ui.components.profile.ProfileDetailsSection
 import com.example.map.ui.components.trip.TripListSection
@@ -46,10 +46,10 @@ import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
+import com.example.map.ui.viewmodels.analytics.TravelAnalyticsUiState
 import com.example.map.ui.viewmodels.user.PublicProfileUiState
 import com.example.map.ui.viewmodels.user.toUserMessage
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 @Composable
 fun PublicProfileScreen(
@@ -68,6 +68,10 @@ fun PublicProfileScreen(
     onReportReasonChange: (String) -> Unit = {},
     onSubmitReport: () -> Unit = {},
     onConsumeSuccessMessage: () -> Unit = {},
+    analyticsState: TravelAnalyticsUiState = TravelAnalyticsUiState(),
+    onAnalyticsYearSelected: (Int?) -> Unit = {},
+    onAnalyticsRetry: () -> Unit = {},
+    onAnalyticsRetryYears: () -> Unit = {},
 ) {
     val displayName =
         uiState.profile
@@ -233,6 +237,10 @@ fun PublicProfileScreen(
                         onRetryClick = onRetryClick,
                         onRefresh = onRefresh,
                         onViewTripClick = onViewTripClick,
+                        analyticsState = analyticsState,
+                        onAnalyticsYearSelected = onAnalyticsYearSelected,
+                        onAnalyticsRetry = onAnalyticsRetry,
+                        onAnalyticsRetryYears = onAnalyticsRetryYears,
                     )
             }
         }
@@ -245,6 +253,10 @@ private fun ProfileContent(
     onRetryClick: () -> Unit,
     onRefresh: () -> Unit,
     onViewTripClick: (tripId: String) -> Unit,
+    analyticsState: TravelAnalyticsUiState,
+    onAnalyticsYearSelected: (Int?) -> Unit,
+    onAnalyticsRetry: () -> Unit,
+    onAnalyticsRetryYears: () -> Unit,
 ) {
     Column(
         modifier =
@@ -254,44 +266,6 @@ private fun ProfileContent(
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("public_profile_stats"),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            StatCard(
-                label = "Podróże",
-                value = uiState.tripCount?.toString() ?: "—",
-                tag = "public_profile_trip_count",
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                label = "Dystans",
-                value = uiState.totalDistanceKm?.let(::formatDistance) ?: "—",
-                tag = "public_profile_distance",
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                label = "Kraje",
-                value = uiState.countryCount?.toString() ?: "—",
-                tag = "public_profile_country_count",
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        Text(
-            text = "Podróże użytkownika",
-            color = Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Medium,
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
         TripListSection(
             uiState = uiState.tripsUiState,
             isReadOnly = true,
@@ -300,40 +274,24 @@ private fun ProfileContent(
             onRetry = onRetryClick,
             onViewOnMapClick = onViewTripClick,
             modifier = Modifier.weight(1f),
-        )
-    }
-}
+            headerContent = {
+                TravelAnalyticsSection(
+                    uiState = analyticsState,
+                    onYearSelected = onAnalyticsYearSelected,
+                    onRetry = onAnalyticsRetry,
+                    onRetryYears = onAnalyticsRetryYears,
+                    isReadOnly = true,
+                )
 
-@Composable
-private fun StatCard(
-    label: String,
-    value: String,
-    tag: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier =
-            modifier
-                .clip(RoundedCornerShape(10.dp))
-                .background(SurfaceGray)
-                .padding(vertical = 12.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = value,
-            color = Color.White,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(tag),
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = label,
-            color = TextGray,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Text(
+                    text = "Podróże użytkownika",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            },
         )
     }
 }
@@ -391,5 +349,3 @@ private fun UnavailableState(
         }
     }
 }
-
-private fun formatDistance(distanceKm: Double): String = String.format(Locale.forLanguageTag("pl-PL"), "%.1f km", distanceKm)
