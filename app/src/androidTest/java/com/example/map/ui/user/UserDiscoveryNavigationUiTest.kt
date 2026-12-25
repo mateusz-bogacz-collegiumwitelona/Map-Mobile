@@ -31,8 +31,10 @@ import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakePublicProfileRepository
 import com.example.map.testing.FakeTokenStorage
+import com.example.map.testing.FakeTravelAnalyticsRepository
 import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
+import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
 import com.example.map.ui.viewmodels.user.PublicProfileViewModel
@@ -57,7 +59,7 @@ class UserDiscoveryNavigationUiTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule
-                .onAllNodesWithTag("public_profile_trip_count")
+                .onAllNodesWithTag("travel_analytics_section")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -228,6 +230,7 @@ class UserDiscoveryNavigationUiTest {
             )
 
         val homeViewModel = HomeViewModel(accountSession)
+        val homeAnalyticsViewModel = TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
         val userSession = UserSession(userRepository)
         val publicProfileSession = PublicProfileSession(profileRepository)
         val discoveryViewModel = UserDiscoveryViewModel(userSession)
@@ -236,14 +239,18 @@ class UserDiscoveryNavigationUiTest {
                 userReportSession = userSession,
                 session = publicProfileSession,
             )
+        val publicProfileAnalyticsViewModel =
+            TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
         val publicTripDetailsViewModel = PublicTripDetailsViewModel(publicProfileSession)
 
         composeRule.setContent {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
+                homeAnalyticsViewModelFactory = { homeAnalyticsViewModel },
                 userDiscoveryViewModelFactory = { discoveryViewModel },
                 publicProfileViewModelFactory = { publicProfileViewModel },
+                publicProfileAnalyticsViewModelFactory = { publicProfileAnalyticsViewModel },
                 publicTripDetailsViewModelFactory = { publicTripDetailsViewModel },
             )
         }

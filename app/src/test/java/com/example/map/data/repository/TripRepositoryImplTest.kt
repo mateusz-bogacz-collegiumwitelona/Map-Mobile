@@ -441,6 +441,7 @@ private class FakeTripApiService : TripApiService {
     var lastSortBy: String? = null
     var lastSortDescending: Boolean? = null
     var lastSearchTerm: String? = null
+    var lastUserId: String? = null
 
     override suspend fun getUserTrips(
         pageNumber: Int?,
@@ -448,12 +449,14 @@ private class FakeTripApiService : TripApiService {
         sortBy: String?,
         sortDescending: Boolean,
         searchTerm: String?,
+        userId: String?,
     ): Response<ApiEnvelope<PagedResponse<TripSummaryResponse>>> {
         lastPageNumber = pageNumber
         lastPageSize = pageSize
         lastSortBy = sortBy
         lastSortDescending = sortDescending
         lastSearchTerm = searchTerm
+        lastUserId = userId
         exception?.let { throw it }
         return response
     }

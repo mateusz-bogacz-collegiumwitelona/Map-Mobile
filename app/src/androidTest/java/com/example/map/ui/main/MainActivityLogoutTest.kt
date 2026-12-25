@@ -16,8 +16,10 @@ import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
+import com.example.map.testing.FakeTravelAnalyticsRepository
 import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
+import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
 import com.example.map.ui.viewmodels.settings.ProfilePrivacySettingsViewModel
@@ -42,6 +44,7 @@ class MainActivityLogoutTest {
     private lateinit var accountSession: AccountSession
     private lateinit var authViewModel: AuthViewModel
     private lateinit var homeViewModel: HomeViewModel
+    private lateinit var analyticsViewModel: TravelAnalyticsViewModel
     private lateinit var profileViewModel: ProfilePrivacySettingsViewModel
 
     @Before
@@ -74,6 +77,7 @@ class MainActivityLogoutTest {
                 profileStorage = profileStorage,
             )
         homeViewModel = HomeViewModel(accountSession)
+        analyticsViewModel = TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
         authViewModel =
             AuthViewModel(
                 authSession = authSession,
@@ -89,6 +93,7 @@ class MainActivityLogoutTest {
             AppNavigation(
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
+                homeAnalyticsViewModelFactory = { analyticsViewModel },
                 profileViewModelFactory = { profileViewModel },
             )
         }

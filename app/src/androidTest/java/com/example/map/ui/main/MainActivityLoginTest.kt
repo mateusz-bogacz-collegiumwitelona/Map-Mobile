@@ -18,8 +18,10 @@ import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
+import com.example.map.testing.FakeTravelAnalyticsRepository
 import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
+import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
 import org.junit.Assert.assertEquals
@@ -67,6 +69,7 @@ class MainActivityLoginTest {
                 profileStorage = profileStorage,
             )
         val homeViewModel = HomeViewModel(accountSession)
+        val analyticsViewModel = TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
         val viewModel =
             AuthViewModel(
                 authSession = AuthSession(tokenStorage, authRepository),
@@ -77,6 +80,7 @@ class MainActivityLoginTest {
             AppNavigation(
                 viewModel = viewModel,
                 homeViewModelFactory = { homeViewModel },
+                homeAnalyticsViewModelFactory = { analyticsViewModel },
             )
         }
 

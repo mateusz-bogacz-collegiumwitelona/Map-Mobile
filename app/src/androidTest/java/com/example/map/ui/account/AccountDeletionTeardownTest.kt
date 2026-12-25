@@ -20,8 +20,10 @@ import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
+import com.example.map.testing.FakeTravelAnalyticsRepository
 import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
+import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.auth.ChangeEmailViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
@@ -50,6 +52,7 @@ class AccountDeletionTeardownTest {
     private lateinit var settingsViewModel: SettingsViewModel
     private lateinit var changeEmailViewModel: ChangeEmailViewModel
     private lateinit var homeViewModel: HomeViewModel
+    private lateinit var analyticsViewModel: TravelAnalyticsViewModel
 
     @Before
     fun setUp() {
@@ -81,6 +84,7 @@ class AccountDeletionTeardownTest {
         settingsViewModel = SettingsViewModel(accountSession)
         changeEmailViewModel = ChangeEmailViewModel(accountSession)
         homeViewModel = HomeViewModel(accountSession)
+        analyticsViewModel = TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
 
         composeRule.setContent {
             AppNavigation(
@@ -88,6 +92,7 @@ class AccountDeletionTeardownTest {
                 settingsViewModelFactory = { settingsViewModel },
                 changeEmailViewModelFactory = { changeEmailViewModel },
                 homeViewModelFactory = { homeViewModel },
+                homeAnalyticsViewModelFactory = { analyticsViewModel },
             )
         }
     }
