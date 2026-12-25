@@ -106,8 +106,8 @@ private fun WaypointRow(
                 tint = TextGray,
                 modifier =
                     dragHandleModifier
-                        .size(44.dp)
-                        .padding(11.dp),
+                        .size(48.dp)
+                        .padding(13.dp),
             )
             Text(
                 text = name,
@@ -119,7 +119,7 @@ private fun WaypointRow(
             )
             IconButton(
                 onClick = onRemove,
-                modifier = removeButtonModifier.size(44.dp),
+                modifier = removeButtonModifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,

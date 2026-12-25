@@ -28,8 +28,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneOffset
 import javax.inject.Inject
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -73,25 +71,7 @@ class TripManagerViewModel
             viewModelScope.launch {
                 try {
                     val details = tripSession.getTripDetails(tripId)
-                    var isRouteLoadFailed = false
-                    val routeSegments =
-                        try {
-                            tripSession
-                                .getTripRoutes(
-                                    year =
-                                        Instant
-                                            .ofEpochMilli(details.draft.startDateMillis)
-                                            .atZone(ZoneOffset.UTC)
-                                            .year,
-                                ).firstOrNull { it.tripId == details.id }
-                                ?.segments
-                                .orEmpty()
-                        } catch (routeException: CancellationException) {
-                            throw routeException
-                        } catch (_: Exception) {
-                            isRouteLoadFailed = true
-                            emptyList()
-                        }
+                    val routeSegments = tripSession.getRouteSegmentsOrNull(details)
                     nextSegmentId = (details.draft.segments.size + 1).toLong()
 
                     _uiState.value =
@@ -103,8 +83,8 @@ class TripManagerViewModel
                             hasEndDate = details.draft.endDateMillis != null,
                             endDateMillis = details.draft.endDateMillis,
                             segments = details.draft.segments,
-                            routeSegments = routeSegments,
-                            isRouteLoadFailed = isRouteLoadFailed,
+                            routeSegments = routeSegments.orEmpty(),
+                            isRouteLoadFailed = routeSegments == null,
                             isLoadingTrip = false,
                         )
                     loadWaypointNames()

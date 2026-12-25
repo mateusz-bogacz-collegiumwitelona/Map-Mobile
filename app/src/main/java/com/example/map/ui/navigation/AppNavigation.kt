@@ -369,13 +369,7 @@ fun AppNavigation(
                     onLoadMore = tripsViewModel::loadNextPage,
                     onRetry = tripsViewModel::retry,
                     onViewOnMapClick = { tripId ->
-                        tripsState.items
-                            .firstOrNull { it.id == tripId }
-                            ?.let { trip ->
-                                navController.navigate(
-                                    "$TRIP_DETAILS_ROUTE/${trip.id}?totalDistanceKm=${trip.totalDistance}",
-                                )
-                            }
+                        navController.navigate("$TRIP_DETAILS_ROUTE/${Uri.encode(tripId)}")
                     },
                     onBackClick = { navController.popBackStack() },
                     onProfileClick = {
@@ -396,15 +390,11 @@ fun AppNavigation(
             }
 
             composable(
-                route = "$TRIP_DETAILS_ROUTE/{tripId}?totalDistanceKm={totalDistanceKm}",
+                route = "$TRIP_DETAILS_ROUTE/{tripId}",
                 arguments =
                     listOf(
                         navArgument("tripId") {
                             type = NavType.StringType
-                        },
-                        navArgument("totalDistanceKm") {
-                            type = NavType.StringType
-                            defaultValue = "0.0"
                         },
                     ),
             ) { backStackEntry ->
@@ -412,17 +402,24 @@ fun AppNavigation(
                     backStackEntry.arguments
                         ?.getString("tripId")
                         .orEmpty()
-                val totalDistanceKm =
-                    backStackEntry.arguments
-                        ?.getString("totalDistanceKm")
-                        ?.toDoubleOrNull()
-                        ?: 0.0
 
                 val tripDetailsViewModel = tripDetailsViewModelFactory()
                 val tripDetailsState by tripDetailsViewModel.uiState.collectAsState()
 
-                LaunchedEffect(tripId, totalDistanceKm) {
-                    tripDetailsViewModel.loadTrip(tripId, totalDistanceKm)
+                LaunchedEffect(tripId) {
+                    tripDetailsViewModel.loadTrip(tripId)
+                }
+
+                LaunchedEffect(currentBackStackEntry) {
+                    if (currentBackStackEntry == backStackEntry) {
+                        tripDetailsViewModel.refresh()
+                    }
+                }
+
+                LaunchedEffect(tripDetailsState.isDeleted, currentBackStackEntry) {
+                    if (tripDetailsState.isDeleted && currentBackStackEntry == backStackEntry) {
+                        navController.popBackStack()
+                    }
                 }
 
                 TripDetailsScreen(
@@ -433,8 +430,13 @@ fun AppNavigation(
                     },
                     onLogoutClick = viewModel::logout,
                     onRetryClick = {
-                        tripDetailsViewModel.loadTrip(tripId, totalDistanceKm)
+                        tripDetailsViewModel.loadTrip(tripId)
                     },
+                    onEditClick = {
+                        navController.navigate("$TRIP_MANAGER_ROUTE?tripId=${Uri.encode(tripId)}")
+                    },
+                    onDeleteConfirm = tripDetailsViewModel::deleteTrip,
+                    onDeleteDialogDismiss = tripDetailsViewModel::dismissDeleteError,
                 )
             }
 

@@ -9,11 +9,15 @@ import com.example.map.domain.model.trip.TownNameResult
 import com.example.map.domain.model.trip.TripDetails
 import com.example.map.domain.model.trip.TripDraft
 import com.example.map.domain.model.trip.TripRoute
+import com.example.map.domain.model.trip.TripRouteSegment
 import com.example.map.domain.model.trip.TripSaveResult
 import com.example.map.domain.model.trip.TripSortBy
 import com.example.map.domain.model.trip.TripsResult
 import com.example.map.domain.repository.PlaceSearchRepository
 import com.example.map.domain.repository.TripRepository
+import kotlinx.coroutines.CancellationException
+import java.time.Instant
+import java.time.ZoneOffset
 
 class TripSession(
     private val tripRepository: TripRepository,
@@ -34,6 +38,24 @@ class TripSession(
     suspend fun getTripDetails(tripId: String): TripDetails = tripRepository.getTripDetails(tripId)
 
     suspend fun getTripRoutes(year: Int? = null): List<TripRoute> = tripRepository.getTripRoutes(year)
+
+    suspend fun getRouteSegmentsOrNull(trip: TripDetails): List<TripRouteSegment>? =
+        try {
+            tripRepository
+                .getTripRoutes(
+                    year =
+                        Instant
+                            .ofEpochMilli(trip.draft.startDateMillis)
+                            .atZone(ZoneOffset.UTC)
+                            .year,
+                ).firstOrNull { it.tripId == trip.id }
+                ?.segments
+                .orEmpty()
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (_: Exception) {
+            null
+        }
 
     suspend fun createTrip(trip: TripDraft): TripSaveResult = tripRepository.createTrip(trip)
 

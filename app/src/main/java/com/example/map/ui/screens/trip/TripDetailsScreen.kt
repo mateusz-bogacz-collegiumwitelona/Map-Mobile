@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,23 +45,24 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.example.map.domain.model.TripTransportType
-import com.example.map.domain.model.trip.TripSegmentDetails
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.map.TripMap
+import com.example.map.ui.components.map.tripSegmentMapLineId
 import com.example.map.ui.components.map.tripSegmentsToMapLines
 import com.example.map.ui.components.map.tripSegmentsToMapMarkers
+import com.example.map.ui.components.trip.TripRouteSheet
+import com.example.map.ui.components.trip.TripStageRow
+import com.example.map.ui.components.trip.formatTripDateRange
+import com.example.map.ui.components.trip.formatTripDistance
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
 import com.example.map.ui.viewmodels.trip.TripDetailsUiState
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 import kotlin.math.roundToInt
+
+private const val SELECTED_ROUTE_WIDTH = 8f
 
 @Composable
 fun TripDetailsScreen(
@@ -70,10 +72,16 @@ fun TripDetailsScreen(
     onLogoutClick: () -> Unit,
     onRetryClick: () -> Unit,
     isReadOnly: Boolean = false,
+    onEditClick: () -> Unit = {},
+    onDeleteConfirm: () -> Unit = {},
+    onDeleteDialogDismiss: () -> Unit = {},
 ) {
     val trip = state.trip
 
     var isMapFullscreen by rememberSaveable { mutableStateOf(false) }
+    var isDeleteDialogVisible by rememberSaveable { mutableStateOf(false) }
+    var selectedStageIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var sheetCoveredHeight by remember { mutableIntStateOf(0) }
     var mapBounds by remember { mutableStateOf<Rect?>(null) }
     var rootPositionInWindow by remember { mutableStateOf(Offset.Zero) }
     var mapAnchorBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
@@ -163,16 +171,12 @@ fun TripDetailsScreen(
 
                         InfoCard(
                             title = "Całkowity dystans",
-                            value = formatDistance(state.totalDistanceKm),
+                            value = formatTripDistance(state.totalDistanceKm),
                         )
-
-                        val dateRange =
-                            "${formatDate(trip.draft.startDateMillis)} – " +
-                                (trip.draft.endDateMillis?.let(::formatDate) ?: "Trwa")
 
                         InfoCard(
                             title = "Termin podróży",
-                            value = dateRange,
+                            value = formatTripDateRange(trip.draft.startDateMillis, trip.draft.endDateMillis),
                         )
 
                         Text(
@@ -216,9 +220,10 @@ fun TripDetailsScreen(
                         )
 
                         trip.segmentDetails.forEachIndexed { index, segment ->
-                            SegmentDetailsCard(
+                            TripStageRow(
                                 number = index + 1,
                                 segment = segment,
+                                modifier = Modifier.testTag("trip_details_stage_$index"),
                             )
                         }
 
@@ -250,19 +255,57 @@ fun TripDetailsScreen(
                             .zIndex(2f)
                     }
 
+                val selectedLineId =
+                    selectedStageIndex
+                        ?.let { trip.draft.segments.getOrNull(it) }
+                        ?.let(::tripSegmentMapLineId)
+                val mapLines =
+                    remember(trip.draft.segments, state.routeSegments, selectedLineId) {
+                        tripSegmentsToMapLines(
+                            segments = trip.draft.segments,
+                            savedRouteSegments = state.routeSegments,
+                        ).map { line ->
+                            if (line.id == selectedLineId) line.copy(width = SELECTED_ROUTE_WIDTH) else line
+                        }
+                    }
+
                 TripMap(
                     modifier = mapModifier.testTag("trip_details_map"),
                     isFullscreen = isMapFullscreen,
                     onFullscreenChange = { isMapFullscreen = it },
-                    polylines =
-                        tripSegmentsToMapLines(
-                            segments = trip.draft.segments,
-                            savedRouteSegments = state.routeSegments,
-                        ),
+                    polylines = mapLines,
                     markers = tripSegmentsToMapMarkers(trip.draft.segments),
                     allowRoadSelection = false,
+                    onRouteClick = { routeId ->
+                        val stageIndex =
+                            trip.draft.segments
+                                .indexOfFirst { tripSegmentMapLineId(it) == routeId }
+                                .takeIf { it >= 0 }
+                        if (stageIndex != null) {
+                            selectedStageIndex = stageIndex
+                            isMapFullscreen = true
+                        }
+                    },
+                    focusedRouteId = selectedLineId?.takeIf { sheetCoveredHeight > 0 },
+                    focusBottomInsetPx = sheetCoveredHeight,
                 )
             }
+
+            selectedStageIndex
+                ?.takeIf { it in trip.segmentDetails.indices }
+                ?.let { stageIndex ->
+                    TripRouteSheet(
+                        trip = trip,
+                        selectedStageIndex = stageIndex,
+                        onStageClick = { selectedStageIndex = it },
+                        onDismiss = {
+                            selectedStageIndex = null
+                            sheetCoveredHeight = 0
+                        },
+                        onCoveredHeightChange = { sheetCoveredHeight = it },
+                    )
+                }
+
             if (!isMapFullscreen) {
                 Header(
                     title = "Map",
@@ -292,6 +335,13 @@ fun TripDetailsScreen(
                         modifier = Modifier.weight(1f),
                     )
 
+                    if (trip != null && !isReadOnly) {
+                        TripActionsMenu(
+                            onEditClick = onEditClick,
+                            onDeleteClick = { isDeleteDialogVisible = true },
+                        )
+                    }
+
                     Surface(
                         modifier =
                             Modifier
@@ -312,6 +362,19 @@ fun TripDetailsScreen(
                 }
             }
         }
+    }
+
+    if (isDeleteDialogVisible && trip != null && !isReadOnly) {
+        DeleteTripDialog(
+            tripTitle = trip.draft.title,
+            isDeleting = state.isDeleting,
+            errorMessage = state.deleteErrorMessage,
+            onConfirm = onDeleteConfirm,
+            onDismiss = {
+                isDeleteDialogVisible = false
+                onDeleteDialogDismiss()
+            },
+        )
     }
 }
 
@@ -340,69 +403,4 @@ private fun InfoCard(
             fontWeight = FontWeight.Medium,
         )
     }
-}
-
-@Composable
-private fun SegmentDetailsCard(
-    number: Int,
-    segment: TripSegmentDetails,
-) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(SurfaceGray)
-                .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = "Odcinek $number",
-            color = Color.White,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Medium,
-        )
-
-        Text(
-            text = "${segment.originName} → ${segment.destinationName}",
-            color = Color.White,
-            fontSize = 16.sp,
-        )
-
-        Text(
-            text = "Transport: ${segment.transportType.label}",
-            color = TextGray,
-        )
-
-        Text(
-            text = "Dystans: ${formatDistance(segment.distanceKm)}",
-            color = TextGray,
-        )
-
-        if (segment.isFallbackRoute && segment.transportType == TripTransportType.CAR) {
-            Text(
-                text = "Trasa przybliżona, nie udało się wyznaczyć drogi",
-                color = TextGray,
-                fontSize = 13.sp,
-            )
-        }
-
-        if (segment.isFallbackRoute) {
-            Text(
-                text = "Dystans orientacyjny",
-                color = TextGray,
-                fontSize = 13.sp,
-            )
-        }
-    }
-}
-
-private fun formatDistance(distanceKm: Double): String = String.format(Locale.forLanguageTag("pl-PL"), "%.2f km", distanceKm)
-
-private fun formatDate(millis: Long): String {
-    val formatter =
-        SimpleDateFormat("dd.MM.yy", Locale.forLanguageTag("pl-PL")).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-    return formatter.format(Date(millis))
 }
