@@ -62,7 +62,6 @@ class PublicTripDetailsViewModel
                                     trip = trip,
                                     routeSegments = routeSegments.orEmpty(),
                                     isRouteLoadFailed = routeSegments == null,
-                                    totalDistanceKm = trip.segmentDetails.sumOf { it.distanceKm },
                                 )
                         }
 

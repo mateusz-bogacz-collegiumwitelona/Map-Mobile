@@ -3,6 +3,7 @@ package com.example.map.ui.components.map
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Train
 import androidx.compose.ui.graphics.Color
+import com.example.map.domain.geo.GreatCircle
 import com.example.map.domain.model.geo.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +38,8 @@ class TripMapRouteFeaturesTest {
         assertEquals("DASHED", feature.getStringProperty(ROUTE_PATTERN_PROPERTY))
         assertFalse(feature.hasProperty(ROUTE_ICON_PROPERTY))
         assertEquals(line.toRouteBadge()?.id, badge.getStringProperty(ROUTE_ICON_PROPERTY))
+        assertEquals("segment-1", feature.getStringProperty(ROUTE_ID_PROPERTY))
+        assertEquals("segment-1", badge.getStringProperty(ROUTE_ID_PROPERTY))
         assertEquals(17.205, (badge.geometry() as Point).longitude(), 1e-3)
     }
 
@@ -58,6 +61,29 @@ class TripMapRouteFeaturesTest {
 
         assertFalse(feature.hasProperty(ROUTE_ICON_PROPERTY))
         assertEquals("SOLID", feature.getStringProperty(ROUTE_PATTERN_PROPERTY))
+    }
+
+    @Test
+    fun routeCrossingTheAntimeridianStaysOneContinuousLine() {
+        val line =
+            TripMapPolyline(
+                id = "segment-1",
+                points = GreatCircle.arc(GeoPoint(35.68, 139.69), GeoPoint(34.05, -118.24)),
+                color = Color.Black,
+            )
+
+        val feature =
+            listOf(line)
+                .toRouteFeatures()
+                .features()
+                .orEmpty()
+                .single()
+        val longitudes = (feature.geometry() as LineString).coordinates().map { it.longitude() }
+
+        assertEquals(line.points.size, longitudes.size)
+        assertEquals(139.69, longitudes.first(), 1e-9)
+        assertEquals(-118.24 + 360.0, longitudes.last(), 1e-9)
+        assertTrue(longitudes.zipWithNext().all { (previous, next) -> next > previous && next - previous < 10.0 })
     }
 
     @Test

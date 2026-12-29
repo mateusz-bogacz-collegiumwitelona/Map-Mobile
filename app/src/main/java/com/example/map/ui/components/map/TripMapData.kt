@@ -36,13 +36,13 @@ fun tripSegmentsToMapLines(
         val transportType = segment.transportType.toTransportType()
         val style = transportType.style
 
-        val savedRoute =
+        val savedRoad =
             segment.serverSegmentId
                 ?.let { savedRoutesById[it] }
-                ?.takeIf { it.coordinates.size >= 2 }
+                ?.takeIf { it.coordinates.size >= 2 && !it.isFallbackRoute }
 
         val points =
-            savedRoute?.coordinates ?: routeGeometryCalculator
+            savedRoad?.coordinates ?: routeGeometryCalculator
                 .calculate(
                     transportType,
                     originPoint,
@@ -50,11 +50,10 @@ fun tripSegmentsToMapLines(
                     segment.waypoints.map { it.point },
                 ).points
 
-        val isApproximate =
-            transportType == TransportType.CAR && savedRoute?.isFallbackRoute != false
+        val isApproximate = transportType == TransportType.CAR && savedRoad == null
 
         TripMapPolyline(
-            id = "segment-${segment.id}",
+            id = tripSegmentMapLineId(segment),
             points = points,
             color =
                 if (isApproximate) {
@@ -67,6 +66,8 @@ fun tripSegmentsToMapLines(
         )
     }
 }
+
+fun tripSegmentMapLineId(segment: TripSegmentDraft): String = "segment-${segment.id}"
 
 fun tripSegmentsToMapMarkers(segments: List<TripSegmentDraft>): List<TripMapMarker> {
     val lastIndex = segments.lastIndex

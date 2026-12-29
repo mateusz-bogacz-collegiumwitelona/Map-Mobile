@@ -1,6 +1,7 @@
 package com.example.map.ui.components.map
 
 import com.example.map.domain.model.TripTransportType
+import com.example.map.domain.geo.GreatCircle
 import com.example.map.domain.model.geo.GeoPoint
 import com.example.map.domain.model.trip.PlaceOption
 import com.example.map.domain.model.trip.TransportType
@@ -303,6 +304,28 @@ class TripMapDataTest {
             assertEquals(type.style.color, tripSegmentsToMapLines(listOf(segment), listOf(saved)).single().color)
             assertEquals(type.style.color, tripSegmentsToMapLines(listOf(segment), emptyList()).single().color)
         }
+    }
+
+    @Test
+    fun flightSavedOnlyAsItsEndpointsIsDrawnAsAGreatCircleArc() {
+        val tokyo = GeoPoint(35.68, 139.69)
+        val losAngeles = GeoPoint(34.05, -118.24)
+        val flight =
+            TripSegmentDraft(
+                id = 1L,
+                serverSegmentId = "segment-1",
+                origin = place("tyo", "Tokio", tokyo.latitude, tokyo.longitude),
+                destination = place("lax", "Los Angeles", losAngeles.latitude, losAngeles.longitude),
+                transportType = TripTransportType.PLANE,
+            )
+        val savedEndpoints =
+            route("segment-1", 0, listOf(tokyo, losAngeles))
+                .copy(transportType = TripTransportType.PLANE, isFallbackRoute = true)
+
+        val line = tripSegmentsToMapLines(listOf(flight), listOf(savedEndpoints)).single()
+
+        assertEquals(GreatCircle.arc(tokyo, losAngeles), line.points)
+        assertEquals(line.points, tripSegmentsToMapLines(listOf(flight), emptyList()).single().points)
     }
 
     @Test
