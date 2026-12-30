@@ -7,6 +7,7 @@ import com.example.map.data.remote.service.AuthApiService
 import com.example.map.data.remote.service.BanApiService
 import com.example.map.data.remote.service.PhotonApi
 import com.example.map.data.remote.service.PlaceApi
+import com.example.map.data.remote.service.TravelMapApiService
 import com.example.map.data.remote.service.TripApiService
 import com.example.map.data.remote.service.UserApiService
 import com.example.map.data.remote.service.UserDiscoveryApiService
@@ -91,6 +92,10 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideAnalyticsApiService(retrofit: Retrofit): AnalyticsApiService = retrofit.create(AnalyticsApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideTravelMapApiService(retrofit: Retrofit): TravelMapApiService = retrofit.create(TravelMapApiService::class.java)
 
     @Provides
     @Singleton
