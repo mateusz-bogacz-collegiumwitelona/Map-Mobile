@@ -14,21 +14,16 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.map.domain.model.trip.TripDetails
+import com.example.map.ui.components.ReportSheetCoveredHeight
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.TextGray
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
-import kotlin.math.roundToInt
 
 private const val HEADER_ITEM_COUNT = 1
 
@@ -43,8 +38,6 @@ fun TripRouteSheet(
 ) {
     val listState = rememberLazyListState()
     val sheetState = rememberModalBottomSheetState()
-    val windowHeight = LocalWindowInfo.current.containerSize.height
-    val currentOnCoveredHeightChange by rememberUpdatedState(onCoveredHeightChange)
 
     LaunchedEffect(selectedStageIndex) {
         val selectedItem = HEADER_ITEM_COUNT + selectedStageIndex
@@ -53,15 +46,7 @@ fun TripRouteSheet(
         }
     }
 
-    LaunchedEffect(sheetState, windowHeight) {
-        snapshotFlow {
-            val isSettled = sheetState.isVisible && sheetState.currentValue == sheetState.targetValue
-            val sheetTop = runCatching { sheetState.requireOffset() }.getOrNull()
-            if (isSettled && sheetTop != null) (windowHeight - sheetTop).roundToInt().coerceAtLeast(0) else null
-        }.filterNotNull()
-            .distinctUntilChanged()
-            .collect { currentOnCoveredHeightChange(it) }
-    }
+    ReportSheetCoveredHeight(sheetState = sheetState, onCoveredHeightChange = onCoveredHeightChange)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

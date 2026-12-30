@@ -286,7 +286,7 @@ fun TripDetailsScreen(
                             isMapFullscreen = true
                         }
                     },
-                    focusedRouteId = selectedLineId?.takeIf { sheetCoveredHeight > 0 },
+                    focusedRouteIds = setOfNotNull(selectedLineId?.takeIf { sheetCoveredHeight > 0 }),
                     focusBottomInsetPx = sheetCoveredHeight,
                 )
             }
