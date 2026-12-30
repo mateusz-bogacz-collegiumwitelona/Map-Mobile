@@ -14,15 +14,18 @@ import com.example.map.domain.session.AuthSession
 import com.example.map.domain.session.TripSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
+import com.example.map.testing.FakeCountryShapesRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTravelAnalyticsRepository
+import com.example.map.testing.FakeTravelMapRepository
 import com.example.map.testing.FakeTripRepository
 import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
+import com.example.map.ui.viewmodels.travelmap.TravelMapViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import com.example.map.ui.viewmodels.trip.TripsViewModel
 import org.junit.Rule
@@ -73,6 +76,7 @@ class HomeNavigationUiTest {
             TripManagerViewModel(
                 TripSession(FakeTripRepository(), FakePlaceSearchRepository()),
             )
+        val travelMapViewModel = TravelMapViewModel(FakeTravelMapRepository(), FakeCountryShapesRepository())
         val analyticsViewModel = TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
 
         composeRule.setContent {
@@ -80,6 +84,7 @@ class HomeNavigationUiTest {
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
                 homeAnalyticsViewModelFactory = { analyticsViewModel },
+                homeTravelMapViewModelFactory = { travelMapViewModel },
                 tripsViewModelFactory = { tripsViewModel },
                 tripManagerViewModelFactory = { tripManagerViewModel },
             )

@@ -25,6 +25,7 @@ import com.example.map.ui.screens.auth.LoginScreen
 import com.example.map.ui.screens.auth.RegisterScreen
 import com.example.map.ui.screens.settings.ProfilePrivacySettingsScreen
 import com.example.map.ui.screens.settings.SettingsScreen
+import com.example.map.ui.screens.travelmap.TravelMapScreen
 import com.example.map.ui.screens.trip.TripDetailsScreen
 import com.example.map.ui.screens.trip.TripManagerScreen
 import com.example.map.ui.screens.trip.TripsScreen
@@ -38,6 +39,7 @@ import com.example.map.ui.viewmodels.auth.RegisterViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
 import com.example.map.ui.viewmodels.settings.ProfilePrivacySettingsViewModel
 import com.example.map.ui.viewmodels.settings.SettingsViewModel
+import com.example.map.ui.viewmodels.travelmap.TravelMapViewModel
 import com.example.map.ui.viewmodels.trip.TripDetailsViewModel
 import com.example.map.ui.viewmodels.trip.TripManagerViewModel
 import com.example.map.ui.viewmodels.trip.TripsViewModel
@@ -59,6 +61,7 @@ private const val TRIP_DETAILS_ROUTE = "trip_details"
 private const val USER_DISCOVERY_ROUTE = "user_discovery"
 private const val PUBLIC_PROFILE_ROUTE = "public_profile"
 private const val PUBLIC_TRIP_DETAILS_ROUTE = "public_trip_details"
+private const val TRAVEL_MAP_ROUTE = "travel_map"
 
 @Composable
 fun AppNavigation(
@@ -81,6 +84,9 @@ fun AppNavigation(
     publicTripDetailsViewModelFactory: @Composable () -> PublicTripDetailsViewModel = {
         hiltViewModel()
     },
+    homeTravelMapViewModelFactory: @Composable () -> TravelMapViewModel = { hiltViewModel() },
+    publicProfileTravelMapViewModelFactory: @Composable () -> TravelMapViewModel = { hiltViewModel() },
+    travelMapViewModelFactory: @Composable () -> TravelMapViewModel = { hiltViewModel() },
     profileViewModelFactory: @Composable () -> ProfilePrivacySettingsViewModel = {
         hiltViewModel()
     },
@@ -186,9 +192,15 @@ fun AppNavigation(
                 val homeState by homeViewModel.uiState.collectAsState()
                 val analyticsViewModel = homeAnalyticsViewModelFactory()
                 val analyticsState by analyticsViewModel.uiState.collectAsState()
+                val travelMapViewModel = homeTravelMapViewModelFactory()
+                val travelMapState by travelMapViewModel.uiState.collectAsState()
 
                 LaunchedEffect(Unit) {
                     analyticsViewModel.load()
+                }
+
+                LaunchedEffect(analyticsState.selectedYear) {
+                    travelMapViewModel.load(year = analyticsState.selectedYear)
                 }
 
                 HomeScreen(
@@ -214,6 +226,11 @@ fun AppNavigation(
                     onAnalyticsYearSelected = analyticsViewModel::selectYear,
                     onAnalyticsRetry = analyticsViewModel::retry,
                     onAnalyticsRetryYears = analyticsViewModel::retryYears,
+                    travelMapState = travelMapState,
+                    onOpenTravelMap = {
+                        navController.navigate(travelMapRoute(userId = null, year = analyticsState.selectedYear))
+                    },
+                    onTravelMapRetry = travelMapViewModel::retry,
                 )
             }
 
@@ -271,10 +288,16 @@ fun AppNavigation(
                 val publicProfileState by publicProfileViewModel.uiState.collectAsState()
                 val analyticsViewModel = publicProfileAnalyticsViewModelFactory()
                 val analyticsState by analyticsViewModel.uiState.collectAsState()
+                val travelMapViewModel = publicProfileTravelMapViewModelFactory()
+                val travelMapState by travelMapViewModel.uiState.collectAsState()
 
                 LaunchedEffect(userId) {
                     publicProfileViewModel.loadProfile(userId)
                     analyticsViewModel.load(userId)
+                }
+
+                LaunchedEffect(userId, analyticsState.selectedYear) {
+                    travelMapViewModel.load(userId = userId, year = analyticsState.selectedYear)
                 }
 
                 PublicProfileScreen(
@@ -306,6 +329,61 @@ fun AppNavigation(
                     onAnalyticsYearSelected = analyticsViewModel::selectYear,
                     onAnalyticsRetry = analyticsViewModel::retry,
                     onAnalyticsRetryYears = analyticsViewModel::retryYears,
+                    travelMapState = travelMapState,
+                    onOpenTravelMap = {
+                        navController.navigate(travelMapRoute(userId = userId, year = analyticsState.selectedYear))
+                    },
+                    onTravelMapRetry = travelMapViewModel::retry,
+                )
+            }
+
+            composable(
+                route = "$TRAVEL_MAP_ROUTE?userId={userId}&year={year}",
+                arguments =
+                    listOf(
+                        navArgument("userId") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument("year") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+            ) { backStackEntry ->
+                val userId =
+                    backStackEntry.arguments
+                        ?.getString("userId")
+                        ?.takeIf { it.isNotBlank() }
+                val initialYear =
+                    backStackEntry.arguments
+                        ?.getString("year")
+                        ?.toIntOrNull()
+
+                val travelMapViewModel = travelMapViewModelFactory()
+                val travelMapState by travelMapViewModel.uiState.collectAsState()
+
+                LaunchedEffect(userId) {
+                    travelMapViewModel.open(userId = userId, initialYear = initialYear)
+                }
+
+                TravelMapScreen(
+                    uiState = travelMapState,
+                    onBackClick = { navController.popBackStack() },
+                    onYearSelected = travelMapViewModel::selectYear,
+                    onRetry = travelMapViewModel::retry,
+                    onOpenTrip = { tripId ->
+                        if (userId == null) {
+                            navController.navigate("$TRIP_DETAILS_ROUTE/${Uri.encode(tripId)}")
+                        } else {
+                            navController.navigate(
+                                "$PUBLIC_TRIP_DETAILS_ROUTE/${Uri.encode(userId)}/" + Uri.encode(tripId),
+                            )
+                        }
+                    },
+                    isReadOnly = userId != null,
                 )
             }
 
@@ -575,3 +653,15 @@ private fun UserProfile.displayName(): String =
         .ifEmpty { "Użytkownik" }
 
 private fun UserProfile.displayInitials(): String = initialsOf(firstName, lastName)
+
+private fun travelMapRoute(
+    userId: String?,
+    year: Int?,
+): String {
+    val arguments =
+        listOfNotNull(
+            userId?.let { "userId=${Uri.encode(it)}" },
+            year?.let { "year=$it" },
+        )
+    return if (arguments.isEmpty()) TRAVEL_MAP_ROUTE else "$TRAVEL_MAP_ROUTE?${arguments.joinToString("&")}"
+}

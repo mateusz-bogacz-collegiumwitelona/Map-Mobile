@@ -12,7 +12,7 @@ import com.example.map.domain.model.trip.TripSegmentDraft
 import com.example.map.ui.components.transport.style
 
 private const val WAYPOINT_MARKER_RADIUS = 5f
-private const val APPROXIMATE_ROUTE_LIGHTENING = 0.55f
+internal const val APPROXIMATE_ROUTE_LIGHTENING = 0.55f
 
 private val routeGeometryCalculator = RouteGeometryCalculator()
 

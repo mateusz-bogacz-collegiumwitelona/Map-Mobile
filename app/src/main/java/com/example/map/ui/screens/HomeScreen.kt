@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.map.ui.components.Header
 import com.example.map.ui.components.analytics.TravelAnalyticsSection
+import com.example.map.ui.components.travelmap.TravelMapCard
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.ErrorRed
@@ -43,6 +44,7 @@ import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsUiState
 import com.example.map.ui.viewmodels.home.HomeUiState
+import com.example.map.ui.viewmodels.travelmap.TravelMapUiState
 
 @Composable
 fun HomeScreen(
@@ -58,6 +60,9 @@ fun HomeScreen(
     onAnalyticsYearSelected: (Int?) -> Unit = {},
     onAnalyticsRetry: () -> Unit = {},
     onAnalyticsRetryYears: () -> Unit = {},
+    travelMapState: TravelMapUiState = TravelMapUiState(),
+    onOpenTravelMap: () -> Unit = {},
+    onTravelMapRetry: () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -170,6 +175,14 @@ fun HomeScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+
+            TravelMapCard(
+                uiState = travelMapState,
+                onOpen = onOpenTravelMap,
+                onRetry = onTravelMapRetry,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             TravelAnalyticsSection(
                 uiState = analyticsState,

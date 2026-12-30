@@ -16,14 +16,17 @@ import com.example.map.domain.session.AccountSession
 import com.example.map.domain.session.AuthSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
+import com.example.map.testing.FakeCountryShapesRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTravelAnalyticsRepository
+import com.example.map.testing.FakeTravelMapRepository
 import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
+import com.example.map.ui.viewmodels.travelmap.TravelMapViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -69,6 +72,7 @@ class MainActivityLoginTest {
                 profileStorage = profileStorage,
             )
         val homeViewModel = HomeViewModel(accountSession)
+        val travelMapViewModel = TravelMapViewModel(FakeTravelMapRepository(), FakeCountryShapesRepository())
         val analyticsViewModel = TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
         val viewModel =
             AuthViewModel(
@@ -81,6 +85,7 @@ class MainActivityLoginTest {
                 viewModel = viewModel,
                 homeViewModelFactory = { homeViewModel },
                 homeAnalyticsViewModelFactory = { analyticsViewModel },
+                homeTravelMapViewModelFactory = { travelMapViewModel },
             )
         }
 

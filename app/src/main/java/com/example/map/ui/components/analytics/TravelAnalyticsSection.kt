@@ -8,7 +8,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Commute
@@ -40,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.example.map.domain.model.analytics.TransportDistances
 import com.example.map.domain.model.analytics.TravelAnalytics
 import com.example.map.domain.model.analytics.TravelAnalyticsError
+import com.example.map.ui.components.timeline.TimelineSelector
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
 import com.example.map.ui.theme.ErrorRed
@@ -88,6 +85,7 @@ fun TravelAnalyticsSection(
                 selectedYear = uiState.selectedYear,
                 availableYears = uiState.availableYears,
                 onYearSelected = onYearSelected,
+                testTagPrefix = "analytics",
             )
         }
 
@@ -132,75 +130,6 @@ fun TravelAnalyticsSection(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TimelineSelector(
-    selectedYear: Int?,
-    availableYears: List<Int>,
-    onYearSelected: (Int?) -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "Okres",
-            color = TextGray,
-            fontSize = 12.sp,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .testTag("analytics_timeline"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ScopeChip(
-                label = "Wszystkie lata",
-                selected = selectedYear == null,
-                onClick = { onYearSelected(null) },
-                modifier = Modifier.testTag("analytics_scope_all"),
-            )
-            availableYears.forEach { year ->
-                ScopeChip(
-                    label = year.toString(),
-                    selected = selectedYear == year,
-                    onClick = { onYearSelected(year) },
-                    modifier = Modifier.testTag("analytics_scope_$year"),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScopeChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(50)
-
-    Box(
-        modifier =
-            modifier
-                .clip(shape)
-                .background(if (selected) ButtonLight else BackgroundDark)
-                .selectable(
-                    selected = selected,
-                    onClick = onClick,
-                    role = Role.RadioButton,
-                ).padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (selected) BackgroundDark else TextGray,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        )
     }
 }
 

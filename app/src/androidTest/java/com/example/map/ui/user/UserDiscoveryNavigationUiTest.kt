@@ -28,15 +28,18 @@ import com.example.map.domain.session.PublicProfileSession
 import com.example.map.domain.session.UserSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
+import com.example.map.testing.FakeCountryShapesRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakePublicProfileRepository
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTravelAnalyticsRepository
+import com.example.map.testing.FakeTravelMapRepository
 import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
+import com.example.map.ui.viewmodels.travelmap.TravelMapViewModel
 import com.example.map.ui.viewmodels.user.PublicProfileViewModel
 import com.example.map.ui.viewmodels.user.PublicTripDetailsViewModel
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
@@ -239,6 +242,8 @@ class UserDiscoveryNavigationUiTest {
                 userReportSession = userSession,
                 session = publicProfileSession,
             )
+        val homeTravelMapViewModel = TravelMapViewModel(FakeTravelMapRepository(), FakeCountryShapesRepository())
+        val publicProfileTravelMapViewModel = TravelMapViewModel(FakeTravelMapRepository(), FakeCountryShapesRepository())
         val publicProfileAnalyticsViewModel =
             TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
         val publicTripDetailsViewModel = PublicTripDetailsViewModel(publicProfileSession)
@@ -248,9 +253,11 @@ class UserDiscoveryNavigationUiTest {
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
                 homeAnalyticsViewModelFactory = { homeAnalyticsViewModel },
+                homeTravelMapViewModelFactory = { homeTravelMapViewModel },
                 userDiscoveryViewModelFactory = { discoveryViewModel },
                 publicProfileViewModelFactory = { publicProfileViewModel },
                 publicProfileAnalyticsViewModelFactory = { publicProfileAnalyticsViewModel },
+                publicProfileTravelMapViewModelFactory = { publicProfileTravelMapViewModel },
                 publicTripDetailsViewModelFactory = { publicTripDetailsViewModel },
             )
         }
