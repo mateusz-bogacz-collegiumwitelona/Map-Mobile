@@ -40,6 +40,7 @@ import com.example.map.ui.components.Header
 import com.example.map.ui.components.analytics.TravelAnalyticsSection
 import com.example.map.ui.components.dialog.ReportUserDialog
 import com.example.map.ui.components.profile.ProfileDetailsSection
+import com.example.map.ui.components.travelmap.TravelMapCard
 import com.example.map.ui.components.trip.TripListSection
 import com.example.map.ui.theme.BackgroundDark
 import com.example.map.ui.theme.ButtonLight
@@ -47,6 +48,7 @@ import com.example.map.ui.theme.DangerRed
 import com.example.map.ui.theme.SurfaceGray
 import com.example.map.ui.theme.TextGray
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsUiState
+import com.example.map.ui.viewmodels.travelmap.TravelMapUiState
 import com.example.map.ui.viewmodels.user.PublicProfileUiState
 import com.example.map.ui.viewmodels.user.toUserMessage
 import kotlinx.coroutines.delay
@@ -72,6 +74,9 @@ fun PublicProfileScreen(
     onAnalyticsYearSelected: (Int?) -> Unit = {},
     onAnalyticsRetry: () -> Unit = {},
     onAnalyticsRetryYears: () -> Unit = {},
+    travelMapState: TravelMapUiState = TravelMapUiState(),
+    onOpenTravelMap: () -> Unit = {},
+    onTravelMapRetry: () -> Unit = {},
 ) {
     val displayName =
         uiState.profile
@@ -241,6 +246,9 @@ fun PublicProfileScreen(
                         onAnalyticsYearSelected = onAnalyticsYearSelected,
                         onAnalyticsRetry = onAnalyticsRetry,
                         onAnalyticsRetryYears = onAnalyticsRetryYears,
+                        travelMapState = travelMapState,
+                        onOpenTravelMap = onOpenTravelMap,
+                        onTravelMapRetry = onTravelMapRetry,
                     )
             }
         }
@@ -257,6 +265,9 @@ private fun ProfileContent(
     onAnalyticsYearSelected: (Int?) -> Unit,
     onAnalyticsRetry: () -> Unit,
     onAnalyticsRetryYears: () -> Unit,
+    travelMapState: TravelMapUiState,
+    onOpenTravelMap: () -> Unit,
+    onTravelMapRetry: () -> Unit,
 ) {
     Column(
         modifier =
@@ -275,6 +286,15 @@ private fun ProfileContent(
             onViewOnMapClick = onViewTripClick,
             modifier = Modifier.weight(1f),
             headerContent = {
+                TravelMapCard(
+                    uiState = travelMapState,
+                    onOpen = onOpenTravelMap,
+                    onRetry = onTravelMapRetry,
+                    isReadOnly = true,
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 TravelAnalyticsSection(
                     uiState = analyticsState,
                     onYearSelected = onAnalyticsYearSelected,

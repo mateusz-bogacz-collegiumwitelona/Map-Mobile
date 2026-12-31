@@ -2,6 +2,7 @@ package com.example.map.ui.user
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.domain.model.TripTransportType
@@ -28,15 +30,18 @@ import com.example.map.domain.session.PublicProfileSession
 import com.example.map.domain.session.UserSession
 import com.example.map.testing.FakeAccountRepository
 import com.example.map.testing.FakeAuthRepository
+import com.example.map.testing.FakeCountryShapesRepository
 import com.example.map.testing.FakeProfileStorage
 import com.example.map.testing.FakePublicProfileRepository
 import com.example.map.testing.FakeTokenStorage
 import com.example.map.testing.FakeTravelAnalyticsRepository
+import com.example.map.testing.FakeTravelMapRepository
 import com.example.map.testing.FakeUserRepository
 import com.example.map.ui.navigation.AppNavigation
 import com.example.map.ui.viewmodels.analytics.TravelAnalyticsViewModel
 import com.example.map.ui.viewmodels.auth.AuthViewModel
 import com.example.map.ui.viewmodels.home.HomeViewModel
+import com.example.map.ui.viewmodels.travelmap.TravelMapViewModel
 import com.example.map.ui.viewmodels.user.PublicProfileViewModel
 import com.example.map.ui.viewmodels.user.PublicTripDetailsViewModel
 import com.example.map.ui.viewmodels.user.UserDiscoveryViewModel
@@ -116,10 +121,9 @@ class UserDiscoveryNavigationUiTest {
         navigateToPublicProfile()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule
-                .onAllNodesWithTag("trip_card_trip-1")
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+            runCatching {
+                composeRule.onNodeWithTag("trips_list").performScrollToNode(hasTestTag("trip_card_trip-1"))
+            }.isSuccess
         }
 
         composeRule.onNodeWithTag("trip_card_trip-1").performClick()
@@ -239,6 +243,8 @@ class UserDiscoveryNavigationUiTest {
                 userReportSession = userSession,
                 session = publicProfileSession,
             )
+        val homeTravelMapViewModel = TravelMapViewModel(FakeTravelMapRepository(), FakeCountryShapesRepository())
+        val publicProfileTravelMapViewModel = TravelMapViewModel(FakeTravelMapRepository(), FakeCountryShapesRepository())
         val publicProfileAnalyticsViewModel =
             TravelAnalyticsViewModel(FakeTravelAnalyticsRepository())
         val publicTripDetailsViewModel = PublicTripDetailsViewModel(publicProfileSession)
@@ -248,9 +254,11 @@ class UserDiscoveryNavigationUiTest {
                 viewModel = authViewModel,
                 homeViewModelFactory = { homeViewModel },
                 homeAnalyticsViewModelFactory = { homeAnalyticsViewModel },
+                homeTravelMapViewModelFactory = { homeTravelMapViewModel },
                 userDiscoveryViewModelFactory = { discoveryViewModel },
                 publicProfileViewModelFactory = { publicProfileViewModel },
                 publicProfileAnalyticsViewModelFactory = { publicProfileAnalyticsViewModel },
+                publicProfileTravelMapViewModelFactory = { publicProfileTravelMapViewModel },
                 publicTripDetailsViewModelFactory = { publicTripDetailsViewModel },
             )
         }
