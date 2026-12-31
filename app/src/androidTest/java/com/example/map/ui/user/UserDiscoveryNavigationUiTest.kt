@@ -2,6 +2,7 @@ package com.example.map.ui.user
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.map.domain.model.TripTransportType
@@ -119,10 +121,9 @@ class UserDiscoveryNavigationUiTest {
         navigateToPublicProfile()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule
-                .onAllNodesWithTag("trip_card_trip-1")
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+            runCatching {
+                composeRule.onNodeWithTag("trips_list").performScrollToNode(hasTestTag("trip_card_trip-1"))
+            }.isSuccess
         }
 
         composeRule.onNodeWithTag("trip_card_trip-1").performClick()
