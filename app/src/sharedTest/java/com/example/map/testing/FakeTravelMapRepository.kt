@@ -5,11 +5,6 @@ import com.example.map.domain.model.travelmap.TravelMapResult
 import com.example.map.domain.repository.TravelMapRepository
 import kotlinx.coroutines.CompletableDeferred
 
-data class RecordedTravelMapCall(
-    val userId: String?,
-    val year: Int?,
-)
-
 class FakeTravelMapRepository : TravelMapRepository {
     val calls = mutableListOf<RecordedTravelMapCall>()
     var result: TravelMapResult = TravelMapResult.Success(TravelMap(countries = emptyList(), trips = emptyList()))
